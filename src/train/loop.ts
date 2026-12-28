@@ -7,8 +7,21 @@ export type LoopMarks = {
   enabled: boolean;
 };
 
+/**
+ * Explicit 3-state Loop model:
+ * - `"off"`: Loop disabled (song ends normally and waits on the result screen)
+ * - `"ab"`: Loop enabled WITH an A–B passage (continuous section loop)
+ * - `"full-song"`: Loop enabled WITHOUT an A–B passage (auto-restart after temporary summary)
+ */
+export type LoopMode = "off" | "ab" | "full-song";
+
 export function emptyLoop(): LoopMarks {
   return { aSec: null, bSec: null, enabled: false };
+}
+
+/** True when at least one A or B mark is present on the sheet. */
+export function hasLoopMarks(marks: LoopMarks): boolean {
+  return marks.aSec != null || marks.bSec != null;
 }
 
 function roundSec(value: number): number {
@@ -40,12 +53,26 @@ export function spanPreview(marks: LoopMarks): { a: number; b: number } | null {
   return { a, b };
 }
 
+/** Resolve the current 3-state Loop mode (`"off" | "ab" | "full-song"`). */
+export function resolveLoopMode(marks: LoopMarks): LoopMode {
+  if (!marks.enabled) return "off";
+  return spanPreview(marks) ? "ab" : "full-song";
+}
+
+/** True when Loop is active for the entire song (no A–B span defined). */
+export function isFullSongLoop(marks: LoopMarks): boolean {
+  return resolveLoopMode(marks) === "full-song";
+}
+
 export function toggleLoop(marks: LoopMarks): { marks: LoopMarks; error: string | null } {
   if (marks.enabled) return { marks: { ...marks, enabled: false }, error: null };
-  if (!spanPreview(marks)) {
+  if (spanPreview(marks)) {
+    return { marks: { ...marks, enabled: true }, error: null };
+  }
+  if (hasLoopMarks(marks)) {
     return { marks, error: "Arraste um trecho na partitura (pelo menos 0,25 s)." };
   }
-  return { marks: { ...marks, enabled: true }, error: null };
+  return { marks: { aSec: null, bSec: null, enabled: true }, error: null };
 }
 
 export function clearLoop(): LoopMarks {

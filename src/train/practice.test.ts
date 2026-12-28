@@ -4,7 +4,10 @@ import {
   clearLoop,
   emptyLoop,
   formatClock,
+  hasLoopMarks,
+  isFullSongLoop,
   positionInPattern,
+  resolveLoopMode,
   toggleLoop,
   withMark,
 } from "./loop";
@@ -12,25 +15,49 @@ import { countInBeatDurationSec } from "./countIn";
 import { isPieceEnabled, matchingPreset, piecesForPreset, togglePiece } from "./pieces";
 import { SPEED_PRESETS, clampSpeed, effectiveBpm } from "./speed";
 
-describe("A–B loop", () => {
-  it("marks, swaps, arms, and clears a section", () => {
+describe("3-state Loop (off / A–B / full-song)", () => {
+  it("toggles full-song loop cleanly when no A–B marks are defined", () => {
+    const off = emptyLoop();
+    expect(resolveLoopMode(off)).toBe("off");
+    expect(isFullSongLoop(off)).toBe(false);
+    expect(hasLoopMarks(off)).toBe(false);
+
+    const fullSong = toggleLoop(off);
+    expect(fullSong.error).toBeNull();
+    expect(fullSong.marks).toEqual({ aSec: null, bSec: null, enabled: true });
+    expect(resolveLoopMode(fullSong.marks)).toBe("full-song");
+    expect(isFullSongLoop(fullSong.marks)).toBe(true);
+    expect(activeLoopSpan(fullSong.marks)).toBeNull();
+
+    const turnedOff = toggleLoop(fullSong.marks);
+    expect(turnedOff.error).toBeNull();
+    expect(turnedOff.marks).toEqual(emptyLoop());
+    expect(resolveLoopMode(turnedOff.marks)).toBe("off");
+  });
+
+  it("marks, swaps, arms, and clears an A–B section", () => {
     let marks = withMark(emptyLoop(), "a", 12.2);
     marks = withMark(marks, "b", 8);
     expect(marks.aSec).toBe(12.2);
     expect(marks.bSec).toBe(8);
+    expect(hasLoopMarks(marks)).toBe(true);
+    expect(resolveLoopMode(marks)).toBe("off");
     expect(activeLoopSpan(marks)).toBeNull();
 
     const armed = toggleLoop(marks);
     expect(armed.error).toBeNull();
+    expect(resolveLoopMode(armed.marks)).toBe("ab");
+    expect(isFullSongLoop(armed.marks)).toBe(false);
     expect(activeLoopSpan(armed.marks)).toEqual({ a: 8, b: 12.2 });
 
     const off = toggleLoop(armed.marks);
     expect(off.marks.enabled).toBe(false);
+    expect(resolveLoopMode(off.marks)).toBe("off");
     expect(activeLoopSpan(off.marks)).toBeNull();
     expect(clearLoop()).toEqual(emptyLoop());
   });
 
-  it("refuses a span shorter than a quarter second", () => {
+  it("refuses an explicit A–B span shorter than a quarter second", () => {
     const marks = withMark(withMark(emptyLoop(), "a", 1), "b", 1.1);
     const armed = toggleLoop(marks);
     expect(armed.error).toMatch(/0,25/);

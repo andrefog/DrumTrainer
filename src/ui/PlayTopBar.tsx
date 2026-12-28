@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { AudioOutputProfileId } from "../audio/outputLatency";
 import { useFullscreen, type FullscreenState } from "../hooks/useFullscreen";
 import type { JudgeDifficultyId } from "../judge/difficulty";
-import { spanPreview, toggleLoop, type LoopMarks } from "../train/loop";
+import { resolveLoopMode, spanPreview, toggleLoop, type LoopMarks } from "../train/loop";
 import { AudioOutputQuickControls } from "./AudioOutputQuickControls";
 import { HitTraceTopBarBlock, useHitTraceSnapshot } from "./HitTraceControls";
 import {
@@ -116,7 +116,20 @@ export function PlayTopBar({
   const autoFullscreen = useFullscreen();
   const fs = fullscreen ?? autoFullscreen;
   const traceSnap = useHitTraceSnapshot();
+  const loopMode = resolveLoopMode(loop);
   const passage = spanPreview(loop) != null;
+  const loopLabel =
+    loopMode === "ab"
+      ? "Loop do trecho A–B ativo"
+      : loopMode === "full-song"
+        ? "Loop da música inteira ativo"
+        : passage
+          ? "Ativar loop do trecho A–B"
+          : "Ativar loop da música inteira";
+  const loopTitle =
+    loopMode === "full-song"
+      ? "Loop da música inteira ativo (reinício automático)"
+      : loopLabel;
   const playLabel = countIn ? "Contagem" : playing ? "Pausar" : "Tocar";
   return (
     <header
@@ -209,8 +222,9 @@ export function PlayTopBar({
               <button
                 type="button"
                 className={`round-btn loop-btn${loop.enabled ? " is-on candy-btn" : " candy-pill-white"}`}
-                aria-label="Loop"
-                title="Loop"
+                aria-label={loopLabel}
+                title={loopTitle}
+                data-loop-mode={loopMode}
                 aria-pressed={loop.enabled}
                 onClick={() => {
                   const result = toggleLoop(loop);

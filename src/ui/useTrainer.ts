@@ -989,6 +989,12 @@ export function useTrainer() {
     setAudioError(err ?? "");
   }
 
+  async function replaySong(): Promise<string | null> {
+    const err = await engine.replay();
+    setAudioError(err ?? "");
+    return err;
+  }
+
   function selectPreset(id: string, savedPrefs?: SongPlaybackPrefs) {
     pendingPrefsRef.current = null;
     presetIdRef.current = id;
@@ -1305,6 +1311,7 @@ export function useTrainer() {
     cancelSeparation,
     selectPreset,
     onPlay,
+    replaySong,
     shiftOffset,
     commitOffset,
     tapFirstHit,

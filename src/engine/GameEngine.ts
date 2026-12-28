@@ -19,6 +19,7 @@ import { StemMixer, type StemMuteState } from "../audio/StemMixer";
 import type { MidiDrumMixState } from "../audio/midiMix";
 import { isDrumPieceAudibleInMidi } from "../audio/midiMix";
 import { Synth, audioSettingsToSynthMix } from "../audio/Synth";
+import { hitTrace } from "../debug/hitTrace";
 import type { DrumSampleEngine } from "./drumSampleEngine";
 import { HitJudge } from "../judge/HitJudge";
 import type { JudgeDifficultyId } from "../judge/difficulty";
@@ -47,6 +48,7 @@ import { conductCountIn, countInLeadMs } from "./countInConductor";
 import { buildHudSnapshot, type HudSnapshot } from "./hudSnapshot";
 import { RenderBridge } from "./renderBridge";
 import { loopShouldRestart, selectionShouldStop, songShouldFinish } from "./sessionWatch";
+import type { SummaryFinishReason } from "../train/autoRestart";
 import { activeLoopSpan, emptyLoop, positionInPattern, spanPreview, type LoopMarks } from "../train/loop";
 import { clampSpeed } from "../train/speed";
 import type { NoteStyle } from "../prefs/uiPrefs";
@@ -96,6 +98,7 @@ export class GameEngine {
   private loopMarks: LoopMarks = emptyLoop();
   private summary: SessionSummary | null = null;
   private summarySeq = 0;
+  private summaryReason: SummaryFinishReason | null = null;
   private moodResetNonce = 0;
   private restartPending = false;
   private lastEnabled: readonly PieceId[] = PIECE_ORDER;
@@ -234,6 +237,7 @@ export class GameEngine {
       loopOn: this.loopMarks.enabled,
       summary: this.summary,
       summarySeq: this.summarySeq,
+      summaryReason: this.summaryReason,
     });
   }
 
@@ -277,7 +281,9 @@ export class GameEngine {
     this.firstNoteSec = null;
     this.parkedIntro = false;
     this.finished = false;
-    this.countIn.counting = false;
+    this.summary = null;
+    this.summaryReason = null;
+    this.countIn.stopCounting();
     this.countIn.armed = true;
     this.loopMarks = emptyLoop();
     this.clock.setLoopBeatSpan(null);
@@ -292,6 +298,11 @@ export class GameEngine {
     this.stopBackline();
     if (!keepAudio) this.stems.resetMixControls();
     this.judge.reset();
+    this.render.resetVisualState();
+    this.input.crosstalk.reset();
+    hitTrace.resetTransientState();
+    this.flashPiece = null;
+    window.clearTimeout(this.flashTimer);
     this.moodResetNonce += 1;
     this.clock.silentBeforeBeat = null;
     this.leadParked = false;
@@ -354,7 +365,7 @@ export class GameEngine {
   }
 
   stopReset() {
-    if (!this.finished) this.publishSummary();
+    if (!this.finished) this.publishSummary("stopped");
     this.hardReset();
     this.restartPending = true;
     this.parkRestart();
@@ -387,7 +398,7 @@ export class GameEngine {
 
   /** Start the same chart again from the cue, including the count-in when it is on. */
   async replay(): Promise<string | null> {
-    this.hardReset();
+    this.hardReset(true);
     this.restartPending = true;
     this.parkRestart();
     return this.togglePlay();
@@ -409,11 +420,14 @@ export class GameEngine {
     this.emitHud();
   }
 
-  private hardReset() {
+  private hardReset(skipLeadIn = false) {
     this.finished = false;
-    this.countIn.counting = false;
+    this.countIn.stopCounting();
     this.countIn.armed = true;
     this.countIn.lock = false;
+    this.leadParked = false;
+    this.phraseAnchor = null;
+    this.clock.silentBeforeBeat = null;
     this.synth.cancelSticks();
     this.clock.stop();
     this.resetBandFollowerToBaseRate();
@@ -422,8 +436,13 @@ export class GameEngine {
     this.loop.resetQueue();
     this.judge.reset();
     this.judge.floaters = [];
+    this.render.resetVisualState();
+    this.input.crosstalk.reset();
+    hitTrace.resetTransientState();
+    this.flashPiece = null;
+    window.clearTimeout(this.flashTimer);
     this.moodResetNonce += 1;
-    if (!this.armLeadIn() && this.loop.score) this.loop.ensureFuture(this.clock.currentBeat());
+    if (!skipLeadIn && !this.armLeadIn() && this.loop.score) this.loop.ensureFuture(this.clock.currentBeat());
     this.emitHud();
   }
 
@@ -731,6 +750,8 @@ export class GameEngine {
     this.stopBackline();
     this.synth.cancelSticks();
     this.finished = false;
+    this.summary = null;
+    this.summaryReason = null;
     this.restartPending = true;
     this.leadParked = false;
     this.phraseAnchor = null;
@@ -738,6 +759,11 @@ export class GameEngine {
     this.loop.resetQueue();
     this.judge.reset();
     this.judge.floaters = [];
+    this.render.resetVisualState();
+    this.input.crosstalk.reset();
+    hitTrace.resetTransientState();
+    this.flashPiece = null;
+    window.clearTimeout(this.flashTimer);
     this.moodResetNonce += 1;
     if (this.loop.score) this.loop.ensureFuture(this.clock.startBeat);
     this.emitHud();
@@ -1036,16 +1062,18 @@ export class GameEngine {
       now: this.clock.effectiveNow(),
       endAt: this.clock.timeForBeat(endBeat),
     })) return;
+    this.judge.scanMisses();
     this.finished = true;
-    this.publishSummary();
+    this.publishSummary("completed");
     this.clock.pause();
     this.stopBackline();
   }
 
-  private publishSummary() {
+  private publishSummary(reason: SummaryFinishReason) {
     const summary = this.judge.summary();
     if (summary.perfect + summary.good + (summary.poor ?? 0) + summary.miss === 0) return;
     this.summary = summary;
+    this.summaryReason = reason;
     this.summarySeq += 1;
     this.emitHud();
   }

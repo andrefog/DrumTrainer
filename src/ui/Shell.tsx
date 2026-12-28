@@ -15,6 +15,7 @@ import { hitTrace, type TraceMode } from "../debug/hitTrace";
 import { downloadChart } from "../enchor/client";
 import { sngFileName, type DrumChartHit } from "../enchor/map";
 import { waitPassToSessionSummary } from "../engine/waitMode";
+import { useWakeLock } from "../hooks/useWakeLock";
 import type { KitProfileId } from "../input/kitProfile";
 import {
   bestRunKey,
@@ -99,11 +100,13 @@ import { GlobalSettingsModal, type GlobalSettingsTabId } from "./settings/Global
 import { SummaryModal } from "./SummaryModal";
 import { ToastMessage } from "./ToastMessage";
 import { TrainingPage } from "./TrainingPage";
+import { useAutoRestartCountdown } from "./useAutoRestartCountdown";
 import { usePieceColors } from "./usePieceColors";
 import { useStartScreenTheme } from "./useStartScreenTheme";
 import { useToastNotice } from "./useToastNotice";
 import { useTrainer } from "./useTrainer";
 import { useUiPrefs } from "./useUiPrefs";
+import { shouldAutoRestartSummary } from "../train/autoRestart";
 
 export function Shell() {
   const trainer = useTrainer();
@@ -192,6 +195,7 @@ export function Shell() {
   const sheetBgColor = player?.prefs.sheetBgColor ?? null;
   const customSheetPaper = useMemo(() => resolveCustomSheetPaper(sheetBgColor), [sheetBgColor]);
   const mainSelectionRef = useRef<{ start: number; end: number } | null>(null);
+  const [hasMainSelection, setHasMainSelection] = useState(false);
   const [activeSessionMascot, setActiveSessionMascot] = useState<PlayMascotId>("liz");
   const judgeDifficulty: JudgeDifficultyId = player?.prefs.judgeDifficulty ?? DEFAULT_JUDGE_DIFFICULTY;
   const bandFollowDrummer = player?.prefs.bandFollowDrummer ?? false;
@@ -837,7 +841,7 @@ export function Shell() {
     const eligibleForRecord = isFullSongRunEligible({
       summary,
       hasManualSelection: mainSelectionRef.current != null,
-      hasLoopMarks: Boolean(trainer.loop.enabled || trainer.loop.aSec != null || trainer.loop.bSec != null),
+      hasLoopMarks: Boolean(trainer.loop.aSec != null || trainer.loop.bSec != null),
       eligibleNoteCount,
     });
     const recordKey = bestRunKey({
@@ -886,6 +890,39 @@ export function Shell() {
     trainer.engine.resetAfterSummary(firstBar);
   }, [trainer]);
 
+  const handleReplaySummary = useCallback(() => {
+    trainer.setDismissedSummary(trainer.hud.summarySeq);
+    void trainer.replaySong().then((err) => {
+      if (err) shellToast.show(err, 4500, "error");
+    });
+  }, [shellToast, trainer]);
+
+  const summaryVisible =
+    topRoute.kind === "game" &&
+    !hasNavigationKind(navStack, "learn") &&
+    !menu &&
+    !picking &&
+    !settings &&
+    !mapping &&
+    !globalModalTab &&
+    !syncOverlay &&
+    Boolean(trainer.openSummary);
+
+  const autoRestartEnabled = shouldAutoRestartSummary({
+    reason: trainer.hud.summaryReason ?? null,
+    loop: trainer.loop,
+    hasManualSelection: hasMainSelection,
+    canAutoRestart: summaryVisible,
+  });
+
+  const autoRestart = useAutoRestartCountdown({
+    enabled: autoRestartEnabled,
+    sessionKey: trainer.hud.summarySeq,
+    onTrigger: handleReplaySummary,
+  });
+
+  useWakeLock(autoRestart.active);
+
   const handleBindKeyboardKey = useCallback(
     (piece: PieceId, code: string) => {
       const store = trainer.engine.input.bindings;
@@ -906,6 +943,7 @@ export function Shell() {
 
   const handleSelectionChange = useCallback((selection: { start: number; end: number } | null) => {
     mainSelectionRef.current = selection;
+    setHasMainSelection(selection != null);
   }, []);
 
   const currentSongIsFavorite = shelf.isFavorite(currentSongEntry.id);
@@ -1345,7 +1383,7 @@ export function Shell() {
             <p>Toque em Tocar. O personagem conta e a música começa. Bata no pad quando a nota chegar na linha. O loop repete o trecho. A velocidade deixa mais devagar sem mudar o som.</p>
           </Modal>
         ) : null}
-        {!hasNavigationKind(navStack, "learn") && trainer.openSummary ? (
+        {summaryVisible && trainer.openSummary ? (
           <Modal title="Resumo da música" className="is-summary-modal" onClose={handleCloseSummary}>
             <SummaryModal
               summary={trainer.openSummary}
@@ -1355,11 +1393,23 @@ export function Shell() {
               }
               mascotId={activeSessionMascot}
               showMascot={showSideMascot}
+              autoRestart={
+                autoRestart.active || autoRestart.cancelled
+                  ? {
+                      active: autoRestart.active,
+                      cancelled: autoRestart.cancelled,
+                      secondsLeft: autoRestart.secondsLeft,
+                      totalSeconds: autoRestart.totalSeconds,
+                      durationMs: autoRestart.durationMs,
+                      progress: autoRestart.progress,
+                      label: autoRestart.label,
+                      sessionKey: autoRestart.sessionKey,
+                      onCancel: autoRestart.cancel,
+                    }
+                  : null
+              }
               onClose={handleCloseSummary}
-              onReplay={() => {
-                trainer.setDismissedSummary(trainer.hud.summarySeq);
-                void trainer.engine.replay();
-              }}
+              onReplay={handleReplaySummary}
             />
           </Modal>
         ) : null}

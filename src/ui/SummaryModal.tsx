@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import {
   bestRunStatusCopy,
   formatSignedDelta,
@@ -11,6 +12,19 @@ import { summaryMascotExpression, type PlayMascotId } from "./mascot/mood";
 import { SummaryBarChart } from "./SummaryBarChart";
 import { SummaryKidsRainbowBar } from "./SummaryKidsRainbowBar";
 import { CloseIcon, PlayIcon } from "./toolIcons";
+import { LoopIcon } from "./transportIcons";
+
+export type SummaryAutoRestartProps = {
+  active: boolean;
+  cancelled: boolean;
+  secondsLeft: number;
+  totalSeconds: number;
+  durationMs: number;
+  progress: number;
+  label: string;
+  sessionKey: number;
+  onCancel: () => void;
+};
 
 type Props = {
   summary: SessionSummary;
@@ -18,6 +32,7 @@ type Props = {
   comparison?: BestRunComparison | null;
   mascotId?: PlayMascotId | null;
   showMascot?: boolean;
+  autoRestart?: SummaryAutoRestartProps | null;
   onClose: () => void;
   onReplay: () => void;
 };
@@ -28,6 +43,7 @@ export function SummaryModal({
   comparison = null,
   mascotId = null,
   showMascot = false,
+  autoRestart = null,
   onClose,
   onReplay,
 }: Props) {
@@ -158,16 +174,73 @@ export function SummaryModal({
           </>
         )}
 
+        {autoRestart?.active ? (
+          <div
+            className="summary-auto-restart"
+            data-auto-restart="active"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="summary-auto-restart-head">
+              <span className="summary-auto-restart-icon" aria-hidden="true">
+                <LoopIcon size={20} />
+              </span>
+              <span className="summary-auto-restart-label" data-auto-restart-label="1">
+                {autoRestart.label}
+              </span>
+            </div>
+            <div
+              className="summary-auto-restart-track"
+              role="progressbar"
+              aria-label="Tempo restante para reinício automático"
+              aria-valuemin={0}
+              aria-valuemax={autoRestart.totalSeconds}
+              aria-valuenow={autoRestart.secondsLeft}
+            >
+              <div
+                key={autoRestart.sessionKey}
+                className="summary-auto-restart-fill"
+                style={
+                  {
+                    "--dt-countdown-ms": `${autoRestart.durationMs}ms`,
+                    "--dt-countdown-ratio": String(autoRestart.progress),
+                  } as CSSProperties
+                }
+              />
+            </div>
+          </div>
+        ) : autoRestart?.cancelled ? (
+          <div
+            className="summary-auto-restart is-cancelled"
+            data-auto-restart="cancelled"
+            role="status"
+          >
+            <span className="summary-auto-restart-cancelled-text">
+              Reinício automático cancelado
+            </span>
+          </div>
+        ) : null}
+
         <div className="summary-actions">
           <button
             type="button"
             className="btn primary icon-action-btn"
-            aria-label="Tocar novamente"
-            title="Tocar novamente"
+            aria-label={autoRestart?.active ? "Tocar novamente agora" : "Tocar novamente"}
+            title={autoRestart?.active ? "Tocar novamente agora" : "Tocar novamente"}
             onClick={onReplay}
           >
             <PlayIcon />
           </button>
+          {autoRestart?.active ? (
+            <button
+              type="button"
+              className="btn summary-cancel-restart-btn"
+              data-action="cancel-auto-restart"
+              onClick={autoRestart.onCancel}
+            >
+              Cancelar reinício
+            </button>
+          ) : null}
           <button
             type="button"
             className="btn icon-action-btn"

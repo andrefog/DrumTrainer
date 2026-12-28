@@ -1,7 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { DEFAULT_JUDGE_DIFFICULTY } from "../judge/difficulty";
 import { evaluateBestRun, summaryToBestRun } from "../judge/bestRun";
 import type { SessionSummary } from "../judge/scoring";
+import { emptyLoop, toggleLoop } from "../train/loop";
+import { PlayTopBar } from "./PlayTopBar";
 import { computeSummaryBarScale } from "./SummaryBarChart";
 import { clampRainbowPosition } from "./SummaryKidsRainbowBar";
 import { SummaryModal } from "./SummaryModal";
@@ -141,5 +144,107 @@ describe("SummaryModal (left mascot, Kids rainbow bar, BestRun comparison & grou
     expect(html).toContain('data-rainbow-pointer="1"');
     expect(html).not.toContain('data-rainbow-flag="1"');
     expect(html).toContain("Primeira jogada!");
+  });
+
+  it("renders high-visibility auto-restart countdown banner and Cancelar reinício button when active", () => {
+    const html = renderToStaticMarkup(
+      <SummaryModal
+        summary={baseSummary}
+        experienceMode="adult"
+        autoRestart={{
+          active: true,
+          cancelled: false,
+          secondsLeft: 6,
+          totalSeconds: 6,
+          durationMs: 6000,
+          progress: 1,
+          label: "Reiniciando em 6s...",
+          sessionKey: 1,
+          onCancel: () => {},
+        }}
+        onClose={() => {}}
+        onReplay={() => {}}
+      />,
+    );
+
+    expect(html).toContain('data-auto-restart="active"');
+    expect(html).toContain("Reiniciando em 6s...");
+    expect(html).toContain('role="progressbar"');
+    expect(html).toContain('aria-valuenow="6"');
+    expect(html).toContain("Cancelar reinício");
+    expect(html).toContain('aria-label="Tocar novamente agora"');
+  });
+
+  it("renders cancelled notice and hides Cancelar reinício button once the user cancels auto-restart", () => {
+    const html = renderToStaticMarkup(
+      <SummaryModal
+        summary={baseSummary}
+        experienceMode="kids"
+        autoRestart={{
+          active: false,
+          cancelled: true,
+          secondsLeft: 4,
+          totalSeconds: 6,
+          durationMs: 6000,
+          progress: 4 / 6,
+          label: "Reiniciando em 4s...",
+          sessionKey: 1,
+          onCancel: () => {},
+        }}
+        onClose={() => {}}
+        onReplay={() => {}}
+      />,
+    );
+
+    expect(html).toContain('data-auto-restart="cancelled"');
+    expect(html).toContain("Reinício automático cancelado");
+    expect(html).not.toContain("Cancelar reinício");
+  });
+
+  it("exposes all 3 Loop states in PlayTopBar (off, full-song, ab)", () => {
+    const noop = () => {};
+    const renderBar = (loop: ReturnType<typeof emptyLoop>) =>
+      renderToStaticMarkup(
+        <PlayTopBar
+          title="Teste"
+          canEdit={false}
+          judgeDifficulty={DEFAULT_JUDGE_DIFFICULTY}
+          onJudgeDifficulty={noop}
+          playing={false}
+          countIn={false}
+          loop={loop}
+          loopError=""
+          songBpm={120}
+          rate={1}
+          freeBpm={120}
+          hasAudio={false}
+          metronome={false}
+          mode="rockband"
+          scoreOpen={false}
+          scoreLabel="Mostrar partitura"
+          onMenu={noop}
+          onPlay={noop}
+          onStop={noop}
+          onLoop={noop}
+          onTempo={noop}
+          onMetronome={noop}
+          onMode={noop}
+          onToggleScore={noop}
+          mixer={null}
+        />,
+      );
+
+    const offHtml = renderBar(emptyLoop());
+    expect(offHtml).toContain('data-loop-mode="off"');
+    expect(offHtml).not.toContain('class="loop-ab"');
+
+    const fullSongHtml = renderBar(toggleLoop(emptyLoop()).marks);
+    expect(fullSongHtml).toContain('data-loop-mode="full-song"');
+    expect(fullSongHtml).toContain("Loop da música inteira ativo");
+    expect(fullSongHtml).not.toContain('class="loop-ab"');
+
+    const abHtml = renderBar({ aSec: 0, bSec: 4, enabled: true });
+    expect(abHtml).toContain('data-loop-mode="ab"');
+    expect(abHtml).toContain('class="loop-ab"');
   });
 });
