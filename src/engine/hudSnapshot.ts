@@ -6,6 +6,7 @@ import type { MidiDevice, MidiMonitorEvent } from "../input/InputHub";
 import type { MidiStatus } from "../input/midiMap";
 import { PIECE_ORDER } from "../pieces/mapping";
 import type { CountInView } from "../train/countIn";
+import type { SummaryFinishReason } from "../train/autoRestart";
 import type { PieceId } from "../types/score";
 import { formatDeltaMs, judgmentText } from "./hud";
 
@@ -53,6 +54,7 @@ export type HudSnapshot = {
   loopOn: boolean;
   summary: SessionSummary | null;
   summarySeq: number;
+  summaryReason?: SummaryFinishReason | null;
 };
 
 export type HudInput = {
@@ -83,6 +85,7 @@ export type HudInput = {
   loopOn: boolean;
   summary: SessionSummary | null;
   summarySeq: number;
+  summaryReason?: SummaryFinishReason | null;
 };
 
 /** One read-only view of the trainer for React. */
@@ -133,5 +136,6 @@ export function buildHudSnapshot(input: HudInput): HudSnapshot {
     loopOn: input.loopOn,
     summary: input.summary,
     summarySeq: input.summarySeq,
+    summaryReason: input.summaryReason ?? null,
   };
 }

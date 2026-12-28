@@ -37,4 +37,5 @@ export const emptyHud: HudSnapshot = {
   loopOn: false,
   summary: null,
   summarySeq: 0,
+  summaryReason: null,
 };

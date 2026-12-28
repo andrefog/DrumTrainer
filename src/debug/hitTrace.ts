@@ -325,6 +325,15 @@ export class HitTraceRecorder {
     this.notify();
   }
 
+  /**
+   * Clear transient per-attempt state (in-flight input and short raw lookback window)
+   * on song reset / auto-restart without losing previously captured trace events.
+   */
+  resetTransientState() {
+    this.activeInputEvent = null;
+    this.rawHistory = [];
+  }
+
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => {

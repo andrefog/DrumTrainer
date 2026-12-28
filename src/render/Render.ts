@@ -176,6 +176,13 @@ export class Render {
     this.rockActive = on;
   }
 
+  /** Clear transient 2D/3D visual effects (floor magic, sparks, burst timestamps, section cache) between attempts. */
+  resetVisualState() {
+    this._magic.clear();
+    this._lastSoftBar = -1;
+    this._lastSoftScore = null;
+  }
+
   detach() {
     this._ro?.disconnect();
     this._ro = null;
