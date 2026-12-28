@@ -5,6 +5,12 @@ import { bindingLabel, type BindingBook } from "../input/bindings";
 import type { MidiDevice, MidiMonitorEvent } from "../input/InputHub";
 import type { MidiStatus } from "../input/midiMap";
 import type { JudgeDifficultyId } from "../judge/difficulty";
+import {
+  TIMING_TOLERANCE_META,
+  TIMING_TOLERANCE_ORDER,
+  defaultTimingToleranceForExperienceMode,
+  type TimingToleranceId,
+} from "../judge/hitWindows";
 import { PIECE_ORDER, PIECES } from "../pieces/mapping";
 import type {
   GlobalAudioSettings,
@@ -82,6 +88,7 @@ export function SettingsDialog({
   festivity,
   visualEffects: _visualEffects,
   judgeDifficulty,
+  timingTolerance,
   useUniversalStickingNotation,
   leftHanded,
   autoStickingDefault,
@@ -116,6 +123,7 @@ export function SettingsDialog({
   onFestivity,
   onVisualEffects: _onVisualEffects,
   onJudgeDifficulty,
+  onTimingTolerance,
   onUniversalStickingNotation,
   onLeftHanded,
   onAutoStickingDefault,
@@ -162,6 +170,7 @@ export function SettingsDialog({
   festivity: FestivityChoice;
   visualEffects?: boolean;
   judgeDifficulty: JudgeDifficultyId;
+  timingTolerance?: TimingToleranceId;
   useUniversalStickingNotation: boolean;
   leftHanded: boolean;
   autoStickingDefault: boolean;
@@ -196,6 +205,7 @@ export function SettingsDialog({
   onFestivity: (choice: FestivityChoice) => void;
   onVisualEffects?: (on: boolean) => void;
   onJudgeDifficulty: (next: JudgeDifficultyId) => void;
+  onTimingTolerance?: (next: TimingToleranceId) => void;
   onUniversalStickingNotation: (on: boolean) => void;
   onLeftHanded: (on: boolean) => void;
   onAutoStickingDefault: (on: boolean) => void;
@@ -228,6 +238,9 @@ export function SettingsDialog({
   const activeThemeDef = getThemeById(theme);
   const hasThemeAnims = themeHasAnimations(theme);
   const effectiveSheetColor = sheetBgColor ?? activeThemeDef.staff.paperBg;
+  const activeTimingTolerance: TimingToleranceId =
+    timingTolerance ?? defaultTimingToleranceForExperienceMode(experienceMode);
+  const activeTimingMeta = TIMING_TOLERANCE_META[activeTimingTolerance];
 
   const keyboardShortcuts = PIECE_ORDER.map((id) => {
     const keyBinding = bindingBook[id].find((b) => b.kind === "keyboard");
@@ -468,6 +481,30 @@ export function SettingsDialog({
 
             <h3 className="settings-section-title">Dificuldade e Pista</h3>
             <DifficultyPicker value={judgeDifficulty} onChange={onJudgeDifficulty} variant="settings" />
+            <div className="settings-tolerance-block" data-timing-tolerance={activeTimingTolerance}>
+              <div className="choice-row" role="group" aria-label="Tolerância de tempo">
+                <span>Tolerância de tempo</span>
+                {TIMING_TOLERANCE_ORDER.map((id) => {
+                  const meta = TIMING_TOLERANCE_META[id];
+                  const selected = activeTimingTolerance === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`choice${selected ? " is-on" : ""}`}
+                      aria-pressed={selected}
+                      title={`${meta.label}: ${meta.windowsText}`}
+                      onClick={() => onTimingTolerance?.(id)}
+                    >
+                      {meta.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <small className="settings-tolerance-legend">
+                <strong>{activeTimingMeta.windowsText}</strong> — {activeTimingMeta.description}
+              </small>
+            </div>
             <label className="slider-row">
               Velocidade / Zoom da pista
               <input

@@ -23,7 +23,7 @@ import { hitTrace } from "../debug/hitTrace";
 import type { DrumSampleEngine } from "./drumSampleEngine";
 import { HitJudge } from "../judge/HitJudge";
 import type { JudgeDifficultyId } from "../judge/difficulty";
-import type { HitWindowPresetId } from "../judge/hitWindows";
+import { getHitWindows, type HitWindowPresetId } from "../judge/hitWindows";
 import type { PieceColors } from "../pieces/colors";
 import { PIECE_ORDER } from "../pieces/mapping";
 import type { SessionSummary } from "../judge/scoring";
@@ -1061,6 +1061,7 @@ export class GameEngine {
       playing: this.clock.playing && !this.clock.paused,
       now: this.clock.effectiveNow(),
       endAt: this.clock.timeForBeat(endBeat),
+      graceSec: getHitWindows(this.judge.windowPreset).poorMs / 1000,
     })) return;
     this.judge.scanMisses();
     this.finished = true;
@@ -1137,6 +1138,8 @@ export class GameEngine {
   applyGlobalSettings(global: GlobalSettings) {
     this.input.setDebounceMs(global.midi.debounceMs);
     this.input.setMinVelocity(global.midi.minVelocity);
+    this.input.setMinVelocityByPiece(global.midi.minVelocityByPiece);
+    this.input.setPreferredDeviceId(global.midi.selectedDeviceId);
     this.setCrosstalkFilter(global.midi.crosstalkFilter);
     this.clock.setLatency(global.audio.latencyMs);
     this.clock.setMasterGain(global.audio.masterVolume, global.audio.masterMuted);
@@ -1147,7 +1150,7 @@ export class GameEngine {
       global.midi.selectedDeviceId !== this.midiSelectedId &&
       this.midiDevices.some((device) => device.id === global.midi.selectedDeviceId)
     ) {
-      this.input.selectDevice(global.midi.selectedDeviceId);
+      void this.input.selectDevice(global.midi.selectedDeviceId);
     }
   }
 

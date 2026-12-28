@@ -135,7 +135,7 @@ describe("Web MIDI initialization, error classification, and auto-recovery", () 
     expect(hub.selectedId).toBe("alesis-1");
   });
 
-  it("renders 'Tentar conectar MIDI novamente' and displays the real browser error in GlobalMidiTab", () => {
+  it("renders 'Tentar conectar MIDI novamente', displays the real browser error, and exposes kick sensitivity in GlobalMidiTab", () => {
     const html = renderToStaticMarkup(
       <GlobalMidiTab
         settings={defaultGlobalSettings().midi}
@@ -154,5 +154,105 @@ describe("Web MIDI initialization, error classification, and auto-recovery", () 
     expect(html).toContain("Tentar conectar MIDI novamente");
     expect(html).toContain("Erro ao conectar MIDI");
     expect(html).toContain("InvalidStateError: MIDI backend unavailable");
+    expect(html).toContain("Ajuste de sensibilidade do bumbo");
+    expect(html).toContain("Restaurar padrão (24)");
+  });
+
+  it("awaits input.open() on Windows Web MIDI and auto-connects the single detected port or saved preferred port", async () => {
+    const nitroInput = {
+      id: "alesis-nitro-win",
+      name: "Alesis Nitro Pro",
+      manufacturer: "Alesis",
+      state: "connected",
+      connection: "closed",
+      onmidimessage: null as ((ev: MIDIMessageEvent) => void) | null,
+      open: vi.fn(async function (this: { connection: string }) {
+        this.connection = "open";
+        return this;
+      }),
+    };
+    const otherInput = {
+      id: "usb-other",
+      name: "Generic USB MIDI",
+      manufacturer: "",
+      state: "connected",
+      connection: "closed",
+      onmidimessage: null as ((ev: MIDIMessageEvent) => void) | null,
+      open: vi.fn(async function (this: { connection: string }) {
+        this.connection = "open";
+        return this;
+      }),
+    };
+    Object.defineProperty(navigator, "requestMIDIAccess", {
+      value: vi.fn().mockResolvedValue({
+        inputs: new Map([
+          [otherInput.id, otherInput],
+          [nitroInput.id, nitroInput],
+        ]),
+        onstatechange: null,
+      }),
+      configurable: true,
+      writable: true,
+    });
+
+    const hub = createHub();
+    hub.setPreferredDeviceId("alesis-nitro-win");
+    const ok = await hub.initMidi();
+    expect(ok).toBe(true);
+    expect(nitroInput.open).toHaveBeenCalledTimes(1);
+    expect(otherInput.open).not.toHaveBeenCalled();
+    expect(hub.status).toBe("connected");
+    expect(hub.selectedId).toBe("alesis-nitro-win");
+    expect(nitroInput.onmidimessage).not.toBeNull();
+  });
+
+  it("never marks a port as selected if input.open() fails or remains closed, and GlobalMidiTab keeps select empty while available", async () => {
+    const stuckInput = {
+      id: "alesis-stuck",
+      name: "Alesis Nitro Pro",
+      manufacturer: "Alesis",
+      state: "connected",
+      connection: "closed",
+      onmidimessage: null as ((ev: MIDIMessageEvent) => void) | null,
+      open: vi.fn(async function (this: { connection: string }) {
+        // Port failed to transition to "open" (e.g. locked by another Windows app)
+        this.connection = "closed";
+        return this;
+      }),
+    };
+    Object.defineProperty(navigator, "requestMIDIAccess", {
+      value: vi.fn().mockResolvedValue({
+        inputs: new Map([[stuckInput.id, stuckInput]]),
+        onstatechange: null,
+      }),
+      configurable: true,
+      writable: true,
+    });
+
+    const hub = createHub();
+    await hub.initMidi();
+    expect(stuckInput.open).toHaveBeenCalledTimes(1);
+    expect(hub.selectedId).toBe("");
+    expect(hub.activeInput).toBeNull();
+    expect(hub.status).toBe("available");
+    expect(stuckInput.onmidimessage).toBeNull();
+
+    // Even if stale selectedDeviceId were passed while status is "available", GlobalMidiTab must NOT show the device as selected
+    const html = renderToStaticMarkup(
+      <GlobalMidiTab
+        settings={defaultGlobalSettings().midi}
+        devices={[{ id: "alesis-stuck", name: "Alesis Nitro Pro", manufacturer: "Alesis" }]}
+        selectedDeviceId="alesis-stuck"
+        midiStatus="available"
+        midiMonitor=""
+        lastMidiEvent={null}
+        onSelectDevice={() => {}}
+        onRefreshDevices={() => {}}
+        onChange={() => {}}
+      />,
+    );
+    expect(html).toContain("MIDI detectado (selecione abaixo)");
+    expect(html).toContain('<option value="" selected="">');
+    expect(html).not.toContain('<option value="alesis-stuck" selected="">');
   });
 });

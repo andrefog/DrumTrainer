@@ -1,6 +1,9 @@
 import type { MidiDevice, MidiMonitorEvent } from "../../input/InputHub";
 import type { MidiStatus } from "../../input/midiMap";
-import type { GlobalMidiSettings } from "../../prefs/globalSettings";
+import {
+  DEFAULT_KICK_MIN_VELOCITY,
+  type GlobalMidiSettings,
+} from "../../prefs/globalSettings";
 import { HitTraceMidiSection } from "../HitTraceControls";
 import { midiStatusSummary } from "./midiStatus";
 
@@ -34,6 +37,11 @@ export function GlobalMidiTab({
   onChange: (patch: Partial<GlobalMidiSettings>) => void;
 }) {
   const summary = midiStatusSummary(midiStatus, devices, selectedDeviceId);
+  const effectiveSelectedId =
+    midiStatus === "connected" && devices.some((d) => d.id === selectedDeviceId)
+      ? selectedDeviceId
+      : "";
+  const kickMinVelocity = settings.minVelocityByPiece?.kick ?? DEFAULT_KICK_MIN_VELOCITY;
   const velPct = lastMidiEvent ? Math.round((lastMidiEvent.velocity / 127) * 100) : 0;
   const handleReconnect = onReconnectMidi ?? onRefreshDevices;
 
@@ -83,7 +91,7 @@ export function GlobalMidiTab({
           <select
             className="gset-select"
             aria-label="Dispositivo de entrada Web MIDI"
-            value={selectedDeviceId}
+            value={effectiveSelectedId}
             onChange={(event) => onSelectDevice(event.target.value)}
           >
             <option value="">— Modo teclado / sem dispositivo —</option>
@@ -181,6 +189,58 @@ export function GlobalMidiTab({
           />
           <small className="gset-hint">Ignora vibrações muito fracas abaixo desse limiar (padrão: 4).</small>
         </label>
+
+        <div className="gset-kick-sensitivity" data-kick-min-velocity="1">
+          <div className="gset-card-head">
+            <div>
+              <h4 className="gset-sub-title">Ajuste de sensibilidade do bumbo</h4>
+              <p className="gset-card-sub">
+                Filtra pré-disparos mecânicos do pedal sem afetar ghost notes da caixa e pratos.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="gset-btn"
+              disabled={kickMinVelocity === DEFAULT_KICK_MIN_VELOCITY}
+              aria-label="Restaurar velocidade mínima padrão do bumbo"
+              onClick={() =>
+                onChange({
+                  minVelocityByPiece: {
+                    ...settings.minVelocityByPiece,
+                    kick: DEFAULT_KICK_MIN_VELOCITY,
+                  },
+                })
+              }
+            >
+              Restaurar padrão ({DEFAULT_KICK_MIN_VELOCITY})
+            </button>
+          </div>
+          <label className="gset-slider-block">
+            <div className="gset-slider-top">
+              <span>Velocity mínima do bumbo</span>
+              <strong>{kickMinVelocity}</strong>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={60}
+              step={1}
+              aria-label="Velocity mínima do bumbo"
+              value={kickMinVelocity}
+              onChange={(event) =>
+                onChange({
+                  minVelocityByPiece: {
+                    ...settings.minVelocityByPiece,
+                    kick: Number(event.target.value),
+                  },
+                })
+              }
+            />
+            <small className="gset-hint">
+              Limiar dedicado apenas ao bumbo (padrão: {DEFAULT_KICK_MIN_VELOCITY}).
+            </small>
+          </label>
+        </div>
 
         <label className="gset-toggle">
           <input

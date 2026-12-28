@@ -222,8 +222,8 @@ describe("WaitModeEngine — Junto (wait with real delay clock) & Livre (continu
     expect(free.playheadBeat).toBeCloseTo(1.2, 3);
     expect(free.snapshot().missedStepIds.size).toBe(0); // +100ms late is still within 160ms Ruim window
 
-    // Advance to 0.70s (+200ms past beat 1 -> exceeds 160ms Ruim window -> auto-miss!)
-    free.advance(0.7);
+    // Advance to 0.72s (+220ms past beat 1 -> exceeds 200ms Ruim window -> auto-miss!)
+    free.advance(0.72);
     expect(free.status).toBe("playing");
     expect(free.snapshot().missedStepIds.size).toBe(1);
     expect(free.snapshot().lastJudgment).toBe("miss");
