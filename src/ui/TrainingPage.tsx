@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import type { GameEngine } from "../engine/GameEngine";
 import type { WaitPassReport } from "../engine/waitMode";
+import type { TimingToleranceId } from "../judge/hitWindows";
 import { isoDay, type LessonProgress } from "../learn/progress";
 import type { PieceColors } from "../pieces/colors";
 import type { NoteStyle } from "../prefs/uiPrefs";
@@ -29,6 +30,7 @@ type TrainerSession = DrillsWaitSession;
 type Props = {
   theme: ThemeId;
   experienceMode?: ExperienceMode;
+  timingTolerance?: TimingToleranceId;
   engine: GameEngine;
   colors: PieceColors;
   colored: boolean;
@@ -64,6 +66,7 @@ type Props = {
 export function TrainingPage({
   theme,
   experienceMode,
+  timingTolerance,
   engine,
   colors,
   colored,
@@ -199,6 +202,7 @@ export function TrainingPage({
           initialMetronome={initialMetronome}
           noteStyle={noteStyle}
           experienceMode={experienceMode ?? "adult"}
+          timingTolerance={timingTolerance}
           theme={theme}
           mascotChoice={mascotChoice}
           backLabel="← Treinos"

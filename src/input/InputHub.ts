@@ -1,8 +1,12 @@
 import type { AudioClock } from "../audio/AudioClock";
 import { hitTrace } from "../debug/hitTrace";
 import type { HitJudge } from "../judge/HitJudge";
-import { PIECES } from "../pieces/mapping";
-import { DEFAULT_DEBOUNCE_MS, DEFAULT_MIN_VELOCITY } from "../prefs/globalSettings";
+import { PIECE_ORDER, PIECES } from "../pieces/mapping";
+import {
+  DEFAULT_DEBOUNCE_MS,
+  DEFAULT_MIN_VELOCITY,
+  DEFAULT_MIN_VELOCITY_BY_PIECE,
+} from "../prefs/globalSettings";
 import type { PieceId } from "../types/score";
 import { BindingStore, bookFromLegacy, type Binding, type InputKind } from "./bindings";
 import { CrosstalkFilter } from "./crosstalk";
@@ -24,6 +28,21 @@ export type MidiMonitorEvent = {
 /** Pure velocity gate used to drop ghost/crosstalk MIDI hits below the configured floor. */
 export function shouldIgnoreMidiVelocity(velocity: number, minVelocity: number): boolean {
   return velocity < Math.max(0, Math.min(127, minVelocity));
+}
+
+/** Resolve the effective minimum velocity threshold for a piece (`minVelocityByPiece[piece] ?? globalMinVelocity`). */
+export function effectiveMinVelocityForPiece(
+  piece: PieceId | null,
+  globalMinVelocity: number,
+  minVelocityByPiece?: Partial<Record<PieceId, number>>,
+): number {
+  if (piece && minVelocityByPiece) {
+    const override = minVelocityByPiece[piece];
+    if (typeof override === "number" && Number.isFinite(override)) {
+      return Math.max(0, Math.min(127, Math.round(override)));
+    }
+  }
+  return Math.max(0, Math.min(127, Math.round(globalMinVelocity)));
 }
 
 /** Max callback scheduling lag (ms) safe to compensate in hit timing without trusting bogus epochs. */
@@ -221,7 +240,12 @@ export class InputHub {
   readonly crosstalk = new CrosstalkFilter();
   debounceMs = DEFAULT_DEBOUNCE_MS;
   minVelocity = DEFAULT_MIN_VELOCITY;
+  minVelocityByPiece: Partial<Record<PieceId, number>> = { ...DEFAULT_MIN_VELOCITY_BY_PIECE };
   listeners: InputListeners = {};
+  /** Preferred persisted MIDI device id used for automatic selection on connect. */
+  private preferredDeviceId = "";
+  /** Monotonic generation token to discard superseded async `input.open()` completions. */
+  private selectGen = 0;
   /** Optional modal/mode interceptor that receives debounced hits instead of HitJudge. */
   private hitInterceptor:
     | ((pieceId: PieceId, velocity: number, source: InputSource, callbackLagMs?: number) => void)
@@ -302,7 +326,7 @@ export class InputHub {
 
     try {
       this.midiAccess = access;
-      this._attachInputs();
+      await this._attachInputs();
       return true;
     } catch (err) {
       const classified = classifyMidiInitError(err);
@@ -317,19 +341,17 @@ export class InputHub {
     }
   }
 
-  private _attachInputs() {
+  private async _attachInputs(): Promise<void> {
     if (!this.midiAccess) return;
-    this._populateDevices();
+    await this._populateDevices();
     this.midiAccess.onstatechange = () => {
-      try {
-        this._populateDevices();
-      } catch (err) {
+      void this._populateDevices().catch((err) => {
         const classified = classifyMidiInitError(err);
         this.midiError = classified.detail;
         this.status = "error";
         this.listeners.onStatus?.(this.status, this.midiError);
         console.warn("[InputHub] onstatechange error:", err);
-      }
+      });
     };
   }
 
@@ -366,10 +388,29 @@ export class InputHub {
     this.minVelocity = Math.max(0, Math.min(127, Math.round(velocity)));
   }
 
+  setMinVelocityByPiece(overrides?: Partial<Record<PieceId, number>>) {
+    if (!overrides) {
+      this.minVelocityByPiece = { ...DEFAULT_MIN_VELOCITY_BY_PIECE };
+      return;
+    }
+    const next: Partial<Record<PieceId, number>> = {};
+    for (const id of PIECE_ORDER) {
+      const value = overrides[id];
+      if (typeof value === "number" && Number.isFinite(value)) {
+        next[id] = Math.max(0, Math.min(127, Math.round(value)));
+      }
+    }
+    this.minVelocityByPiece = next;
+  }
+
+  setPreferredDeviceId(id: string) {
+    this.preferredDeviceId = typeof id === "string" ? id.trim() : "";
+  }
+
   async refreshDevices() {
     if (this.midiAccess && this.status !== "denied" && this.status !== "error") {
       try {
-        this._populateDevices();
+        await this._populateDevices();
       } catch (err) {
         const classified = classifyMidiInitError(err);
         this.midiError = classified.detail;
@@ -429,63 +470,124 @@ export class InputHub {
     this.listeners.onMidiMonitor?.("Mapeamento restaurado.");
   }
 
+  private isMidiInputReady(input: MIDIInput | null): boolean {
+    if (!input || input.state !== "connected" || input.onmidimessage == null) return false;
+    if (typeof input.connection === "string" && input.connection !== "open") return false;
+    return true;
+  }
+
   private refreshStatus() {
     if (this.unsupported) this.status = "unsupported";
     else if (this.denied) this.status = "denied";
     else if (this.midiError) this.status = "error";
-    else if (this.activeInput && this.activeInput.state === "connected") this.status = "connected";
+    else if (this.isMidiInputReady(this.activeInput)) this.status = "connected";
     else if (this.midiAccess && [...this.midiAccess.inputs.values()].some((input) => input.state === "connected")) {
       this.status = "available";
     } else this.status = "disconnected";
     this.listeners.onStatus?.(this.status, this.midiError);
   }
 
-  private _populateDevices() {
+  private async _populateDevices(): Promise<void> {
     const devices: MidiDevice[] = [];
+    const connectedDevices: MidiDevice[] = [];
     const access = this.midiAccess;
     if (access) {
       for (const input of access.inputs.values()) {
-        devices.push({ id: input.id, name: input.name || input.id, manufacturer: input.manufacturer || "" });
+        const device: MidiDevice = {
+          id: input.id,
+          name: input.name || input.id,
+          manufacturer: input.manufacturer || "",
+        };
+        devices.push(device);
+        if (input.state === "connected") connectedDevices.push(device);
       }
     }
-    let selected = this.selectedId;
-    const selectedInput = selected && access ? access.inputs.get(selected) : undefined;
-    if (selected && (!selectedInput || selectedInput.state !== "connected")) {
-      this.detach();
-      selected = "";
-    }
-    if (!selected && devices.length) {
-      const live = devices.find((device) => access?.inputs.get(device.id)?.state === "connected");
-      selected = (live ?? devices[0]).id;
-      this.selectDevice(selected);
+
+    // Keep the currently attached input only if it is still present, connected, open, and listening.
+    const currentInput = this.selectedId && access ? access.inputs.get(this.selectedId) : undefined;
+    if (
+      this.selectedId &&
+      currentInput &&
+      currentInput === this.activeInput &&
+      this.isMidiInputReady(currentInput)
+    ) {
+      this.refreshStatus();
+      this.listeners.onDevices?.(devices, this.selectedId);
       return;
     }
-    this.selectedId = selected;
+
+    // Never keep a stale selectedId when the listener/port is not actually open and attached.
+    this.detach();
+    this.selectedId = "";
+
+    if (connectedDevices.length > 0) {
+      const preferred = this.preferredDeviceId
+        ? connectedDevices.find((device) => device.id === this.preferredDeviceId)
+        : undefined;
+      const autoTarget = preferred ?? connectedDevices[0];
+      await this.selectDevice(autoTarget.id);
+      return;
+    }
+
     this.refreshStatus();
-    this.listeners.onDevices?.(devices, selected);
+    this.listeners.onDevices?.(devices, "");
   }
 
-  selectDevice(id: string) {
+  async selectDevice(id: string): Promise<boolean> {
+    const gen = ++this.selectGen;
     this.detach();
-    this.selectedId = id;
+    this.selectedId = "";
+
     if (!id || !this.midiAccess) {
       this.refreshStatus();
       this.listeners.onDevices?.(this.deviceList(), "");
-      return;
+      return false;
     }
     const input = this.midiAccess.inputs.get(id);
-    if (!input) {
+    if (!input || input.state !== "connected") {
       this.refreshStatus();
-      return;
+      this.listeners.onDevices?.(this.deviceList(), "");
+      return false;
     }
-    this.activeInput = input;
+
+    if (typeof input.open === "function") {
+      try {
+        await input.open();
+      } catch (err) {
+        if (gen !== this.selectGen) return false;
+        const classified = classifyMidiInitError(err);
+        this.midiError = classified.detail;
+        this.refreshStatus();
+        this.listeners.onMidiMonitor?.(`Erro ao abrir porta MIDI (${classified.detail}).`);
+        this.listeners.onDevices?.(this.deviceList(), "");
+        console.warn("[InputHub] input.open() failed:", err);
+        return false;
+      }
+      if (gen !== this.selectGen) return false;
+      if (input.state !== "connected" || (typeof input.connection === "string" && input.connection !== "open")) {
+        this.refreshStatus();
+        this.listeners.onDevices?.(this.deviceList(), "");
+        return false;
+      }
+    }
+
+    if (gen !== this.selectGen) return false;
     input.onmidimessage = (event) => this._onMidi(event);
+    if (!this.isMidiInputReady(input)) {
+      input.onmidimessage = null;
+      this.refreshStatus();
+      this.listeners.onDevices?.(this.deviceList(), "");
+      return false;
+    }
+
+    this.activeInput = input;
+    this.selectedId = id;
+    this.midiError = null;
     this.presetId = detectKitProfile({ name: input.name, manufacturer: input.manufacturer });
     this.refreshStatus();
-    this.listeners.onMidiMonitor?.(
-      input.state === "connected" ? `Conectado: ${input.name || "MIDI"}` : "Desconectado",
-    );
+    this.listeners.onMidiMonitor?.(`Conectado: ${input.name || "MIDI"}`);
     this.listeners.onDevices?.(this.deviceList(), id);
+    return true;
   }
 
   private deviceList(): MidiDevice[] {
@@ -559,8 +661,13 @@ export class InputHub {
     const audioSec = tracing && this.clock.ctx ? this.clock.effectiveNow() - lagCompMs / 1000 : null;
     const effectiveBeat = tracing && this.clock.playing ? this.clock.effectiveBeat() : null;
 
-    if (shouldIgnoreMidiVelocity(velocity, this.minVelocity)) {
-      const reasonText = `vel < ${this.minVelocity}`;
+    const effectiveMinVel = effectiveMinVelocityForPiece(
+      piece,
+      this.minVelocity,
+      this.minVelocityByPiece,
+    );
+    if (shouldIgnoreMidiVelocity(velocity, effectiveMinVel)) {
+      const reasonText = `vel < ${effectiveMinVel}`;
       if (tracing) {
         hitTrace.recordInput({
           wallMs: now,
@@ -575,7 +682,7 @@ export class InputHub {
           channel,
           mappedPiece: piece,
           stageBlocked: "minVelocity",
-          filterDetail: { minVelocity: this.minVelocity },
+          filterDetail: { minVelocity: effectiveMinVel },
           isPlaying,
         });
       }

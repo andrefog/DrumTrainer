@@ -43,4 +43,56 @@ describe("profile preferences", () => {
     expect(parsePrefs({ theme: "claro" }, "adult").theme).toBe("studio-light");
     expect(parsePrefs({ theme: "nope", volume: 4 }, "kid").volume).toBe(1);
   });
+
+  it("migrates legacy profiles without timingTolerance (adult -> normal, kid -> relaxed) and persists custom tolerance", () => {
+    const storage = new MemoryStorage();
+    storage.set(
+      "drumtrainner.learn.v1",
+      JSON.stringify({
+        version: 1,
+        activePlayerId: "p-adult",
+        players: [
+          {
+            id: "p-adult",
+            name: "André",
+            avatar: "🥁",
+            kind: "adult",
+            experienceMode: "adult",
+            themeId: "studio-dark",
+            createdAt: "2026-01-01T00:00:00.000Z",
+            prefs: { theme: "studio-dark" },
+            lessons: {},
+            songs: {},
+            practiceDays: [],
+            stickers: [],
+          },
+          {
+            id: "p-kid",
+            name: "Liz",
+            avatar: "🐱",
+            kind: "kid",
+            experienceMode: "kids",
+            themeId: "kids-sky",
+            createdAt: "2026-01-01T00:00:00.000Z",
+            prefs: { theme: "kids-sky" },
+            lessons: {},
+            songs: {},
+            practiceDays: [],
+            stickers: [],
+          },
+        ],
+      }),
+    );
+
+    const store = new ProgressStore({ storage });
+    const players = store.players();
+    expect(players.find((p) => p.id === "p-adult")?.prefs.timingTolerance).toBe("normal");
+    expect(players.find((p) => p.id === "p-kid")?.prefs.timingTolerance).toBe("relaxed");
+
+    // Persist explicit strict tolerance for adult profile
+    expect(store.patchPrefs("p-adult", { timingTolerance: "strict" })).toBe(true);
+    const reloaded = new ProgressStore({ storage });
+    expect(reloaded.players().find((p) => p.id === "p-adult")?.prefs.timingTolerance).toBe("strict");
+    expect(reloaded.players().find((p) => p.id === "p-kid")?.prefs.timingTolerance).toBe("relaxed");
+  });
 });

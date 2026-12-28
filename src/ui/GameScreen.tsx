@@ -19,6 +19,7 @@ import { togglePiece } from "../train/pieces";
 import { KIT_PROFILES, detectKitProfile, enableExtraPiece, type KitProfileId } from "../input/kitProfile";
 import { PIECE_ORDER } from "../pieces/mapping";
 import type { JudgeDifficultyId } from "../judge/difficulty";
+import type { TimingToleranceId } from "../judge/hitWindows";
 import { computePerspectiveHudSlot } from "../layout/perspectiveHudSlot";
 import { useViewportLayoutBudget } from "../layout/useViewportLayoutBudget";
 import { CountInOverlay } from "./countIn/CountInOverlay";
@@ -102,6 +103,7 @@ export function GameScreen({
   locale = "pt-BR",
   judgeDifficulty,
   onJudgeDifficulty,
+  timingTolerance,
   outputProfile,
   outputLatencyMs,
   onToggleOutputProfile,
@@ -154,6 +156,7 @@ export function GameScreen({
   locale?: string;
   judgeDifficulty: JudgeDifficultyId;
   onJudgeDifficulty: (next: JudgeDifficultyId) => void;
+  timingTolerance?: TimingToleranceId;
   outputProfile?: AudioOutputProfileId;
   outputLatencyMs?: number;
   onToggleOutputProfile?: () => void;
@@ -1029,6 +1032,7 @@ export function GameScreen({
         initialMetronome={trainer.metronome}
         noteStyle={noteStyle}
         experienceMode={experienceMode}
+        timingTolerance={timingTolerance}
         theme={theme}
         mascotChoice={sessionMascot.id}
         showMascot={showSideMascot}

@@ -13,10 +13,10 @@ import {
 } from "./scoring";
 
 describe("hit windows", () => {
-  it("uses Perfeito at ±45 ms, Bom at ±100 ms, Ruim at ±160 ms, and Errou beyond", () => {
+  it("uses Perfeito at ±45 ms, Bom at ±100 ms, Ruim at ±200 ms, and Errou beyond", () => {
     expect(PERFECT_MS).toBe(45);
     expect(GOOD_MS).toBe(100);
-    expect(POOR_MS).toBe(160);
+    expect(POOR_MS).toBe(200);
     expect(classifyDelta(0)).toBe("perfect");
     expect(classifyDelta(45)).toBe("perfect");
     expect(classifyDelta(-45)).toBe("perfect");
@@ -25,10 +25,10 @@ describe("hit windows", () => {
     expect(classifyDelta(100)).toBe("good");
     expect(classifyDelta(-100)).toBe("good");
     expect(classifyDelta(100.1)).toBe("poor");
-    expect(classifyDelta(-140)).toBe("poor");
-    expect(classifyDelta(160)).toBe("poor");
-    expect(classifyDelta(160.1)).toBe("miss");
-    expect(classifyDelta(-180)).toBe("miss");
+    expect(classifyDelta(-185)).toBe("poor");
+    expect(classifyDelta(200)).toBe("poor");
+    expect(classifyDelta(200.1)).toBe("miss");
+    expect(classifyDelta(-210)).toBe("miss");
   });
 
   it("measures the hit delta in real time after offset and playback speed", () => {
@@ -42,12 +42,13 @@ describe("hit windows", () => {
     expect(classifyDelta(hitDeltaMs(expected, 9.08))).toBe("good");
     expect(hitDeltaMs(expected, 9.08)).toBeCloseTo(80, 5);
     expect(classifyDelta(hitDeltaMs(expected, 9 - 0.12))).toBe("poor");
-    expect(classifyDelta(hitDeltaMs(expected, 9 - 0.18))).toBe("miss");
+    expect(classifyDelta(hitDeltaMs(expected, 9 - 0.185))).toBe("poor");
+    expect(classifyDelta(hitDeltaMs(expected, 9 - 0.21))).toBe("miss");
   });
 
   it("shrinks the beat search window when the song is slowed", () => {
-    const full = windowBeats(160, 0.5, 1);
-    const half = windowBeats(160, 0.5, 0.5);
+    const full = windowBeats(200, 0.5, 1);
+    const half = windowBeats(200, 0.5, 0.5);
     expect(half).toBeCloseTo(full / 2, 5);
   });
 });

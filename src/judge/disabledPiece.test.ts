@@ -73,7 +73,7 @@ describe("disabled pieces", () => {
   });
 
   it("does not mark a disabled note as a miss, even after the piece is turned back on", () => {
-    const { judge, loop } = judgeFor(chart("snare", 1), 0.7, ["kick"]);
+    const { judge, loop } = judgeFor(chart("snare", 1), 0.72, ["kick"]);
     const note = loop.active.find((item) => item.piece === "snare");
     expect(note).toBeTruthy();
 
@@ -90,7 +90,7 @@ describe("disabled pieces", () => {
   });
 
   it("still counts a miss for an enabled piece that was not played", () => {
-    const { judge, loop } = judgeFor(chart("kick", 0), 0.2, ["kick"]);
+    const { judge, loop } = judgeFor(chart("kick", 0), 0.22, ["kick"]);
     judge.scanMisses();
     expect(judge.miss).toBe(1);
     expect(loop.active[0]?.missed).toBe(true);

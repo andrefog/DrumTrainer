@@ -126,6 +126,7 @@ describe("independent persistence between globalSettings and profileSettings", (
       selectedDeviceId: "alesis-nitro-1",
       debounceMs: 35,
       minVelocity: 18,
+      minVelocityByPiece: { kick: 24 },
       crosstalkFilter: true,
     });
     expect(reloadedGlobal.get().audio).toEqual({
@@ -192,7 +193,7 @@ describe("independent persistence between globalSettings and profileSettings", (
     expect(new GlobalSettingsStore(storage).get().audio.startMusicEnabled).toBe(true);
   });
 
-  it("clamps global values and sanitizes unsafe backend URLs", () => {
+  it("clamps global values, defaults kick minVelocityByPiece to 24 on legacy migration, and sanitizes unsafe backend URLs", () => {
     const parsed = parseGlobalSettings({
       midi: { debounceMs: 999, minVelocity: -5 },
       audio: {
@@ -206,6 +207,11 @@ describe("independent persistence between globalSettings and profileSettings", (
     });
     expect(parsed.midi.debounceMs).toBe(120);
     expect(parsed.midi.minVelocity).toBe(0);
+    expect(parsed.midi.minVelocityByPiece).toEqual({ kick: 24 });
+    expect(
+      parseGlobalSettings({ midi: { minVelocityByPiece: { kick: 200, snare: -5 } } }).midi
+        .minVelocityByPiece,
+    ).toEqual({ kick: 127, snare: 0 });
     expect(parsed.audio.latencyMs).toBe(1000);
     expect(parsed.audio.masterVolume).toBe(1);
     expect(parsed.audio.drumKitMode).toBe("acoustic");

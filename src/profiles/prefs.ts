@@ -1,4 +1,9 @@
 import { DEFAULT_JUDGE_DIFFICULTY, isJudgeDifficulty, type JudgeDifficultyId } from "../judge/difficulty";
+import {
+  defaultTimingToleranceForKind,
+  isTimingTolerance,
+  type TimingToleranceId,
+} from "../judge/hitWindows";
 import type { CountInStyle } from "../train/countIn";
 import { isCountInStyle } from "../train/countIn";
 import { defaultThemeForExperienceMode, isValidHexColor, resolveThemeId, type ThemeId } from "../theme/themes";
@@ -45,6 +50,8 @@ export type ProfilePrefs = {
   sheetBgColor: string | null;
   /** 4-level hit-judgment difficulty (Orgulho da Mamãe -> El Estepario Siberiano). */
   judgeDifficulty: JudgeDifficultyId;
+  /** Configurable hit-window timing tolerance (`relaxed` / `normal` / `strict`). */
+  timingTolerance: TimingToleranceId;
   /** Suppress weak pad-to-pad crosstalk and accidental hi-hat pedal chicks. */
   crosstalkFilter: boolean;
   /** When true (default), sticking uses universal R / L; when false, uses locale labels (D / E in pt-BR). */
@@ -89,6 +96,7 @@ export function defaultPrefs(kind: ProfileKind): ProfilePrefs {
     streakGlow: kid,
     sheetBgColor: null,
     judgeDifficulty: kid ? "mamae" : DEFAULT_JUDGE_DIFFICULTY,
+    timingTolerance: defaultTimingToleranceForKind(kind),
     crosstalkFilter: true,
     useUniversalStickingNotation: true,
     leftHanded: false,
@@ -148,6 +156,7 @@ export function parsePrefs(value: unknown, kind: ProfileKind): ProfilePrefs {
     streakGlow: typeof value.streakGlow === "boolean" ? value.streakGlow : base.streakGlow,
     sheetBgColor: isValidHexColor(value.sheetBgColor) ? value.sheetBgColor.trim().toLowerCase() : null,
     judgeDifficulty: isJudgeDifficulty(value.judgeDifficulty) ? value.judgeDifficulty : base.judgeDifficulty,
+    timingTolerance: isTimingTolerance(value.timingTolerance) ? value.timingTolerance : base.timingTolerance,
     crosstalkFilter: typeof value.crosstalkFilter === "boolean" ? value.crosstalkFilter : base.crosstalkFilter,
     useUniversalStickingNotation:
       typeof value.useUniversalStickingNotation === "boolean"

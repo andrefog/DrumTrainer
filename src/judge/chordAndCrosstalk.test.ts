@@ -175,9 +175,9 @@ describe("Simultaneous chords (doubles/trios), CrosstalkFilter protection, and H
     fakePerfMs += 5;
     sendMidi(38, 6); // dropped by minVelocity < 10
 
-    // Advance clock past poorMs (> 160ms) so snare expires as MISS
-    fakePerfMs += 170;
-    setTimeSec(2.18);
+    // Advance clock past poorMs (> 200ms) so snare expires as MISS
+    fakePerfMs += 210;
+    setTimeSec(2.22);
     judge.scanMisses();
 
     expect(judge.perfect).toBe(2);

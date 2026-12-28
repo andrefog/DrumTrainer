@@ -11,6 +11,8 @@ import {
 } from "../audio/outputLatency";
 import { DEFAULT_ROOM_AMBIENCE, type DrumKitSoundMode } from "../engine/drumSampleEngine";
 import { learnLocalStorage, type KeyValueStorage } from "../learn/storage";
+import { PIECE_ORDER } from "../pieces/mapping";
+import type { PieceId } from "../types/score";
 
 export const GLOBAL_SETTINGS_STORAGE_KEY = "drumtrainner.global.v1";
 
@@ -41,6 +43,8 @@ export type GlobalMidiSettings = {
   debounceMs: number;
   /** Minimum MIDI velocity (0..127) required to register a hit (filters weak crosstalk). */
   minVelocity: number;
+  /** Optional per-piece minimum MIDI velocity overrides (0..127), e.g. `{ kick: 24 }` to block pedal pre-triggers. */
+  minVelocityByPiece?: Partial<Record<PieceId, number>>;
   /** Suppress weak pad-to-pad crosstalk and accidental hi-hat pedal chicks. */
   crosstalkFilter: boolean;
 };
@@ -106,6 +110,10 @@ export type GlobalSettings = {
 
 export const DEFAULT_DEBOUNCE_MS = 25;
 export const DEFAULT_MIN_VELOCITY = 4;
+export const DEFAULT_KICK_MIN_VELOCITY = 24;
+export const DEFAULT_MIN_VELOCITY_BY_PIECE: Readonly<Partial<Record<PieceId, number>>> = {
+  kick: DEFAULT_KICK_MIN_VELOCITY,
+};
 
 export function defaultGlobalSettings(): GlobalSettings {
   return {
@@ -114,6 +122,7 @@ export function defaultGlobalSettings(): GlobalSettings {
       selectedDeviceId: "",
       debounceMs: DEFAULT_DEBOUNCE_MS,
       minVelocity: DEFAULT_MIN_VELOCITY,
+      minVelocityByPiece: { ...DEFAULT_MIN_VELOCITY_BY_PIECE },
       crosstalkFilter: true,
     },
     audio: {
@@ -257,6 +266,7 @@ export function parseGlobalSettings(value: unknown): GlobalSettings {
         typeof midiRaw.selectedDeviceId === "string" ? midiRaw.selectedDeviceId.slice(0, 200) : base.midi.selectedDeviceId,
       debounceMs: Math.round(clamp(midiRaw.debounceMs, 0, 120, base.midi.debounceMs)),
       minVelocity: Math.round(clamp(midiRaw.minVelocity, 0, 127, base.midi.minVelocity)),
+      minVelocityByPiece: parseMinVelocityByPiece(midiRaw.minVelocityByPiece, base.midi.minVelocityByPiece),
       crosstalkFilter:
         typeof midiRaw.crosstalkFilter === "boolean" ? midiRaw.crosstalkFilter : base.midi.crosstalkFilter,
     },
@@ -452,6 +462,25 @@ function parseVolumeMap(value: unknown): Record<string, number> {
     if (!k || k.length > 64) continue;
     if (typeof v === "number" && Number.isFinite(v)) {
       out[k] = round2(Math.min(1, Math.max(0, v)));
+    }
+  }
+  return out;
+}
+
+const VALID_MIDI_PIECE_SET = new Set<string>(PIECE_ORDER);
+
+function parseMinVelocityByPiece(
+  value: unknown,
+  fallback: Partial<Record<PieceId, number>> | undefined,
+): Partial<Record<PieceId, number>> {
+  if (!isRecord(value)) {
+    return { ...(fallback ?? DEFAULT_MIN_VELOCITY_BY_PIECE) };
+  }
+  const out: Partial<Record<PieceId, number>> = {};
+  for (const [key, raw] of Object.entries(value)) {
+    if (!VALID_MIDI_PIECE_SET.has(key)) continue;
+    if (typeof raw === "number" && Number.isFinite(raw)) {
+      out[key as PieceId] = Math.round(Math.min(127, Math.max(0, raw)));
     }
   }
   return out;
