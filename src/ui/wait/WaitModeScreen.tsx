@@ -31,19 +31,39 @@ import {
 import { inferAutoSticking, isFootPiece, type StickingOrigin } from "../../notation/sticking";
 import { WAIT_GUTTER_PX } from "../../notation/waitLayout";
 import type { PieceColors } from "../../pieces/colors";
+import { formatDeltaMs, judgmentText } from "../../engine/hud";
+import { useViewportLayoutBudget } from "../../layout/useViewportLayoutBudget";
 import {
   browserPrefs,
+  readBottomSheetFlow,
   readPracticeStartMode,
+  readSheetDock,
+  writeBottomSheetFlow,
   writePracticeStartMode,
+  writeSheetDock,
+  type BottomSheetFlow,
   type NoteStyle,
+  type SheetDockPosition,
+  type SheetFormPref,
 } from "../../prefs/uiPrefs";
+import {
+  chordModeToPracticePlayMode,
+  practicePlayModeToChordMode,
+  practiceStartModeToWaitStartMode,
+  viewModeToVisualMode,
+  visualModeToViewMode,
+  waitStartModeToPracticeStartMode,
+  type ProfilePrefs,
+} from "../../profiles/prefs";
 import { ThemeBackdrop } from "../../theme/ThemeBackdrop";
 import { getThemeById, type ExperienceMode, type ThemeId } from "../../theme/themes";
-import type { Hand, PieceId } from "../../types/score";
+import type { Hand, PieceId, VisualMode } from "../../types/score";
 import { useAudioSession } from "../AudioSessionContext";
+import { hudFeedback } from "../hudFeedback";
 import { resolveMascotForSession, type MascotChoice } from "../mascot/mood";
 import { useMascotMood } from "../mascot/useMascotMood";
-import { WaitDualRollingStage, type WaitDualRollingHandle } from "./WaitDualRollingStage";
+import { PlayStage, type PlayStagePracticeHandle } from "../play/PlayStage";
+import { createPracticeSheetClock, passageToPlayScore } from "../play/practiceBridge";
 import { WaitModeHeader, type WaitWarmupControls } from "./WaitModeHeader";
 import {
   WaitBriefingCard,
@@ -88,6 +108,10 @@ type Props = {
   consistencyFeedback?: WaitResultConsistencyFeedback | null;
   /** Optional direct navigation to the next unlocked Learn lesson. */
   onNextLesson?: () => void;
+  /** Profile-scoped practice preferences (metronome, play mode, start mode, listen/repeat, auto BPM, difficulty, view, sheet dock/flow). */
+  practicePrefs?: Partial<ProfilePrefs>;
+  /** Persists any changed practice preference immediately into the active profile. */
+  onPatchPracticePrefs?: (patch: Partial<ProfilePrefs>) => void;
   onNoteStyle: (next: NoteStyle) => void;
   onBack: () => void;
   onEditInStudio?: () => void;
@@ -128,13 +152,32 @@ export function WaitModeScreen({
   onChallengeComplete,
   consistencyFeedback = null,
   onNextLesson,
+  practicePrefs,
+  onPatchPracticePrefs,
   onNoteStyle,
   onBack,
   onEditInStudio,
 }: Props) {
-  const [startMode, setStartModeState] = useState<PracticeStartMode>(() =>
-    readPracticeStartMode(browserPrefs),
-  );
+  const initialStartMode: PracticeStartMode = practicePrefs?.practiceStartMode
+    ? practiceStartModeToWaitStartMode(practicePrefs.practiceStartMode)
+    : readPracticeStartMode(browserPrefs);
+  const initialChordMode: WaitChordMode = practicePrefs?.practicePlayMode
+    ? practicePlayModeToChordMode(practicePrefs.practicePlayMode)
+    : "together";
+  const initialPracticeMetronome =
+    practicePrefs?.practiceMetronomeEnabled ?? initialMetronome;
+  const initialDifficulty: WaitDifficulty = practicePrefs?.practiceDifficulty ?? "full";
+  const initialCallResponse = practicePrefs?.practiceListenRepeat ?? false;
+  const initialAdaptiveTempo = practicePrefs?.practiceAutoBpm ?? false;
+  const initialVisualMode: VisualMode = practicePrefs?.viewMode
+    ? viewModeToVisualMode(practicePrefs.viewMode)
+    : "melodics";
+  const initialSheetDock: SheetDockPosition =
+    practicePrefs?.sheetDock ?? readSheetDock(browserPrefs);
+  const initialBottomSheetFlow: BottomSheetFlow =
+    practicePrefs?.bottomSheetFlow ?? readBottomSheetFlow(browserPrefs);
+
+  const [startMode, setStartModeState] = useState<PracticeStartMode>(() => initialStartMode);
   const audioSession = useAudioSession();
 
   const activeHitWindowPreset =
@@ -144,8 +187,11 @@ export function WaitModeScreen({
     () =>
       new WaitModeEngine(passage, {
         enabledPieces: new Set(initialEnabledPieces),
-        metronome: initialMetronome,
-        startMode: readPracticeStartMode(browserPrefs),
+        metronome: initialPracticeMetronome,
+        chordMode: initialChordMode,
+        difficulty: initialDifficulty,
+        callResponse: initialCallResponse,
+        startMode: initialStartMode,
         countInStyle: "classic",
         hitWindowPreset: activeHitWindowPreset,
         initialBriefing: true,
@@ -261,11 +307,22 @@ export function WaitModeScreen({
     () => resolvePracticeTempoGoal(passage.bpm, tempoGoal),
     [passage.bpm, tempoGoal],
   );
-  const [adaptiveTempo, setAdaptiveTempo] = useState(false);
-  const adaptiveTempoRef = useRef(false);
-  const tempoStateRef = useRef<TempoState | null>(null);
+  const [adaptiveTempo, setAdaptiveTempo] = useState(initialAdaptiveTempo);
+  const adaptiveTempoRef = useRef(initialAdaptiveTempo);
+  const tempoStateRef = useRef<TempoState | null>(
+    initialAdaptiveTempo ? seedAdaptiveTempo(resolvedTempoGoal, wait.bpm) : null,
+  );
   const [tempoNotice, setTempoNotice] = useState<string | null>(null);
   const tempoNoticeTimerRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!initialAdaptiveTempo || !tempoStateRef.current) return;
+    if (tempoStateRef.current.bpm !== wait.bpm) {
+      wait.setBpm(tempoStateRef.current.bpm);
+      setSnap(wait.snapshot());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const showTempoNotice = useCallback((message: string) => {
     setTempoNotice(message);
@@ -312,7 +369,63 @@ export function WaitModeScreen({
   const effectiveHandsActive = handsActive ?? localHandsActive;
   const handleToggleHands = onToggleHands ?? (() => setLocalHandsActive((prev) => !prev));
   const flashTimerRef = useRef<number>(0);
-  const dualStageRef = useRef<WaitDualRollingHandle>(null);
+  const dualStageRef = useRef<PlayStagePracticeHandle>(null);
+  const screenRef = useRef<HTMLDivElement>(null);
+
+  // Unified PlayStage visual mode, auxiliary sheet dock, and flow controls (persisted per profile)
+  const [visualMode, setVisualMode] = useState<VisualMode>(() => initialVisualMode);
+  const lastHighwayModeRef = useRef<"rockband" | "melodics">(
+    initialVisualMode === "rockband" ? "rockband" : "melodics",
+  );
+  const [auxSheetWanted, setAuxSheetWanted] = useState(true);
+  const [sheetDock, setSheetDockState] = useState<SheetDockPosition>(() => initialSheetDock);
+  const [bottomSheetFlow, setBottomSheetFlowState] = useState<BottomSheetFlow>(
+    () => initialBottomSheetFlow,
+  );
+  const [sheetForm, setSheetForm] = useState<SheetFormPref>("expanded");
+
+  const handleModeChange = useCallback(
+    (next: VisualMode) => {
+      if (next !== "staff") lastHighwayModeRef.current = next;
+      setVisualMode(next);
+      onPatchPracticePrefs?.({ viewMode: visualModeToViewMode(next), visualMode: next });
+    },
+    [onPatchPracticePrefs],
+  );
+
+  const handleSheetDockChange = useCallback(
+    (next: SheetDockPosition) => {
+      setSheetDockState(next);
+      writeSheetDock(browserPrefs, next);
+      onPatchPracticePrefs?.({ sheetDock: next });
+    },
+    [onPatchPracticePrefs],
+  );
+
+  const handleBottomSheetFlowChange = useCallback(
+    (next: BottomSheetFlow) => {
+      setBottomSheetFlowState(next);
+      writeBottomSheetFlow(browserPrefs, next);
+      onPatchPracticePrefs?.({ bottomSheetFlow: next });
+    },
+    [onPatchPracticePrefs],
+  );
+
+  const budget = useViewportLayoutBudget(screenRef, {
+    mode: visualMode,
+    auxSheetWanted,
+    sheetDock,
+    mascotEnabled: false,
+  });
+
+  const handleToggleAuxSheet = useCallback(() => {
+    if (visualMode === "staff") {
+      setVisualMode(lastHighwayModeRef.current);
+      return;
+    }
+    if (!budget.canShowAuxSheet) return;
+    setAuxSheetWanted((prev) => !prev);
+  }, [budget.canShowAuxSheet, visualMode]);
 
   const publishSnap = useCallback(() => {
     setSnap(wait.snapshot());
@@ -581,8 +694,9 @@ export function WaitModeScreen({
   const handleToggleCallResponse = useCallback(() => {
     const next = !wait.callResponse;
     wait.setCallResponse(next, effectiveCtxTime());
+    onPatchPracticePrefs?.({ practiceListenRepeat: next });
     publishSnap();
-  }, [effectiveCtxTime, publishSnap, wait]);
+  }, [effectiveCtxTime, onPatchPracticePrefs, publishSnap, wait]);
 
   const handleCallResponsePause = useCallback(
     (next: CallResponsePauseId) => {
@@ -596,6 +710,7 @@ export function WaitModeScreen({
     const next = !adaptiveTempoRef.current;
     adaptiveTempoRef.current = next;
     setAdaptiveTempo(next);
+    onPatchPracticePrefs?.({ practiceAutoBpm: next });
     if (next) {
       const seeded = seedAdaptiveTempo(resolvedTempoGoal, wait.bpm);
       tempoStateRef.current = seeded;
@@ -612,7 +727,7 @@ export function WaitModeScreen({
       tempoStateRef.current = null;
       setTempoNotice(null);
     }
-  }, [effectiveCtxTime, publishSnap, resolvedTempoGoal, showTempoNotice, wait]);
+  }, [effectiveCtxTime, onPatchPracticePrefs, publishSnap, resolvedTempoGoal, showTempoNotice, wait]);
 
   const handleRetryAtTargetBpm = useCallback(async () => {
     const t = await ensureAudioRunning();
@@ -630,24 +745,28 @@ export function WaitModeScreen({
   }, [ensureAudioRunning, latencySec, publishSnap, resolvedTempoGoal.targetBpm, wait]);
 
   const handleToggleMetronome = useCallback(() => {
-    wait.setMetronome(!wait.metronome);
+    const next = !wait.metronome;
+    wait.setMetronome(next);
+    onPatchPracticePrefs?.({ practiceMetronomeEnabled: next });
     publishSnap();
-  }, [publishSnap, wait]);
+  }, [onPatchPracticePrefs, publishSnap, wait]);
 
   const handleDifficulty = useCallback(
     (next: WaitDifficulty) => {
       wait.setDifficulty(next, effectiveCtxTime());
+      onPatchPracticePrefs?.({ practiceDifficulty: next });
       publishSnap();
     },
-    [effectiveCtxTime, publishSnap, wait],
+    [effectiveCtxTime, onPatchPracticePrefs, publishSnap, wait],
   );
 
   const handleChordMode = useCallback(
     (next: WaitChordMode) => {
       wait.setChordMode(next, effectiveCtxTime());
+      onPatchPracticePrefs?.({ practicePlayMode: chordModeToPracticePlayMode(next) });
       publishSnap();
     },
-    [effectiveCtxTime, publishSnap, wait],
+    [effectiveCtxTime, onPatchPracticePrefs, publishSnap, wait],
   );
 
   const handleStartMode = useCallback(
@@ -655,9 +774,10 @@ export function WaitModeScreen({
       setStartModeState(next);
       writePracticeStartMode(browserPrefs, next);
       wait.setStartMode(next, effectiveCtxTime());
+      onPatchPracticePrefs?.({ practiceStartMode: waitStartModeToPracticeStartMode(next) });
       publishSnap();
     },
-    [effectiveCtxTime, publishSnap, wait],
+    [effectiveCtxTime, onPatchPracticePrefs, publishSnap, wait],
   );
 
   const handleTogglePiece = useCallback(
@@ -735,9 +855,33 @@ export function WaitModeScreen({
   const bpmBlockedTarget = !canAdvanceRoadmapAtBpm(snap.bpm, resolvedTempoGoal)
     ? resolvedTempoGoal.targetBpm
     : null;
+  const stageContext = targetCycles != null ? "learn" : "practice";
+  const practiceScore = useMemo(
+    () => passageToPlayScore(passage, resolveStepNoteHand),
+    [passage, resolveStepNoteHand],
+  );
+  const practiceSheetClock = useMemo(
+    () => createPracticeSheetClock(wait, passage),
+    [passage, wait],
+  );
+  const enabledPieceList = useMemo(
+    () => rows.filter((piece) => wait.isPieceEnabled(piece)),
+    [rows, snap.revision, wait],
+  );
+  const [jWord, jClass] = judgmentText(snap.lastJudgment);
+  const practiceFeedback = hudFeedback({
+    judgment: jWord,
+    judgmentClass: jClass,
+    pro: experienceMode !== "kids",
+    experienceMode,
+    theme,
+    msText: formatDeltaMs(snap.lastDeltaMs),
+  });
+  const scoreOpen = budget.visiblePane !== "highway";
 
   return (
     <div
+      ref={screenRef}
       className="wm-screen is-rolling is-dual"
       data-theme={themeDef.id}
       data-theme-category={themeDef.category}
@@ -778,7 +922,6 @@ export function WaitModeScreen({
         difficulty={snap.difficulty}
         chordMode={snap.chordMode}
         startMode={startMode}
-        noteStyle={noteStyle}
         experienceMode={experienceMode}
         theme={theme}
         onBack={onBack}
@@ -793,7 +936,6 @@ export function WaitModeScreen({
         onDifficulty={handleDifficulty}
         onChordMode={handleChordMode}
         onStartMode={handleStartMode}
-        onNoteStyle={onNoteStyle}
         onEditInStudio={onEditInStudio}
         onPauseForResync={() => {
           wait.pause();
@@ -802,90 +944,140 @@ export function WaitModeScreen({
         }}
       />
 
-      {/* Compact Mini-Game HUD strip (P1) */}
-      <WaitMiniGameHud
-        status={snap.status}
-        cycleIndex={snap.cycleIndex}
-        challenge={snap.challenge}
-        callPhase={snap.callPhase}
-        callPauseBeatsLeft={snap.callPauseBeatsLeft}
-        callNextTurn={snap.callNextTurn}
-        tempoNotice={tempoNotice}
-        experienceMode={experienceMode}
-        mascotId={mascotId}
-        mascotExpression={mood.expression}
-        showMascot={showMascot}
-        onFinishFreeSession={handleFinishFreeSession}
-      />
-
-      {/* P0: Untouchable Core — Dual Synchronized 2D Rolling Lanes (Top) + 5-Line Staff (Bottom) */}
-      <main className="wm-main wm-dual-main" data-tour="train-stage" aria-label="Pista 2D e partitura rolante sincronizadas">
-        <WaitDualRollingStage
+      {/* P0: Unified Reusable PlayStage (3D / 2D / Dedicated Partitura + Bottom/Side Auxiliary Sheet) */}
+      <main className="wm-main wm-dual-main" aria-label="Palco unificado de treino">
+        <PlayStage
           ref={dualStageRef}
-          wait={wait}
-          snap={snap}
-          rows={rows}
-          flashPiece={flashPiece}
-          colors={colors}
-          colored={colored}
-          noteStyle={noteStyle}
+          context={stageContext}
           experienceMode={experienceMode}
           theme={theme}
           sheetBgColor={sheetBgColor}
+          budget={budget}
+          stageTourId="train-stage"
+          telemetry={{
+            title: passage.title,
+            subtitle: barRangeLabel,
+            combo: snap.challenge.combo,
+            accuracy: snap.challenge.accuracy,
+            judgedCount: snap.challenge.judgedSteps,
+            perfect: snap.challenge.perfect,
+            good: snap.challenge.good,
+            miss: snap.challenge.miss,
+            msText: formatDeltaMs(snap.lastDeltaMs),
+          }}
+          progressSlot={
+            <WaitMiniGameHud
+              status={snap.status}
+              cycleIndex={snap.cycleIndex}
+              challenge={snap.challenge}
+              callPhase={snap.callPhase}
+              callPauseBeatsLeft={snap.callPauseBeatsLeft}
+              callNextTurn={snap.callNextTurn}
+              tempoNotice={tempoNotice}
+              experienceMode={experienceMode}
+              mascotId={mascotId}
+              mascotExpression={mood.expression}
+              showMascot={showMascot}
+              onFinishFreeSession={handleFinishFreeSession}
+            />
+          }
+          viewControls={{
+            mode: visualMode,
+            onMode: handleModeChange,
+            noteStyle,
+            onNoteStyle,
+            sheetDock,
+            onSheetDock: handleSheetDockChange,
+            bottomSheetFlow,
+            onBottomSheetFlow: handleBottomSheetFlowChange,
+            sheetForm,
+            onSheetForm: setSheetForm,
+            auxSheetOpen: scoreOpen,
+            showAuxSheetToggle: budget.showAuxSheetToggle,
+            auxSheetLabel: scoreOpen ? "Ocultar partitura" : "Mostrar partitura",
+            onToggleAuxSheet: handleToggleAuxSheet,
+          }}
+          lanes={rows}
+          activePieces={enabledPieceList}
+          flashPiece={flashPiece}
+          colors={colors}
+          coloredNotes={colored}
+          onPadHit={(piece) => handlePieceInput(piece, 110, "pointer")}
+          onTogglePiece={handleTogglePiece}
+          sheetScore={practiceScore}
+          sheetClock={practiceSheetClock}
+          sheetLooping={true}
           showSticking={effectiveHandsActive}
           useUniversalStickingNotation={useUniversalStickingNotation}
           leftHanded={leftHanded}
-          resolveNoteHand={resolveStepNoteHand}
-          onPieceHit={(piece) => handlePieceInput(piece, 110, "pointer")}
-          onTogglePiece={handleTogglePiece}
+          practiceEngine={wait}
+          practicePassage={passage}
+          practiceResolveNoteHand={resolveStepNoteHand}
+          practiceOverlay={{
+            status: snap.status,
+            callPhase: snap.callPhase,
+            callPauseBeatsLeft: snap.callPauseBeatsLeft,
+            callNextTurn: snap.callNextTurn,
+            countInLabel: snap.countInLabel,
+            armedPieces: snap.status === "armed" ? snap.armedPieces : [],
+            armedWrongPiece: snap.armedWrongPiece,
+            armedHintSeq: snap.armedHintSeq,
+            pendingPieces: snap.pendingPieces,
+            lastJudgmentWord: practiceFeedback.word,
+            lastJudgmentTone: practiceFeedback.tone,
+            lastJudgmentOffset: practiceFeedback.offset,
+            judgmentSeq: snap.judgmentSeq,
+            outOfWindowHint: snap.lastOutOfWindowHint,
+          }}
+          stageOverlay={
+            <>
+              {snap.status === "briefing" ? (
+                <WaitBriefingCard
+                  title={passage.title}
+                  barRangeLabel={barRangeLabel}
+                  barCount={passage.barCount}
+                  targetCycles={targetCycles}
+                  bpm={snap.bpm}
+                  targetBpm={resolvedTempoGoal.targetBpm}
+                  requireTargetToAdvance={resolvedTempoGoal.requireTargetToAdvance}
+                  chordMode={snap.chordMode}
+                  startMode={startMode}
+                  callResponse={snap.callResponse}
+                  callResponsePause={snap.callResponsePause}
+                  adaptiveTempo={adaptiveTempo}
+                  experienceMode={experienceMode}
+                  mascotId={mascotId}
+                  onChordMode={handleChordMode}
+                  onStartMode={handleStartMode}
+                  onToggleCallResponse={handleToggleCallResponse}
+                  onCallResponsePause={handleCallResponsePause}
+                  onToggleAdaptiveTempo={handleToggleAdaptiveTempo}
+                  onBpmDelta={handleBpmDelta}
+                  onStart={() => void handleStartChallenge()}
+                />
+              ) : null}
+
+              {snap.status === "finished" && snap.challengeResult ? (
+                <WaitResultCard
+                  title={passage.title}
+                  result={snap.challengeResult}
+                  completedBpm={snap.bpm}
+                  bpmBlockedTarget={bpmBlockedTarget}
+                  experienceMode={experienceMode}
+                  mascotId={mascotId}
+                  consistency={bpmBlockedTarget == null ? consistencyFeedback : null}
+                  onReplay={() => void handleStartChallenge()}
+                  onRetryAtTargetBpm={
+                    bpmBlockedTarget != null ? () => void handleRetryAtTargetBpm() : undefined
+                  }
+                  onNextLesson={bpmBlockedTarget == null ? onNextLesson : undefined}
+                  onBack={onBack}
+                  backLabel={backLabel}
+                />
+              ) : null}
+            </>
+          }
         />
-
-        {/* Pre-start Briefing / Rules Card over the parked dual stage */}
-        {snap.status === "briefing" ? (
-          <WaitBriefingCard
-            title={passage.title}
-            barRangeLabel={barRangeLabel}
-            barCount={passage.barCount}
-            targetCycles={targetCycles}
-            bpm={snap.bpm}
-            targetBpm={resolvedTempoGoal.targetBpm}
-            requireTargetToAdvance={resolvedTempoGoal.requireTargetToAdvance}
-            chordMode={snap.chordMode}
-            startMode={startMode}
-            callResponse={snap.callResponse}
-            callResponsePause={snap.callResponsePause}
-            adaptiveTempo={adaptiveTempo}
-            experienceMode={experienceMode}
-            mascotId={mascotId}
-            onChordMode={handleChordMode}
-            onStartMode={handleStartMode}
-            onToggleCallResponse={handleToggleCallResponse}
-            onCallResponsePause={handleCallResponsePause}
-            onToggleAdaptiveTempo={handleToggleAdaptiveTempo}
-            onBpmDelta={handleBpmDelta}
-            onStart={() => void handleStartChallenge()}
-          />
-        ) : null}
-
-        {/* Mini-Game Completion / Free-Loop Summary Card */}
-        {snap.status === "finished" && snap.challengeResult ? (
-          <WaitResultCard
-            title={passage.title}
-            result={snap.challengeResult}
-            completedBpm={snap.bpm}
-            bpmBlockedTarget={bpmBlockedTarget}
-            experienceMode={experienceMode}
-            mascotId={mascotId}
-            consistency={bpmBlockedTarget == null ? consistencyFeedback : null}
-            onReplay={() => void handleStartChallenge()}
-            onRetryAtTargetBpm={
-              bpmBlockedTarget != null ? () => void handleRetryAtTargetBpm() : undefined
-            }
-            onNextLesson={bpmBlockedTarget == null ? onNextLesson : undefined}
-            onBack={onBack}
-            backLabel={backLabel}
-          />
-        ) : null}
       </main>
     </div>
   );

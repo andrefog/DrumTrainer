@@ -332,6 +332,8 @@ type WaitStepInstance = {
   /** Unrolled continuous beat: `cycle * passageTotalBeats + step.absBeat`. */
   readonly absBeat: number;
   judged: boolean;
+  /** True once the step's required piece(s) have been played (used by Junto to allow playhead to pass). */
+  completed: boolean;
   judgment: Judgment | null;
   waited: boolean;
   guideScheduled: boolean;
@@ -1031,9 +1033,21 @@ export class WaitModeEngine {
     if (this._status === "waiting") {
       if (this._chordMode === "together" && this._waitingInstanceId != null) {
         const inst = this._instanceById.get(this._waitingInstanceId);
-        if (inst && this.pruneInstanceHits(inst, nowSec)) {
-          this.bump();
-          return true;
+        if (inst) {
+          let changed = this.pruneInstanceHits(inst, nowSec);
+          const poorMs = getHitWindows(this._hitWindowPreset).poorMs;
+          const lateMs =
+            this._waitingExpectedSec != null ? (nowSec - this._waitingExpectedSec) * 1000 : 0;
+          // Irreversible real-time timeout in Junto ("wait") mode: as soon as waitElapsedMs > poorMs,
+          // mark the frozen step as miss immediately so the star bar & P/B/E HUD drop during the pause.
+          if (!inst.judged && lateMs > poorMs) {
+            this.finalizeInstance(inst, "miss", lateMs);
+            changed = true;
+          }
+          if (changed) {
+            this.bump();
+            return true;
+          }
         }
       }
       return false;
@@ -1127,7 +1141,7 @@ export class WaitModeEngine {
     if (this._chordMode === "together") {
       // JUNTO MODE: walk unrolled instances in continuous order, freezing seamlessly across wraps.
       for (const inst of this._windowInstances) {
-        if (inst.step.required.length === 0 || inst.judged) continue;
+        if (inst.step.required.length === 0 || inst.completed) continue;
         if (this.isListenCycle(inst.cycle)) continue;
         if (inst.cycle >= maxCycle) continue;
         if (inst.instanceId === this._initialChordGraceInstanceId) continue;
@@ -1135,8 +1149,11 @@ export class WaitModeEngine {
         if (inst.absBeat <= targetBeat + 1e-6) {
           const hitLineReachedSec = prevTickSec + Math.max(0, inst.absBeat - prevBeat) / beatsPerSec;
           if (this.isInstanceSatisfied(inst, hitLineReachedSec)) {
-            const deltaMs = this.resolveInstanceDeltaMs(inst, 0);
-            this.finalizeInstance(inst, classifyHitDelta(deltaMs, this._hitWindowPreset), deltaMs);
+            inst.completed = true;
+            if (!inst.judged) {
+              const deltaMs = this.resolveInstanceDeltaMs(inst, 0);
+              this.finalizeInstance(inst, classifyHitDelta(deltaMs, this._hitWindowPreset), deltaMs);
+            }
             changed = true;
             continue;
           }
@@ -1148,6 +1165,10 @@ export class WaitModeEngine {
           if (!inst.waited) {
             inst.waited = true;
             this.statsForCycle(inst.cycle).waited += 1;
+          }
+          const immediateLateMs = (nowSec - hitLineReachedSec) * 1000;
+          if (!inst.judged && immediateLateMs > windows.poorMs) {
+            this.finalizeInstance(inst, "miss", immediateLateMs);
           }
           this.maybeEmitCompletedCycles();
           this.ensureWindow(this.cycleForBeat(this._continuousBeat));
@@ -1272,6 +1293,35 @@ export class WaitModeEngine {
 
     const target = this.targetInstanceForHit(piece, nowSec);
     if (!target) {
+      // In Junto ("together") mode while running, hitting a piece that is NOT required by the
+      // upcoming uncompleted step penalizes real accuracy & star bar once (no duplicate loop penalty).
+      if (this._chordMode === "together" && this._status === "playing") {
+        const nextInst = this.findNextUncompletedInstance(nowSec);
+        if (nextInst && !nextInst.step.required.includes(piece)) {
+          this.statsForCycle(nextInst.cycle).wrongHits += 1;
+          this._sessionWrongHits += 1;
+          const newlyMissed = !nextInst.judged;
+          if (newlyMissed) {
+            const beatsPerSec = this._bpm / 60;
+            const dtSinceTick = this._lastTickSec != null ? Math.max(0, nowSec - this._lastTickSec) : 0;
+            const liveBeat = this._continuousBeat + dtSinceTick * beatsPerSec;
+            const deltaMs = ((liveBeat - nextInst.absBeat) / beatsPerSec) * 1000;
+            this.finalizeInstance(nextInst, "miss", deltaMs);
+          }
+          const hint = this.recordOutOfWindowHint("outside", "Peça errada", null, piece);
+          return {
+            accepted: true,
+            matchedStepId: null,
+            matchedInstanceId: null,
+            matchedCycle: null,
+            releasedWait: false,
+            completedStep: false,
+            judgment: newlyMissed ? "miss" : null,
+            deltaMs: null,
+            outOfWindowHint: hint,
+          };
+        }
+      }
       const hint = this.buildNoMatchHint(piece, nowSec);
       return {
         accepted: true,
@@ -1291,6 +1341,24 @@ export class WaitModeEngine {
       if (this._status === "playing" || this._status === "waiting") {
         this.statsForCycle(instance.cycle).wrongHits += 1;
         this._sessionWrongHits += 1;
+        if (this._chordMode === "together") {
+          const newlyMissed = !instance.judged;
+          if (newlyMissed) {
+            this.finalizeInstance(instance, "miss", deltaMs);
+          }
+          const hint = this.recordOutOfWindowHint("outside", "Peça errada", null, piece);
+          return {
+            accepted: true,
+            matchedStepId: null,
+            matchedInstanceId: null,
+            matchedCycle: null,
+            releasedWait: false,
+            completedStep: false,
+            judgment: newlyMissed ? "miss" : null,
+            deltaMs: null,
+            outOfWindowHint: hint,
+          };
+        }
       }
       return {
         accepted: true,
@@ -1309,7 +1377,9 @@ export class WaitModeEngine {
     }
     const pieceJudgment = classifyHitDelta(deltaMs, this._hitWindowPreset);
     instance.partialHits.set(piece, { timeSec: nowSec, deltaMs });
-    instance.pieceJudgments.set(piece, { judgment: pieceJudgment, deltaMs: Math.round(deltaMs) });
+    if (!instance.judged) {
+      instance.pieceJudgments.set(piece, { judgment: pieceJudgment, deltaMs: Math.round(deltaMs) });
+    }
 
     const complete = this.isInstanceSatisfied(instance, nowSec);
     let releasedWait = false;
@@ -1319,16 +1389,24 @@ export class WaitModeEngine {
     if (complete) {
       const wasWaitingThisInstance =
         this._status === "waiting" && this._waitingInstanceId === instance.instanceId;
-      finalDeltaMs = wasWaitingThisInstance
-        ? deltaMs
-        : this.resolveInstanceDeltaMs(instance, deltaMs);
-      const rawJudgment = classifyHitDelta(finalDeltaMs, this._hitWindowPreset);
-      // In Junto ("together") mode, waiting on the Hit Line is assisted practice:
-      // a late strike past `poorMs` completes the note as a late assisted hit (`poor`)
-      // instead of punishing the learner with a `miss`.
-      judgment = wasWaitingThisInstance && rawJudgment === "miss" ? "poor" : rawJudgment;
-      this._lastHint = null;
-      this.finalizeInstance(instance, judgment, finalDeltaMs);
+      instance.completed = true;
+      if (!instance.judged) {
+        finalDeltaMs = wasWaitingThisInstance
+          ? deltaMs
+          : this.resolveInstanceDeltaMs(instance, deltaMs);
+        // Real timing judgment in Junto & Livre: hits within poorMs earn perfect/good/poor,
+        // while hits beyond poorMs irreversibly register as miss (never silently upgraded to poor).
+        judgment = classifyHitDelta(finalDeltaMs, this._hitWindowPreset);
+        this._lastHint = null;
+        this.finalizeInstance(instance, judgment, finalDeltaMs);
+      } else {
+        // Recovery hit on a step already marked as miss (timeout > poorMs or wrong piece):
+        // strictly resumes playback without clearing the miss, adding a hit, or restoring 100%.
+        finalDeltaMs = deltaMs;
+        judgment = instance.judgment;
+        this._lastHint = null;
+        instance.partialHits.clear();
+      }
       if (instance.instanceId === this._initialChordGraceInstanceId) {
         this._initialChordGraceInstanceId = null;
         this._initialChordAnchorSec = null;
@@ -1344,6 +1422,7 @@ export class WaitModeEngine {
         this._lastTickSec = nowSec;
         this._anchorAudioTimeSec = nowSec - instance.absBeat * (60 / this._bpm);
         this._nextMetroBeat = Math.floor(instance.absBeat + 1e-6) + 1;
+        instance.partialHits.clear();
         releasedWait = true;
       }
 
@@ -1481,11 +1560,11 @@ export class WaitModeEngine {
 
     this.materializeThrough(this.cycleForBeat(Math.max(0, horizonBeat)) + 1);
 
-    // In Junto mode, do not schedule clicks past an upcoming unjudged instance that could freeze playhead.
+    // In Junto mode, do not schedule clicks past an upcoming uncompleted instance that could freeze playhead.
     let stopBeat = Number.POSITIVE_INFINITY;
     if (this._chordMode === "together") {
       for (const inst of this._windowInstances) {
-        if (inst.step.required.length === 0 || inst.judged) continue;
+        if (inst.step.required.length === 0 || inst.completed) continue;
         if (this.isListenCycle(inst.cycle)) continue;
         if (inst.instanceId === this._initialChordGraceInstanceId) continue;
         if (inst.absBeat >= baseBeat - 1e-4) {
@@ -1824,6 +1903,7 @@ export class WaitModeEngine {
         step,
         absBeat: baseBeat + step.absBeat,
         judged: false,
+        completed: false,
         judgment: null,
         waited: false,
         guideScheduled: false,
@@ -1955,7 +2035,7 @@ export class WaitModeEngine {
     const windowBeatsSpan = (getHitWindows(this._hitWindowPreset).poorMs / 1000) * beatsPerSec * 1.1;
     const currentBeat = this._continuousBeat;
     for (const inst of this._windowInstances) {
-      if (inst.judged || inst.step.required.length === 0) continue;
+      if ((this._chordMode === "together" ? inst.completed : inst.judged) || inst.step.required.length === 0) continue;
       if (this.isListenCycle(inst.cycle)) continue;
       if (!inst.step.required.includes(piece)) continue;
       if (this._status === "waiting" && inst.instanceId === this._waitingInstanceId) return true;
@@ -1991,13 +2071,18 @@ export class WaitModeEngine {
       : [];
     inst.judged = true;
     inst.judgment = judgment;
+    if (judgment !== "miss") {
+      inst.completed = true;
+    }
     const roundedDelta = Number.isFinite(deltaMs) ? Math.round(deltaMs) : 0;
     for (const piece of inst.step.required) {
-      if (!inst.pieceJudgments.has(piece)) {
+      if (!inst.pieceJudgments.has(piece) || judgment === "miss") {
         inst.pieceJudgments.set(piece, { judgment, deltaMs: roundedDelta });
       }
     }
-    inst.partialHits.clear();
+    if (this._waitingInstanceId !== inst.instanceId) {
+      inst.partialHits.clear();
+    }
     if (tracingMiss && missedPieces.length > 0) {
       const wallNow = typeof performance !== "undefined" ? performance.now() : Date.now();
       const lateMs = Number.isFinite(deltaMs) && deltaMs > 0 ? deltaMs : 0;
@@ -2198,6 +2283,21 @@ export class WaitModeEngine {
     return this.recordOutOfWindowHint("outside", "Fora", null, piece);
   }
 
+  private findNextUncompletedInstance(nowSec: number): WaitStepInstance | null {
+    const beatsPerSec = this._bpm / 60;
+    const dtSinceTick = this._lastTickSec != null ? Math.max(0, nowSec - this._lastTickSec) : 0;
+    const liveBeat = this._continuousBeat + dtSinceTick * beatsPerSec;
+    this.materializeThrough(this.cycleForBeat(Math.max(0, liveBeat)) + 1);
+    const maxCycle = this.maxActiveCycle();
+    for (const inst of this._windowInstances) {
+      if (inst.step.required.length === 0 || inst.completed) continue;
+      if (this.isListenCycle(inst.cycle)) continue;
+      if (inst.cycle >= maxCycle) continue;
+      if (inst.absBeat >= liveBeat - 1e-4) return inst;
+    }
+    return null;
+  }
+
   private targetInstanceForHit(
     piece: PieceId,
     nowSec: number,
@@ -2217,7 +2317,7 @@ export class WaitModeEngine {
 
     this.materializeThrough(this.cycleForBeat(Math.max(0, liveBeat)) + 1);
 
-    // Chronological matching: select the EARLIEST unjudged instance of `piece` inside
+    // Chronological matching: select the EARLIEST unjudged/uncompleted instance of `piece` inside
     // `[-poorMs, +poorMs]` so fast flams, drags, and double strokes never consume note #2
     // while leaving note #1 orphaned.
     let firstMatching: { instance: WaitStepInstance; deltaMs: number } | null = null;
@@ -2225,7 +2325,8 @@ export class WaitModeEngine {
 
     const maxCycle = this.maxActiveCycle();
     for (const inst of this._windowInstances) {
-      if (inst.step.required.length === 0 || inst.judged) continue;
+      if (inst.step.required.length === 0) continue;
+      if (this._chordMode === "together" ? inst.completed : inst.judged) continue;
       if (this.isListenCycle(inst.cycle)) continue;
       if (inst.cycle >= maxCycle) continue;
       // deltaMs < 0 when early (liveBeat < inst.absBeat), > 0 when late (liveBeat > inst.absBeat).
@@ -2313,12 +2414,17 @@ export class WaitModeEngine {
     const t = nowSec ?? this._lastTickSec ?? 0;
     if (!inst || inst.step.required.length === 0 || this.isInstanceSatisfied(inst, t)) {
       if (inst && inst.step.required.length > 0) {
-        const expectedSec = this._waitingExpectedSec ?? t;
-        const deltaMs = (t - expectedSec) * 1000;
-        const raw = classifyHitDelta(deltaMs, this._hitWindowPreset);
-        this.finalizeInstance(inst, raw === "miss" ? "poor" : raw, deltaMs);
+        inst.completed = true;
+        if (!inst.judged) {
+          const expectedSec = this._waitingExpectedSec ?? t;
+          const deltaMs = (t - expectedSec) * 1000;
+          const raw = classifyHitDelta(deltaMs, this._hitWindowPreset);
+          this.finalizeInstance(inst, raw, deltaMs);
+        }
+        inst.partialHits.clear();
       } else if (inst) {
         inst.judged = true;
+        inst.completed = true;
         inst.partialHits.clear();
       }
       this._status = "playing";

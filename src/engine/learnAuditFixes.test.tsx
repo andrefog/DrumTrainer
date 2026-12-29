@@ -12,7 +12,9 @@ import { MemoryStorage } from "../learn/storage";
 import { LearnScreen } from "../learn/ui/LearnScreen";
 import { DEFAULT_COLORS } from "../pieces/colors";
 import { ScoreLoop } from "../score/ScoreLoop";
-import { WaitDualRollingStage } from "../ui/wait/WaitDualRollingStage";
+import { computeViewportLayoutBudget } from "../layout/viewportBudget";
+import { PlayStage } from "../ui/play/PlayStage";
+import { createPracticeSheetClock, passageToPlayScore } from "../ui/play/practiceBridge";
 import { GameEngine } from "./GameEngine";
 import { WaitModeEngine, filterNotesByDifficulty } from "./waitMode";
 import type { WaitPassage } from "./waitPassage";
@@ -150,9 +152,33 @@ describe("Learn mode & InputHub audit fixes", () => {
       />,
     );
 
-    // Snare piece row must be enabled (not muted) inside the snare rudiment lesson
-    expect(html).toContain("Desabilitar Caixa");
-    expect(html).not.toContain("Habilitar Caixa");
+    // Snare must be enabled (not muted) inside the snare rudiment lesson (default 3D profile view)
+    expect(html).toContain('data-piece="snare" data-on="1"');
+    expect(html).toContain('aria-label="Caixa, ligada"');
+    expect(html).not.toContain('aria-label="Caixa, desligada"');
+
+    // Also verify 2D lane rail when profile prefers 2D view
+    store.patchPrefs(created.player.id, { viewMode: "2d" });
+    const html2d = renderToStaticMarkup(
+      <LearnScreen
+        progress={store}
+        profile={{ activeId: () => created.player.id, activeName: () => "André" }}
+        engine={engine}
+        colors={DEFAULT_COLORS}
+        colored
+        initialEnabledPieces={["kick", "hihat_closed"]}
+        initialMetronome={false}
+        noteStyle="instruments"
+        onNoteStyle={() => {}}
+        experienceMode="adult"
+        theme="studio-dark"
+        accessory={null}
+        controlledLessonId="c1-pulso"
+        onClose={() => {}}
+      />,
+    );
+    expect(html2d).toContain("Desabilitar Caixa");
+    expect(html2d).not.toContain("Habilitar Caixa");
   });
 
   it("5. emits visible out-of-window feedback (Cedo / Tarde / Peça desativada) instead of silent no-match", () => {
@@ -180,22 +206,67 @@ describe("Learn mode & InputHub audit fixes", () => {
     expect(early.outOfWindowHint?.label).toBe("Cedo");
     expect(early.outOfWindowHint?.deltaMs).toBe(-300);
 
+    const snap = wait.snapshot();
     const html = renderToStaticMarkup(
-      <WaitDualRollingStage
-        wait={wait}
-        snap={wait.snapshot()}
-        rows={["snare"]}
-        flashPiece="snare"
-        colors={DEFAULT_COLORS}
-        colored
-        noteStyle="instruments"
+      <PlayStage
+        context="practice"
         experienceMode="adult"
         theme="studio-dark"
+        budget={computeViewportLayoutBudget({
+          width: 1280,
+          height: 800,
+          mode: "melodics",
+          auxSheetWanted: true,
+          sheetDock: "bottom",
+          mascotEnabled: false,
+        })}
+        viewControls={{
+          mode: "melodics",
+          onMode: () => {},
+          noteStyle: "instruments",
+          onNoteStyle: () => {},
+          sheetDock: "bottom",
+          onSheetDock: () => {},
+          bottomSheetFlow: "rolling",
+          onBottomSheetFlow: () => {},
+          sheetForm: "compact",
+          onSheetForm: () => {},
+          auxSheetOpen: true,
+          showAuxSheetToggle: true,
+          auxSheetLabel: "Ocultar partitura",
+          onToggleAuxSheet: () => {},
+        }}
+        lanes={["snare"]}
+        activePieces={["snare"]}
+        flashPiece="snare"
+        colors={DEFAULT_COLORS}
+        coloredNotes
+        onPadHit={() => {}}
+        onTogglePiece={() => {}}
+        sheetScore={passageToPlayScore(passage)}
+        sheetClock={createPracticeSheetClock(wait, passage)}
+        sheetLooping
         showSticking
         useUniversalStickingNotation
         leftHanded={false}
-        onPieceHit={() => {}}
-        onTogglePiece={() => {}}
+        practiceEngine={wait}
+        practicePassage={passage}
+        practiceOverlay={{
+          status: snap.status,
+          callPhase: snap.callPhase,
+          callPauseBeatsLeft: snap.callPauseBeatsLeft,
+          callNextTurn: snap.callNextTurn,
+          countInLabel: snap.countInLabel,
+          armedPieces: [],
+          armedWrongPiece: null,
+          armedHintSeq: snap.armedHintSeq,
+          pendingPieces: snap.pendingPieces,
+          lastJudgmentWord: "",
+          lastJudgmentTone: "perfect",
+          lastJudgmentOffset: "",
+          judgmentSeq: snap.judgmentSeq,
+          outOfWindowHint: snap.lastOutOfWindowHint,
+        }}
       />,
     );
     expect(html).toContain('data-out-of-window-hint="early"');

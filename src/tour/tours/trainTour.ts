@@ -39,10 +39,10 @@ export const TRAIN_TOUR: TourDefinition = {
       target: "train-tempo-visual",
       placement: "bottom",
       copy: {
-        title: "Velocidade (BPM) e Visualização 2D / 3D",
-        body: "Ajuste o andamento em passos de 5 BPM para estudar devagar e acelerar aos poucos, e alterne o estilo visual das notas (2D / 3D) conforme sua preferência.",
-        kidsTitle: "Velocidade e Estilo das Notas ⚡",
-        kidsBody: "Use o − e o + para deixar o ritmo mais devagar ou mais rápido, e escolha o visual que você mais gosta!",
+        title: "Velocidade (BPM) e Metrônomo",
+        body: "Ajuste o andamento em passos de 5 BPM para estudar devagar e acelerar aos poucos, com metrônomo e áudio de referência do exercício.",
+        kidsTitle: "Velocidade do Ritmo ⚡",
+        kidsBody: "Use o − e o + para deixar o ritmo mais devagar ou mais rápido enquanto treina!",
       },
     },
     {
@@ -57,15 +57,26 @@ export const TRAIN_TOUR: TourDefinition = {
       },
     },
     {
+      id: "train-view-controls",
+      target: "play-view-controls",
+      placement: "bottom",
+      copy: {
+        title: "Visualização 3D / 2D / Partitura",
+        body: "Alterne instantaneamente entre pista 3D, pista 2D ou Partitura dedicada, escolha o estilo das notas e abra ou recolha a partitura auxiliar (embaixo ou ao lado).",
+        kidsTitle: "3D, 2D e Partitura 👀",
+        kidsBody: "Troque o jeito de ver as notas entre 3D, 2D ou Partitura e ligue a partitura de apoio quando quiser!",
+      },
+    },
+    {
       id: "train-stage",
       target: "train-stage",
       placement: "top",
       padding: 6,
       copy: {
         title: "Pista e Partitura Sincronizadas",
-        body: "Aqui o exercício acontece em loop: acompanhe as notas chegando na linha de batida em cima e a partitura de referência logo abaixo — você também pode clicar nos pads para testar o som.",
+        body: "Aqui o exercício acontece em loop: acompanhe as notas chegando na linha de acerto (3D ou 2D) e a partitura auxiliar sincronizada — você também pode clicar nos pads para testar o som.",
         kidsTitle: "Hora de Tocar! 🎶",
-        kidsBody: "Bata nas peças quando as notas chegarem na linha brilhante e acompanhe a partitura logo embaixo!",
+        kidsBody: "Bata nas peças quando as notas chegarem na linha brilhante e acompanhe a partitura juntinho!",
       },
     },
   ],

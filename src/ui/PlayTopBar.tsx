@@ -13,14 +13,12 @@ import {
   PauseIcon,
   PencilIcon,
   PlayIcon,
-  StaffVisibilityIcon,
   StopIcon,
 } from "./toolIcons";
 import { HandsIcon, LoopIcon, MetronomeIcon, NoteIcon } from "./transportIcons";
 import { BpmStepper } from "./BpmStepper";
 import { DifficultyPicker } from "./DifficultyPicker";
 import { FavoriteStarIcon } from "./SongShelfPanel";
-import { ViewModeSwitch } from "./ViewModeSwitch";
 import { TourHelpButton } from "../tour/TourHelpButton";
 import type { ExperienceMode, ThemeId } from "../theme/themes";
 import type { VisualMode } from "../types/score";
@@ -51,10 +49,6 @@ export function PlayTopBar({
   handsActive = false,
   handsAuto = false,
   onToggleHands,
-  mode,
-  scoreOpen,
-  scoreLabel,
-  showScoreToggle = true,
   compact = false,
   onMenu,
   onEdit,
@@ -65,8 +59,6 @@ export function PlayTopBar({
   onLoop,
   onTempo,
   onMetronome,
-  onMode,
-  onToggleScore,
   mixer,
   fullscreen,
 }: {
@@ -95,9 +87,13 @@ export function PlayTopBar({
   handsActive?: boolean;
   handsAuto?: boolean;
   onToggleHands?: () => void;
-  mode: VisualMode;
-  scoreOpen: boolean;
-  scoreLabel: string;
+  /** @deprecated Moved into `PlayStageHud` inside the Play Area. Kept optional for compatibility. */
+  mode?: VisualMode;
+  /** @deprecated Moved into `PlayStageHud`. */
+  scoreOpen?: boolean;
+  /** @deprecated Moved into `PlayStageHud`. */
+  scoreLabel?: string;
+  /** @deprecated Moved into `PlayStageHud`. */
   showScoreToggle?: boolean;
   compact?: boolean;
   onMenu: () => void;
@@ -109,8 +105,10 @@ export function PlayTopBar({
   onLoop: (marks: LoopMarks, error: string) => void;
   onTempo: (bpm: number, rate: number) => void;
   onMetronome: (on: boolean) => void;
-  onMode: (mode: VisualMode) => void;
-  onToggleScore: () => void;
+  /** @deprecated Moved into `PlayStageHud`. */
+  onMode?: (mode: VisualMode) => void;
+  /** @deprecated Moved into `PlayStageHud`. */
+  onToggleScore?: () => void;
   mixer: ReactNode;
   fullscreen?: Pick<FullscreenState, "isSupported" | "isFullscreen" | "toggleFullscreen">;
 }) {
@@ -283,21 +281,6 @@ export function PlayTopBar({
             </button>
           ) : null}
           {mixer}
-        </div>
-        <div className="top-right-row" data-tour="game-view-train">
-          <ViewModeSwitch mode={mode} onMode={onMode} />
-          {showScoreToggle ? (
-            <button
-              type="button"
-              className="round-btn"
-              aria-label={scoreLabel}
-              title={scoreLabel}
-              aria-pressed={scoreOpen}
-              onClick={onToggleScore}
-            >
-              <StaffVisibilityIcon visible={scoreOpen} />
-            </button>
-          ) : null}
           {fs.isSupported ? (
             <button
               type="button"

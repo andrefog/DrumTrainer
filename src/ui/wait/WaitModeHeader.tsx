@@ -20,7 +20,6 @@ import type { ExperienceMode, ThemeId } from "../../theme/themes";
 import { TourHelpButton } from "../../tour/TourHelpButton";
 import { AudioOutputQuickControls } from "../AudioOutputQuickControls";
 import { useAudioSession } from "../AudioSessionContext";
-import { NoteStyleSwitch } from "../NoteStyleSwitch";
 import { BackIcon, PauseIcon, PencilIcon, PlayIcon, SoundIcon } from "../toolIcons";
 import { HandsIcon, MetronomeIcon, SpeakerOffIcon } from "../transportIcons";
 
@@ -52,7 +51,8 @@ type Props = {
   difficulty: WaitDifficulty;
   chordMode: WaitChordMode;
   startMode: PracticeStartMode;
-  noteStyle: NoteStyle;
+  /** @deprecated Moved into `PlayStageHud` inside the unified Play Area. */
+  noteStyle?: NoteStyle;
   experienceMode?: ExperienceMode;
   theme: ThemeId;
   onBack: () => void;
@@ -67,7 +67,8 @@ type Props = {
   onDifficulty: (next: WaitDifficulty) => void;
   onChordMode: (next: WaitChordMode) => void;
   onStartMode: (next: PracticeStartMode) => void;
-  onNoteStyle: (next: NoteStyle) => void;
+  /** @deprecated Moved into `PlayStageHud` inside the unified Play Area. */
+  onNoteStyle?: (next: NoteStyle) => void;
   onEditInStudio?: () => void;
 };
 
@@ -93,7 +94,6 @@ export function WaitModeHeader({
   difficulty,
   chordMode,
   startMode,
-  noteStyle,
   experienceMode = "adult",
   theme,
   onBack,
@@ -108,7 +108,6 @@ export function WaitModeHeader({
   onDifficulty,
   onChordMode,
   onStartMode,
-  onNoteStyle,
   onEditInStudio,
   onPauseForResync,
 }: Props & { onPauseForResync?: () => void }) {
@@ -337,9 +336,6 @@ export function WaitModeHeader({
           ))}
         </div>
 
-        <div className="wm-style-wrap">
-          <NoteStyleSwitch noteStyle={noteStyle} theme={theme} onChange={onNoteStyle} />
-        </div>
         {audioSession ? (
           <AudioOutputQuickControls
             outputProfile={audioSession.outputProfile}

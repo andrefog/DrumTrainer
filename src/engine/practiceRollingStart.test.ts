@@ -562,7 +562,7 @@ describe("Mini-game rules — Briefing, Learn lap goals, Stars (0–3★), and P
     expect(freeRes.platinum).toBe(false);
     expect(freeRes.miss).toBe(1);
 
-    // Junto mode: wait 500ms late on lap 0 snare (assisted late hit -> poor, no punitive miss), hit remaining 3 on time -> 100%
+    // Junto mode: wait 500ms late on lap 0 snare (> poorMs -> irreversible miss), hit remaining 3 on time -> 75% (2 stars)
     const together = new WaitModeEngine(passage, {
       initialBriefing: true,
       targetCycles: 2,
@@ -574,7 +574,17 @@ describe("Mini-game rules — Briefing, Learn lap goals, Stars (0–3★), and P
     together.registerHit("kick", 100, 0);
     together.advance(1.1); // freezes on snare expected at 1.0s
     expect(together.status).toBe("waiting");
-    together.registerHit("snare", 100, 1.5); // +500ms late -> assisted late (poor), anchors snare at 1.5s!
+    // Advance past poorMs (200ms) while still waiting -> drops accuracy & stars immediately during pause!
+    expect(together.advance(1.25)).toBe(true);
+    expect(together.status).toBe("waiting");
+    expect(together.snapshot().challenge.miss).toBe(1);
+    expect(together.snapshot().challenge.accuracy).toBe(50);
+    expect(together.snapshot().challenge.stars).toBe(1);
+    // Recovery hit at 1.5s resumes playback WITHOUT clearing the miss or restoring 100%
+    const recovery = together.registerHit("snare", 100, 1.5);
+    expect(recovery.releasedWait).toBe(true);
+    expect(together.snapshot().challenge.miss).toBe(1);
+    expect(together.snapshot().challenge.accuracy).toBe(50);
     // Next beat 4 (lap 1 kick) arrives 1.0s later at 2.5s; beat 6 (lap 1 snare) at 3.5s; end at 4.5s
     together.advance(2.5);
     together.registerHit("kick", 100, 2.5);
@@ -584,8 +594,10 @@ describe("Mini-game rules — Briefing, Learn lap goals, Stars (0–3★), and P
 
     expect(together.status).toBe("finished");
     const togRes = together.snapshot().challengeResult!;
-    expect(togRes.accuracy).toBe(100);
-    expect(togRes.poor).toBe(1);
-    expect(togRes.miss).toBe(0);
+    expect(togRes.accuracy).toBe(75);
+    expect(togRes.stars).toBe(2);
+    expect(togRes.platinum).toBe(false);
+    expect(togRes.poor).toBe(0);
+    expect(togRes.miss).toBe(1);
   });
 });

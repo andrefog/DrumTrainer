@@ -73,7 +73,7 @@ export function drawMelodics(paint: Paint) {
     bgCtx.stroke();
   }
 
-  // Vertical measure barlines & internal beat grid lines aligned with rollingPractice2D
+  // Vertical measure barlines & internal beat grid lines (shared 2D grid helper)
   const scoreTs = loop.score?.timeSignature;
   const beatsPerBar = Math.max(1, clock.beatsPerBar || scoreTs?.[0] || 4);
   const tsSpans =
