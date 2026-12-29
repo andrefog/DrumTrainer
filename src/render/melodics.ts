@@ -249,7 +249,7 @@ export function drawMelodics(paint: Paint) {
     } else {
       drawGlowPad(fgCtx, x, cy, padW, padH, color, !dimmed && !missed);
       if (paint.noteStyle === "instruments") {
-        const mark = noteIconSize(padW, padH * 1.35, rowH * 0.78);
+        const mark = noteIconSize(padW, padH * 1.35, Math.min(rowH, 96) * 0.78);
         drawDrumPieceIcon(fgCtx, note.piece === "hihat_pedal" ? "hihat_closed" : note.piece, color, x, cy, mark);
       } else {
         drawStyledNote(fgCtx, piece, x, cy, Math.min(padH * 0.9, 22), "notation", "#fffaf3");
