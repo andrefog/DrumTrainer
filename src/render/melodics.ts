@@ -9,12 +9,21 @@ import { DISABLED_NOTE_ALPHA, isDimmed, type Paint } from "./paint";
 import { drawHatAccent, drawPieceShape } from "./noteShape";
 import { drawDrumPieceIcon, noteIconSize } from "./pieceIconImage";
 import { drawMissedCross, melodicsHitX, missedRunoff2D } from "./missedNote";
+import {
+  buildMelodicsBeatGridMarkers,
+  draw2DBeatGridLines,
+  type MelodicsBeatMarker,
+} from "./beatGrid2D";
 import { drawHighwayBackdrop } from "./skyDecor";
 import { mixHex, rgba, stagePalette } from "./stageLook";
 
+const beatMarkersScratch: MelodicsBeatMarker[] = [];
+
+export { buildMelodicsBeatGridMarkers, type MelodicsBeatMarker, type MelodicsTimeSignatureSpan } from "./beatGrid2D";
+
 /** Melodics-style 2D horizontal lanes. One row per visible piece, in the shared lane order. */
 export function drawMelodics(paint: Paint) {
-  const { ctx: bgCtx, fgCtx, w, h, beat, dt, nowMs, playing, noteParticles, streakGlow, rockActive, judge, loop, magic } = paint;
+  const { ctx: bgCtx, fgCtx, w, h, beat, dt, nowMs, playing, noteParticles, streakGlow, rockActive, clock, judge, loop, magic } = paint;
   bgCtx.clearRect(0, 0, w, h);
 
   const lanes = paint.lanes;
@@ -63,6 +72,34 @@ export function drawMelodics(paint: Paint) {
     bgCtx.lineTo(w, y0 + rowH);
     bgCtx.stroke();
   }
+
+  // Vertical measure barlines & internal beat grid lines aligned with rollingPractice2D
+  const scoreTs = loop.score?.timeSignature;
+  const beatsPerBar = Math.max(1, clock.beatsPerBar || scoreTs?.[0] || 4);
+  const tsSpans =
+    scoreTs && scoreTs[1] && scoreTs[1] !== 4
+      ? [{ startBeat: 0, numerator: scoreTs[0] || beatsPerBar, denominator: scoreTs[1] }]
+      : null;
+  const beatMarkers = buildMelodicsBeatGridMarkers(
+    {
+      beat,
+      visibleBeats: paint.visibleBeats,
+      width: w,
+      hitX,
+      beatsPerBar,
+      timeSignatures: tsSpans,
+    },
+    beatMarkersScratch,
+  );
+  draw2DBeatGridLines(bgCtx, beatMarkers, {
+    topY: 10,
+    bottomY: h - 10,
+    hitX,
+    width: w,
+    experienceMode: paint.experienceMode,
+    themeDef: paint.themeDef,
+    showBarNumbers: true,
+  });
 
   bgCtx.strokeStyle = palette.edge;
   bgCtx.lineWidth = 3;

@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { melodicsHitX } from "../render/missedNote";
+import { noteX } from "./geometry";
 import {
   BOTTOM_ROLLING_ALIGNED_MAX_RATIO,
   BOTTOM_ROLLING_ANCHOR_RATIO,
   computeAligned2DBottomAnchorX,
+  computeBottomPageLayout,
   computeBottomStripGeometry,
   computeBottomStripPlayhead,
+  resolveBottomPagedFrame,
 } from "./bottomSheetLayout";
 
 describe("bottomSheetLayout (horizontal strip Rolling vs. Paged)", () => {
@@ -124,5 +127,104 @@ describe("bottomSheetLayout (horizontal strip Rolling vs. Paged)", () => {
       stripViewportW: 300,
     });
     expect(narrowAnchor).toBe(Math.round(300 * BOTTOM_ROLLING_ALIGNED_MAX_RATIO));
+  });
+
+  it("produces continuous zero-gap page slots fitting within viewportW and flips page cleanly while resetting playheadX", () => {
+    const baseMeasureW = 240;
+    const baseSystemH = 120;
+    const totalMeasures = 15;
+
+    for (const viewportW of [360, 844, 1000, 1280, 1920]) {
+      const page0 = computeBottomPageLayout({
+        viewportW,
+        viewportH: 150,
+        baseMeasureW,
+        baseSystemH,
+        totalMeasures,
+        pageIndex: 0,
+      });
+
+      expect(page0.slots.length).toBeGreaterThanOrEqual(1);
+      expect(page0.totalWidth).toBeLessThanOrEqual(viewportW);
+
+      // 1. Continuous coordinates with zero gaps between consecutive measures
+      for (let i = 0; i < page0.slots.length; i++) {
+        const slot = page0.slots[i]!;
+        if (i === 0) expect(slot.x).toBe(0);
+        if (i + 1 < page0.slots.length) {
+          expect(slot.x + slot.width).toBe(page0.slots[i + 1]!.x);
+        }
+        // Aspect ratio of SVG viewBox matches rendered box identically -> zero SVG letterboxing gaps
+        expect(slot.viewBoxWidth / baseSystemH).toBeCloseTo(slot.width / page0.systemH, 6);
+      }
+
+      // 2. Partial final page also stays strictly within viewportW with continuous coordinates
+      const lastPage = computeBottomPageLayout({
+        viewportW,
+        viewportH: 150,
+        baseMeasureW,
+        baseSystemH,
+        totalMeasures,
+        pageIndex: page0.totalPages - 1,
+      });
+      expect(lastPage.totalWidth).toBeLessThanOrEqual(viewportW);
+      for (let i = 0; i + 1 < lastPage.slots.length; i++) {
+        expect(lastPage.slots[i]!.x + lastPage.slots[i]!.width).toBe(lastPage.slots[i + 1]!.x);
+      }
+    }
+
+    // 3. Advancing from last beat of page k to first beat of page k + 1 increments pageIndex and resets playheadX
+    const viewportW = 1000;
+    const viewportH = 150;
+    const page0 = computeBottomPageLayout({
+      viewportW,
+      viewportH,
+      baseMeasureW,
+      baseSystemH,
+      totalMeasures: 16,
+      pageIndex: 0,
+    });
+    const perPage = page0.measuresPerPage;
+    expect(perPage).toBeGreaterThanOrEqual(2);
+
+    const endOfPage0 = resolveBottomPagedFrame({
+      measureIndex: perPage - 1,
+      beatInBar: 3.5,
+      beatsPerBar: 4,
+      totalMeasures: 16,
+      viewportW,
+      viewportH,
+      baseMeasureW,
+      baseSystemH,
+      noteXForMeasure: noteX,
+    });
+    const startOfPage1 = resolveBottomPagedFrame({
+      measureIndex: perPage,
+      beatInBar: 0,
+      beatsPerBar: 4,
+      totalMeasures: 16,
+      viewportW,
+      viewportH,
+      baseMeasureW,
+      baseSystemH,
+      noteXForMeasure: noteX,
+    });
+    const startOfPage0 = resolveBottomPagedFrame({
+      measureIndex: 0,
+      beatInBar: 0,
+      beatsPerBar: 4,
+      totalMeasures: 16,
+      viewportW,
+      viewportH,
+      baseMeasureW,
+      baseSystemH,
+      noteXForMeasure: noteX,
+    });
+
+    expect(endOfPage0.pageIndex).toBe(0);
+    expect(startOfPage1.pageIndex).toBe(1);
+    expect(endOfPage0.playheadX).toBeGreaterThan(startOfPage0.playheadX);
+    expect(startOfPage1.playheadX).toBeCloseTo(startOfPage0.playheadX, 3);
+    expect(startOfPage1.playheadX).toBeLessThan(endOfPage0.playheadX);
   });
 });

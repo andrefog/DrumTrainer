@@ -2313,6 +2313,12 @@ html, body, #root {
   align-items: center;
   touch-action: pan-x;
 }
+.sheet.is-lean-bottom .sheet-scroll.is-flow-paged,
+.sheet-scroll.is-strip.is-flow-paged {
+  overflow-x: hidden;
+  overflow-y: hidden;
+  touch-action: manipulation;
+}
 .sheet-scroll.is-touch-selecting,
 .sheet-scroll.is-strip.is-touch-selecting {
   touch-action: none;
@@ -2333,9 +2339,14 @@ html, body, #root {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
+  margin: 0;
+  padding: 0;
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
+}
+.sheet-measure.is-strip-measure svg {
+  display: block;
 }
 .sheet-playhead.is-strip {
   position: absolute;
