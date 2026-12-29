@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { PlayerProfile } from "../learn/progress";
 import { ArrowLeftIcon } from "../learn/ui/roadmap/RoadmapIcons";
 import type { PieceColors } from "../pieces/colors";
@@ -15,6 +15,14 @@ import {
 import { formatLocalIsoDay } from "../score/profileStats";
 import { ThemeBackdrop } from "../theme/ThemeBackdrop";
 import { getThemeById, type ExperienceMode, type ThemeId } from "../theme/themes";
+import { useTour } from "../tour/TourContext";
+import { TourHelpButton } from "../tour/TourHelpButton";
+import {
+  createStatsTourTabLifecycle,
+  endStatsTourTabLifecycle,
+  stepStatsTourTabLifecycle,
+  type StatsTourTabLifecycleState,
+} from "../tour/tours/statsAchievementsTour";
 import "./statsAchievements.css";
 
 export type StatsAchievementsTab = "stats" | "achievements";
@@ -102,10 +110,47 @@ export function StatsAchievementsScreen({
   const themeDef = useMemo(() => getThemeById(resolvedThemeId), [resolvedThemeId]);
   const stats = player.stats;
 
-  const selectTab = (next: StatsAchievementsTab) => {
-    setTab(next);
-    onTabChange?.(next);
-  };
+  const selectTab = useCallback(
+    (next: StatsAchievementsTab) => {
+      setTab(next);
+      onTabChange?.(next);
+    },
+    [onTabChange],
+  );
+
+  // Spotlight tour binding: automatic tab switching ("stats" <-> "achievements") + guaranteed restore
+  const tour = useTour();
+  const registerScreenBinding = tour?.registerScreenBinding;
+  const tabRef = useRef<StatsAchievementsTab>(tab);
+  tabRef.current = tab;
+  const tourTabLifecycleRef = useRef<StatsTourTabLifecycleState>(createStatsTourTabLifecycle(tab));
+
+  useEffect(() => {
+    if (!registerScreenBinding) return;
+    return registerScreenBinding("stats-achievements", {
+      onStart: () => {
+        tourTabLifecycleRef.current = createStatsTourTabLifecycle(tabRef.current);
+      },
+      onStepChange: (nextStep) => {
+        const switchTo = stepStatsTourTabLifecycle({
+          nextTarget: nextStep?.target ?? null,
+          currentTab: tabRef.current,
+        });
+        if (switchTo) {
+          selectTab(switchTo);
+        }
+      },
+      onEnd: () => {
+        const restoreTab = endStatsTourTabLifecycle(
+          tourTabLifecycleRef.current,
+          tabRef.current,
+        );
+        if (restoreTab) {
+          selectTab(restoreTab);
+        }
+      },
+    });
+  }, [registerScreenBinding, selectTab]);
 
   const achievementCards = useMemo(
     () => buildAchievementViewModels(stats, player.unlockedAchievements),
@@ -264,10 +309,11 @@ export function StatsAchievementsScreen({
               🏅 {achievementCounts.unlocked}/{achievementCounts.total}
             </span>
           </div>
+          <TourHelpButton tourId="stats-achievements" />
         </div>
       </header>
 
-      <div className="stats-tabs-bar" role="tablist" aria-label="Seções de Conquistas e Estatísticas">
+      <div className="stats-tabs-bar" role="tablist" aria-label="Seções de Conquistas e Estatísticas" data-tour="stats-tabs">
         <button
           type="button"
           role="tab"
@@ -299,7 +345,7 @@ export function StatsAchievementsScreen({
         {tab === "stats" ? (
           <div className="stats-panel" role="tabpanel" aria-label="Estatísticas">
             {/* Top Summary Cards */}
-            <div className="stats-kpi-grid" data-stats-kpi-grid="1">
+            <div className="stats-kpi-grid" data-stats-kpi-grid="1" data-tour="stats-kpis">
               <article className="stats-kpi-card">
                 <span className="stats-kpi-icon" aria-hidden="true">⏱️</span>
                 <div className="stats-kpi-copy">
@@ -393,7 +439,7 @@ export function StatsAchievementsScreen({
             ) : null}
 
             {/* Activity Calendar Heatmap */}
-            <section className="stats-section-card" aria-label="Calendário de atividade">
+            <section className="stats-section-card" aria-label="Calendário de atividade" data-tour="stats-calendar">
               <div className="stats-section-head">
                 <div>
                   <h2 className="stats-section-title">
@@ -440,7 +486,7 @@ export function StatsAchievementsScreen({
             </section>
 
             {/* Stacked Note Distribution Bar */}
-            <section className="stats-section-card" aria-label="Distribuição de notas">
+            <section className="stats-section-card" aria-label="Distribuição de notas" data-tour="stats-distribution">
               <div className="stats-section-head">
                 <div>
                   <h2 className="stats-section-title">Distribuição de notas</h2>
@@ -503,6 +549,7 @@ export function StatsAchievementsScreen({
                 <section
                   className="stats-section-card"
                   data-rhythmic-signature="1"
+                  data-tour="stats-timing"
                   aria-label="Assinatura rítmica"
                 >
                   <div className="stats-section-head">
@@ -556,6 +603,7 @@ export function StatsAchievementsScreen({
                 <section
                   className="stats-section-card"
                   data-piece-xray="1"
+                  data-tour="stats-pieces"
                   aria-label="Desempenho por peça"
                 >
                   <div className="stats-section-head">
@@ -603,6 +651,7 @@ export function StatsAchievementsScreen({
               <section
                 className="stats-section-card"
                 data-kids-piece-summary="1"
+                data-tour="stats-pieces"
                 aria-label="Peças que você mais tocou"
               >
                 <div className="stats-section-head">
@@ -635,7 +684,7 @@ export function StatsAchievementsScreen({
         ) : (
           <div className="stats-panel" role="tabpanel" aria-label="Conquistas">
             <div className="achievements-toolbar">
-              <div className="achievements-filters" role="group" aria-label="Filtrar conquistas">
+              <div className="achievements-filters" role="group" aria-label="Filtrar conquistas" data-tour="achievements-filters">
                 <button
                   type="button"
                   className={`stats-pill-btn${filter === "all" ? " is-active" : ""}`}
@@ -666,6 +715,7 @@ export function StatsAchievementsScreen({
               </div>
             </div>
 
+            <div className="achievements-list-wrap" data-tour="achievements-grid">
             {filteredCards.length === 0 ? (
               <div className="achievements-empty">
                 <p>
@@ -791,6 +841,7 @@ export function StatsAchievementsScreen({
                 );
               })
             )}
+            </div>
           </div>
         )}
       </div>

@@ -46,6 +46,21 @@
   gap: 8px;
 }
 
+.studio-top-help {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.studio-import-group,
+.studio-measure-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .studio-editor-head,
 .studio-toolbar {
   flex: 0 0 auto;

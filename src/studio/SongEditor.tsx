@@ -4,6 +4,9 @@ import { DEFAULT_COLORS, type PieceColors } from "../pieces/colors";
 import { SheetView } from "../ui/SheetView";
 import { ThemeBackdrop } from "../theme/ThemeBackdrop";
 import { useTheme } from "../theme/useTheme";
+import { useTour } from "../tour/TourContext";
+import { TourHelpButton } from "../tour/TourHelpButton";
+import { pauseStudioEditorForTour } from "../tour/tours/studioEditorTour";
 import {
   BackIcon,
   DuplicateIcon,
@@ -156,6 +159,30 @@ export function SongEditor({
   const recordStartBarRef = useRef(0);
   const longPressRef = useRef<number | null>(null);
   const skipClickRef = useRef(false);
+  const tour = useTour();
+  const registerScreenBinding = tour?.registerScreenBinding;
+
+  const pauseEditorForTour = useCallback(() => {
+    pauseStudioEditorForTour({
+      stopPreview: () => previewRef.current?.stop(),
+      clearPendingRecording: () => {
+        recordedRef.current = [];
+      },
+      clearHitInterceptor: () => {
+        engine?.input.setHitInterceptor(null);
+      },
+      setPlaying,
+      setRecording,
+      setPlayheadBeat,
+    });
+  }, [engine]);
+
+  useEffect(() => {
+    if (!registerScreenBinding) return;
+    return registerScreenBinding("studio-editor", {
+      onStart: pauseEditorForTour,
+    });
+  }, [pauseEditorForTour, registerScreenBinding]);
   const chart = history.present;
   const bars = chartBarCount(chart);
   const activeBar = Math.min(bar, Math.max(0, bars - 1));
@@ -428,53 +455,55 @@ export function SongEditor({
           aria-label="Artista"
           onChange={(event) => commit(setChartMeta(chart, { artist: event.target.value }))}
         />
-        <label className="studio-inline-field">
-          <span>BPM</span>
-          <input
-            className="studio-bpm-input"
-            type="number"
-            min={MIN_BPM}
-            max={MAX_BPM}
-            title="BPM"
-            aria-label="BPM"
-            value={bpmDraft}
-            onChange={(event) => {
-              const raw = event.target.value;
-              const parsed = Number(raw);
-              if (raw.trim() !== "" && Number.isFinite(parsed) && parsed >= MIN_BPM && parsed <= MAX_BPM) {
-                const rounded = Math.round(parsed);
-                setBpmDraftState({ bar: activeBar, baseBpm: rounded, raw });
-                commit(setBarBpm(chart, activeBar, rounded));
-              } else {
-                setBpmDraftState({ bar: activeBar, baseBpm: activeBarBpm, raw });
-              }
-            }}
-            onBlur={() => {
-              const resolved = resolvePendingBpmChart(chart, activeBar, bpmDraft);
-              if (resolved !== chart) commit(resolved);
-              setBpmDraftState(null);
-            }}
-          />
-        </label>
-        <label className="studio-inline-field">
-          <span>Compasso</span>
-          <select
-            className="studio-meter-input"
-            title="Compasso"
-            aria-label="Compasso"
-            value={`${meter[0]}/${meter[1]}`}
-            onChange={(event) => {
-              const [num, den] = event.target.value.split("/").map(Number);
-              commit(setBarMeter(chart, activeBar, num || 4, den || 4));
-            }}
-          >
-            {METER_PRESETS.map(([num, den]) => (
-              <option key={`${num}/${den}`} value={`${num}/${den}`}>
-                {num}/{den}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="studio-measure-group" data-tour="studio-editor-measure">
+          <label className="studio-inline-field">
+            <span>BPM</span>
+            <input
+              className="studio-bpm-input"
+              type="number"
+              min={MIN_BPM}
+              max={MAX_BPM}
+              title="BPM"
+              aria-label="BPM"
+              value={bpmDraft}
+              onChange={(event) => {
+                const raw = event.target.value;
+                const parsed = Number(raw);
+                if (raw.trim() !== "" && Number.isFinite(parsed) && parsed >= MIN_BPM && parsed <= MAX_BPM) {
+                  const rounded = Math.round(parsed);
+                  setBpmDraftState({ bar: activeBar, baseBpm: rounded, raw });
+                  commit(setBarBpm(chart, activeBar, rounded));
+                } else {
+                  setBpmDraftState({ bar: activeBar, baseBpm: activeBarBpm, raw });
+                }
+              }}
+              onBlur={() => {
+                const resolved = resolvePendingBpmChart(chart, activeBar, bpmDraft);
+                if (resolved !== chart) commit(resolved);
+                setBpmDraftState(null);
+              }}
+            />
+          </label>
+          <label className="studio-inline-field">
+            <span>Compasso</span>
+            <select
+              className="studio-meter-input"
+              title="Compasso"
+              aria-label="Compasso"
+              value={`${meter[0]}/${meter[1]}`}
+              onChange={(event) => {
+                const [num, den] = event.target.value.split("/").map(Number);
+                commit(setBarMeter(chart, activeBar, num || 4, den || 4));
+              }}
+            >
+              {METER_PRESETS.map(([num, den]) => (
+                <option key={`${num}/${den}`} value={`${num}/${den}`}>
+                  {num}/{den}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <label className="studio-visibility" title={visibility === "private" ? "Privado" : "Público"}>
           {visibility === "private" ? <LockIcon /> : <GlobeIcon />}
           <input
@@ -489,12 +518,13 @@ export function SongEditor({
           />
           <span>{visibility === "private" ? "Privado" : "Público"}</span>
         </label>
+        <TourHelpButton tourId="studio-editor" onBeforeStart={pauseEditorForTour} />
       </header>
 
       {error ? <p className="studio-error" role="alert">{error}</p> : null}
 
       <div className="studio-toolbar flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Ações do editor">
-        <div className="studio-toolbar-group" role="group" aria-label="Transporte">
+        <div className="studio-toolbar-group" role="group" aria-label="Transporte" data-tour="studio-editor-preview">
           <button
             type="button"
             className="studio-btn studio-icon-btn"
@@ -508,6 +538,7 @@ export function SongEditor({
           <button
             type="button"
             className={`studio-btn studio-icon-btn${recording ? " is-on" : ""}`}
+            data-tour="studio-editor-record"
             aria-label={recording ? "Parar gravação" : "Gravar"}
             title={recording ? "Parar gravação" : "Gravar"}
             aria-pressed={recording}
@@ -577,7 +608,7 @@ export function SongEditor({
 
         <span className="studio-toolbar-sep" aria-hidden="true" />
 
-        <div className="studio-toolbar-group" role="group" aria-label="Edição e histórico">
+        <div className="studio-toolbar-group" role="group" aria-label="Edição e histórico" data-tour="studio-editor-tools">
           <button type="button" className="studio-btn studio-icon-btn" aria-label="Desfazer" title="Desfazer" disabled={!canUndo(history)} onClick={() => setHistory((current) => undoChart(current))}>
             <UndoIcon />
           </button>
@@ -644,7 +675,7 @@ export function SongEditor({
 
         <span className="studio-toolbar-sep studio-toolbar-sep-end" aria-hidden="true" />
 
-        <div className="studio-toolbar-group is-file-actions" role="group" aria-label="Ações de arquivo">
+        <div className="studio-toolbar-group is-file-actions" role="group" aria-label="Ações de arquivo" data-tour="studio-editor-actions">
           <button type="button" className="studio-btn studio-icon-btn" aria-label="Exportar JSON" title="Exportar JSON" onClick={() => downloadChart(chart)}>
             <ExportIcon />
           </button>
@@ -658,7 +689,7 @@ export function SongEditor({
         </div>
       </div>
 
-      <div className="studio-stage">
+      <div className="studio-stage" data-tour="studio-editor-grid">
         <div className="studio-grid-wrap" role="grid" aria-label="Grade rítmica">
           <div
             className="studio-grid"
