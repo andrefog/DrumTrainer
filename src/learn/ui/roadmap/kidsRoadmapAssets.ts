@@ -20,17 +20,21 @@ export type KidsRoadPropPlacement = {
   readonly id: KidsBiomePropId;
   readonly src: string;
   readonly side: KidsRoadPropSide;
-  /** Absolute X coordinate centered inside the chosen curve hollow (with subtle organic jitter). */
+  /** Exact pixel X coordinate centered inside the opposite free hollow of the anchor. */
   readonly x: number;
-  /** Vertical percentage: `~37..41%` for upper hollows (above valleys), `~74..78%` for lower hollows (below peaks). */
+  /** Exact pixel Y coordinate strictly inside the free space opposite to the road peak/valley. */
+  readonly y: number;
+  /** Equivalent vertical percentage (`y / stageHeight * 100`) retained for diagnostics/tests. */
   readonly yPct: number;
   readonly tiltDeg: number;
+  /** Anchor ID this decorative prop is paired with. */
+  readonly anchorId: string;
 };
 
 /**
  * Illustrated WebP assets for the Kids adventure roadmap:
  * - Closed & opened treasure chest rewards
- * - 4 rotating drum-kit illustrations placed organically inside the open S-curve bends
+ * - 4 rotating drum-kit illustrations placed organically inside the open hollows opposite each bend
  */
 export const KIDS_ROADMAP_CHEST_ASSETS = {
   closed: chestClosedUrl,
@@ -59,14 +63,16 @@ function stableRand(seed: number): number {
 }
 
 /**
- * Computes organic, deterministic drum-kit prop placements inside the open hollows ("vãos")
- * where the S-curve road bends:
- * - Upper hollows (`side: "top"`, `~37..41%`): directly above a valley node (`kidsY >= 58%`).
- * - Lower hollows (`side: "bottom"`, `~74..78%`): directly below a peak node's label pill (`kidsY < 58%`).
- * - Leaves 1 or 2 empty bends between drawings (stride 2 or 3 nodes):
- *   stride 3 naturally flips top <-> bottom, while stride 2 occasionally repeats the same side
- *   for a natural, hand-placed adventure-map feel.
- * - Avoids placing an upper prop over the active lesson's mascot pin and never repeats the same drum twice in a row.
+ * Computes organic, collision-free drum-kit prop placements directly from the roadmap's
+ * Single-Source-of-Truth anchor grid (`kidsPhase: "peak" | "valley"`):
+ * - At a **valley** anchor (`kidsY ≈ 328px`): places prop in the open upper sky hollow
+ *   (`side: "top"`, `y ≈ 132..148px`), staying >150px clear above the white road strip.
+ * - At a **peak** anchor (`kidsY ≈ 196px`): places prop in the open lower ground hollow
+ *   (`side: "bottom"`, `y ≈ 422..438px`), staying >180px clear below the white road strip
+ *   and cleanly beneath the node's title pill.
+ * - Leaves 1 or 2 empty bends between drawings (stride 2 or 3 anchors) with occasional
+ *   natural same-side repeats, never repeating the same instrument consecutively and never
+ *   crowding the active lesson's "Você está aqui!" mascot pin.
  */
 export function buildKidsRoadmapRoadProps(
   chapters: readonly RoadmapChapter[],
@@ -74,7 +80,6 @@ export function buildKidsRoadmapRoadProps(
   activeLessonId: string | null = null,
 ): KidsRoadPropPlacement[] {
   const safeH = stageHeight > 0 ? stageHeight : 500;
-  const valleyThresholdY = safeH * 0.58;
   const props: KidsRoadPropPlacement[] = [];
   let prevAssetIdx = -1;
 
@@ -83,7 +88,7 @@ export function buildKidsRoadmapRoadProps(
     const lessons = chapter.lessons;
     if (lessons.length === 0) continue;
 
-    // Start at index 0 or 1 per chapter (seeded) so every chapter opens at a different rhythm
+    // Start at index 0 or 1 per chapter (seeded) so every chapter opens with organic variety
     const startOffset = stableRand(chapterIdx * 31 + 7) < 0.5 ? 1 : 0;
     let cursor = Math.min(startOffset, lessons.length - 1);
     let slot = 0;
@@ -92,14 +97,14 @@ export function buildKidsRoadmapRoadProps(
 
     while (cursor < lessons.length) {
       let node = lessons[cursor];
-      let isValley = node.kidsY >= valleyThresholdY;
+      let isValley = node.kidsPhase === "valley";
 
       // Never crowd the "Você está aqui!" mascot pin sitting above the active valley node
       if (isValley && node.id === activeLessonId) {
         if (cursor + 1 < lessons.length) {
           cursor += 1;
           node = lessons[cursor];
-          isValley = node.kidsY >= valleyThresholdY;
+          isValley = node.kidsPhase === "valley";
         } else {
           break;
         }
@@ -110,7 +115,6 @@ export function buildKidsRoadmapRoadProps(
       const r2 = stableRand(chapterIdx * 53 + cursor * 29 + slot * 11 + 19);
       const r3 = stableRand(chapterIdx * 71 + cursor * 23 + slot * 7 + 41);
 
-      // Pick a drum piece organically, never repeating the exact same instrument twice in a row
       let assetIdx = Math.floor(r1 * KIDS_ROADMAP_BIOME_PROPS.length);
       if (assetIdx === prevAssetIdx) {
         assetIdx = (assetIdx + 1 + Math.floor(r2 * 2)) % KIDS_ROADMAP_BIOME_PROPS.length;
@@ -118,22 +122,24 @@ export function buildKidsRoadmapRoadProps(
       prevAssetIdx = assetIdx;
       const asset = KIDS_ROADMAP_BIOME_PROPS[assetIdx];
 
-      const jitterX = Math.round((r2 - 0.5) * 26); // subtle ±13px organic offset inside the hollow
+      const jitterX = Math.round((r2 - 0.5) * 20); // subtle ±10px offset centered inside the opposite hollow
       const x = Math.min(
         chapter.kidsXEnd - 72,
         Math.max(chapter.kidsXStart + 72, Math.round(node.kidsX + jitterX)),
       );
 
-      let yPct: number;
+      // Strictly placed in the opposite free space away from the white road strip (38px wide)
+      let y: number;
       if (side === "top") {
-        const hollowY = node.kidsY - 144 + (r3 - 0.5) * 16;
-        yPct = clampPct((hollowY / safeH) * 100, 36, 41.5);
+        // Above a valley anchor (~328px): keep strictly inside [126..154] px (>150px clear of road, below chapter badge)
+        y = Math.round(clamp(node.kidsY - 188 + (r3 - 0.5) * 14, 126, 154));
       } else {
-        const extraPillClearance = node.pegada ? 10 : 0;
-        const hollowY = node.kidsY + 168 + extraPillClearance + (r3 - 0.5) * 14;
-        yPct = clampPct((hollowY / safeH) * 100, 74, 78.5);
+        // Below a peak anchor (~196px): keep strictly inside [418..444] px (below label pill & >200px clear of road)
+        const extraPillClearance = node.pegada ? 8 : 0;
+        y = Math.round(clamp(node.kidsY + 230 + extraPillClearance + (r3 - 0.5) * 12, 418, Math.min(safeH - 52, 448)));
       }
 
+      const yPct = Math.round(((y / safeH) * 100) * 10) / 10;
       const tiltSign = r3 < 0.5 ? 1 : -1;
       const tiltDeg = Math.round(asset.baseTiltDeg * tiltSign * (0.75 + r1 * 0.5));
 
@@ -143,8 +149,10 @@ export function buildKidsRoadmapRoadProps(
         src: asset.src,
         side,
         x,
-        yPct: Math.round(yPct * 10) / 10,
+        y,
+        yPct,
         tiltDeg,
+        anchorId: node.id,
       });
 
       if (side === lastSide) {
@@ -166,7 +174,7 @@ export function buildKidsRoadmapRoadProps(
   return props;
 }
 
-function clampPct(value: number, min: number, max: number): number {
+function clamp(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return (min + max) / 2;
   return Math.min(max, Math.max(min, value));
 }

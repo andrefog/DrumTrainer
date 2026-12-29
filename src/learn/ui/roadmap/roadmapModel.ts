@@ -19,6 +19,24 @@ export type RoadmapCheckpointStatus = "completed" | "available" | "locked";
 export type RoadmapRewardKind = "chest" | "medal" | "trophy";
 export type RoadmapDifficultyLabel = "Fundamental" | "Intermediário" | "Avançado";
 export type RoadmapEmblemKind = "hex" | "target" | "shield" | "wave" | "diamond" | "pulse";
+export type RoadAnchorPhase = "peak" | "valley";
+
+export type RoadAnchor = {
+  readonly id: string;
+  readonly kind: "lesson" | "checkpoint";
+  readonly unitIndex: number;
+  readonly index: number;
+  readonly x: number;
+  readonly y: number;
+  readonly phase: RoadAnchorPhase;
+};
+
+export type RoadCubicSegment = {
+  readonly p0: { readonly x: number; readonly y: number };
+  readonly p1: { readonly x: number; readonly y: number };
+  readonly p2: { readonly x: number; readonly y: number };
+  readonly p3: { readonly x: number; readonly y: number };
+};
 
 export type RoadmapPatternNote = {
   /** 0-based subdivision index within a 4/4 bar (0..stepsPerBar-1). */
@@ -73,8 +91,10 @@ export type RoadmapLessonNode = {
   /** Layout coordinates for kids board (S-curve) and adult board (Bezier). */
   kidsX: number;
   kidsY: number;
+  kidsPhase: RoadAnchorPhase;
   adultX: number;
   adultY: number;
+  adultPhase: RoadAnchorPhase;
 };
 
 export type RoadmapCheckpointNode = {
@@ -98,8 +118,10 @@ export type RoadmapCheckpointNode = {
   targetLessonId: string | null;
   kidsX: number;
   kidsY: number;
+  kidsPhase: RoadAnchorPhase;
   adultX: number;
   adultY: number;
+  adultPhase: RoadAnchorPhase;
 };
 
 export type RoadmapBoardItem = RoadmapLessonNode | RoadmapCheckpointNode;
@@ -228,6 +250,10 @@ export type RoadmapModel = {
   chapters: RoadmapChapter[];
   lessons: RoadmapLessonNode[];
   boardItems: RoadmapBoardItem[];
+  /** Ordered single-source-of-truth pixel anchors for the Kids S-curve road & nodes. */
+  kidsAnchors: RoadAnchor[];
+  /** Ordered single-source-of-truth pixel anchors for the Adult Bezier road & nodes. */
+  adultAnchors: RoadAnchor[];
   kidsStageWidth: number;
   kidsStageHeight: number;
   adultStageWidth: number;
@@ -259,13 +285,15 @@ export const ADULT_STAGE_HEIGHT = 480;
 const KIDS_NODE_STEP_X = 248;
 const KIDS_CHAPTER_GAP = 86;
 const KIDS_START_X = 185;
-const KIDS_WAVE_Y = [212, 336, 206, 342] as const;
+export const KIDS_PEAK_Y = 196;
+export const KIDS_VALLEY_Y = 328;
 
 const ADULT_NODE_STEP_X = 304;
 const ADULT_CHECKPOINT_GAP = 258;
 const ADULT_CHAPTER_GAP = 104;
 const ADULT_START_X = 195;
-const ADULT_WAVE_Y = [228, 332, 214, 326] as const;
+export const ADULT_PEAK_Y = 216;
+export const ADULT_VALLEY_Y = 326;
 
 const PIECE_SHORT_LABEL: Record<PieceId, string> = {
   kick: "BM",
@@ -423,16 +451,142 @@ export function computeWeeklyActivity(
   });
 }
 
+export type RoadAnchorBlueprintItem = {
+  readonly id: string;
+  readonly kind: "lesson" | "checkpoint";
+  readonly unitIndex: number;
+  readonly isLastLessonInUnit: boolean;
+};
+
+export type RoadAnchorLayoutConfig = {
+  readonly startX: number;
+  readonly nodeStepX: number;
+  readonly checkpointGapX: number;
+  readonly chapterGapX: number;
+  readonly peakY: number;
+  readonly valleyY: number;
+};
+
+/**
+ * Single Source of Truth ("Anchors First") generator.
+ * Produces the ordered pixel coordinates `{ id, kind, x, y, phase }` used identically
+ * by both the SVG road path and every absolutely positioned lesson/checkpoint node.
+ */
+export function generateRoadAnchors(
+  items: readonly RoadAnchorBlueprintItem[],
+  config: RoadAnchorLayoutConfig,
+): RoadAnchor[] {
+  const anchors: RoadAnchor[] = [];
+  let cursorX = config.startX;
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const phase: RoadAnchorPhase = i % 2 === 0 ? "peak" : "valley";
+    const y = phase === "peak" ? config.peakY : config.valleyY;
+    anchors.push({
+      id: item.id,
+      kind: item.kind,
+      unitIndex: item.unitIndex,
+      index: i,
+      x: cursorX,
+      y,
+      phase,
+    });
+
+    if (item.kind === "checkpoint") {
+      cursorX += config.checkpointGapX + config.chapterGapX;
+    } else if (item.isLastLessonInUnit) {
+      cursorX += config.checkpointGapX;
+    } else {
+      cursorX += config.nodeStepX;
+    }
+  }
+
+  return anchors;
+}
+
+/**
+ * Builds the exact cubic Bézier segments connecting consecutive road anchors
+ * with horizontal tangents (`C midX,y0 midX,y1 x1,y1`), guaranteeing that every
+ * segment begins at `anchors[i]` (`t=0`) and ends at `anchors[i+1]` (`t=1`).
+ */
+export function buildAnchoredRoadSegments(
+  anchors: readonly { readonly x: number; readonly y: number }[],
+): RoadCubicSegment[] {
+  if (anchors.length < 2) return [];
+  const segments: RoadCubicSegment[] = [];
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const a = anchors[i];
+    const b = anchors[i + 1];
+    const midX = (a.x + b.x) / 2;
+    segments.push({
+      p0: { x: a.x, y: a.y },
+      p1: { x: midX, y: a.y },
+      p2: { x: midX, y: b.y },
+      p3: { x: b.x, y: b.y },
+    });
+  }
+  return segments;
+}
+
+/** Evaluates a cubic Bézier segment at parameter `t ∈ [0, 1]`. */
+export function evaluateCubicBezier(
+  segment: RoadCubicSegment,
+  t: number,
+): { x: number; y: number } {
+  const u = 1 - t;
+  const u2 = u * u;
+  const u3 = u2 * u;
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return {
+    x:
+      u3 * segment.p0.x +
+      3 * u2 * t * segment.p1.x +
+      3 * u * t2 * segment.p2.x +
+      t3 * segment.p3.x,
+    y:
+      u3 * segment.p0.y +
+      3 * u2 * t * segment.p1.y +
+      3 * u * t2 * segment.p2.y +
+      t3 * segment.p3.y,
+  };
+}
+
+/**
+ * Generates the SVG `<path d="...">` passing strictly through every `(anchor.x, anchor.y)`
+ * with smooth horizontal-tangent cubic Béziers, optionally extending clean horizontal
+ * entry/exit tails outside the extremities without altering any internal anchor.
+ */
+export function buildAnchoredRoadPath(
+  anchors: readonly { readonly x: number; readonly y: number }[],
+  options?: { readonly leadInPx?: number; readonly leadOutPx?: number },
+): string {
+  if (anchors.length === 0) return "";
+  const leadInPx = Math.max(0, options?.leadInPx ?? 0);
+  const leadOutPx = Math.max(0, options?.leadOutPx ?? 0);
+  const first = anchors[0];
+  const last = anchors[anchors.length - 1];
+
+  let d =
+    leadInPx > 0
+      ? `M ${Math.max(0, first.x - leadInPx)} ${first.y} L ${first.x} ${first.y}`
+      : `M ${first.x} ${first.y}`;
+
+  for (const seg of buildAnchoredRoadSegments(anchors)) {
+    d += ` C ${seg.p1.x} ${seg.p1.y}, ${seg.p2.x} ${seg.p2.y}, ${seg.p3.x} ${seg.p3.y}`;
+  }
+
+  if (leadOutPx > 0 && anchors.length >= 1) {
+    d += ` L ${last.x + leadOutPx} ${last.y}`;
+  }
+
+  return d;
+}
+
 export function buildSmoothSCurve(points: readonly { x: number; y: number }[]): string {
   if (points.length < 2) return "";
-  let d = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const a = points[i];
-    const b = points[i + 1];
-    const cx = (a.x + b.x) / 2;
-    d += ` C ${cx} ${a.y}, ${cx} ${b.y}, ${b.x} ${b.y}`;
-  }
-  return d;
+  return buildAnchoredRoadPath(points);
 }
 
 export function buildCubicBezierSegment(
@@ -465,13 +619,46 @@ export function buildRoadmapModel(input: BuildRoadmapInput): RoadmapModel {
     if (activeLessonId) break;
   }
 
+  const blueprint: RoadAnchorBlueprintItem[] = [];
+  cards.forEach((unitCard, unitIndex) => {
+    const lessonCount = unitCard.lessons.length;
+    unitCard.lessons.forEach((lc, orderInUnit) => {
+      blueprint.push({
+        id: lc.lesson.id,
+        kind: "lesson",
+        unitIndex,
+        isLastLessonInUnit: orderInUnit === lessonCount - 1,
+      });
+    });
+    blueprint.push({
+      id: `checkpoint-${unitCard.unit.id}`,
+      kind: "checkpoint",
+      unitIndex,
+      isLastLessonInUnit: false,
+    });
+  });
+
+  const kidsAnchors = generateRoadAnchors(blueprint, {
+    startX: KIDS_START_X,
+    nodeStepX: KIDS_NODE_STEP_X,
+    checkpointGapX: KIDS_NODE_STEP_X,
+    chapterGapX: KIDS_CHAPTER_GAP,
+    peakY: KIDS_PEAK_Y,
+    valleyY: KIDS_VALLEY_Y,
+  });
+  const adultAnchors = generateRoadAnchors(blueprint, {
+    startX: ADULT_START_X,
+    nodeStepX: ADULT_NODE_STEP_X,
+    checkpointGapX: ADULT_CHECKPOINT_GAP,
+    chapterGapX: ADULT_CHAPTER_GAP,
+    peakY: ADULT_PEAK_Y,
+    valleyY: ADULT_VALLEY_Y,
+  });
+
   const chapters: RoadmapChapter[] = [];
   const allLessons: RoadmapLessonNode[] = [];
   const boardItems: RoadmapBoardItem[] = [];
-
-  let kidsCursorX = KIDS_START_X;
-  let adultCursorX = ADULT_START_X;
-  let globalWaveIndex = 0;
+  let anchorCursor = 0;
 
   cards.forEach((unitCard, unitIndex) => {
     const unit = unitCard.unit;
@@ -479,9 +666,7 @@ export function buildRoadmapModel(input: BuildRoadmapInput): RoadmapModel {
     const nextUnit = cards[unitIndex + 1]?.unit ?? null;
     const unitCode = String(unit.order).padStart(2, "0");
 
-    const kidsXStart = unitIndex === 0 ? 0 : kidsCursorX - 115;
-    const adultXStart = unitIndex === 0 ? 0 : adultCursorX - 145;
-
+    const chapterFirstAnchorIdx = anchorCursor;
     const chapterLessons: RoadmapLessonNode[] = unitCard.lessons.map((lc, orderInUnit) => {
       const progress = lessonProgress[lc.lesson.id];
       const passed = lc.passed;
@@ -499,14 +684,9 @@ export function buildRoadmapModel(input: BuildRoadmapInput): RoadmapModel {
         : "locked";
       const { notes, stepsPerBar } = extractLessonPreviewPattern(lc.lesson);
 
-      const kidsX = kidsCursorX;
-      const kidsY = KIDS_WAVE_Y[globalWaveIndex % KIDS_WAVE_Y.length];
-      const adultX = adultCursorX;
-      const adultY = ADULT_WAVE_Y[globalWaveIndex % ADULT_WAVE_Y.length];
-
-      kidsCursorX += KIDS_NODE_STEP_X;
-      adultCursorX += orderInUnit === unitCard.lessons.length - 1 ? ADULT_CHECKPOINT_GAP : ADULT_NODE_STEP_X;
-      globalWaveIndex += 1;
+      const kidsAnchor = kidsAnchors[anchorCursor]!;
+      const adultAnchor = adultAnchors[anchorCursor]!;
+      anchorCursor += 1;
 
       const node: RoadmapLessonNode = {
         kind: "lesson",
@@ -547,10 +727,12 @@ export function buildRoadmapModel(input: BuildRoadmapInput): RoadmapModel {
         difficulty: difficultyFor(unit.order, lc.lesson.pieces.length),
         pattern: notes,
         stepsPerBar,
-        kidsX,
-        kidsY,
-        adultX,
-        adultY,
+        kidsX: kidsAnchor.x,
+        kidsY: kidsAnchor.y,
+        kidsPhase: kidsAnchor.phase,
+        adultX: adultAnchor.x,
+        adultY: adultAnchor.y,
+        adultPhase: adultAnchor.phase,
       };
       allLessons.push(node);
       boardItems.push(node);
@@ -564,10 +746,9 @@ export function buildRoadmapModel(input: BuildRoadmapInput): RoadmapModel {
     const cpStatus = computeCheckpointStatus(unitCard.complete, unitCard.unlocked);
     const cpCode = isLastUnit ? "CERT" : `AV${unit.order}`;
 
-    const kidsCpX = kidsCursorX;
-    const kidsCpY = unitIndex % 2 === 0 ? 252 : 276;
-    const adultCpX = adultCursorX;
-    const adultCpY = 256;
+    const kidsCpAnchor = kidsAnchors[anchorCursor]!;
+    const adultCpAnchor = adultAnchors[anchorCursor]!;
+    anchorCursor += 1;
 
     const checkpoint: RoadmapCheckpointNode = {
       kind: "checkpoint",
@@ -595,18 +776,28 @@ export function buildRoadmapModel(input: BuildRoadmapInput): RoadmapModel {
       unlocked: cpStatus !== "locked",
       completed: cpStatus === "completed",
       targetLessonId: chapterLessons[chapterLessons.length - 1]?.id ?? null,
-      kidsX: kidsCpX,
-      kidsY: kidsCpY,
-      adultX: adultCpX,
-      adultY: adultCpY,
+      kidsX: kidsCpAnchor.x,
+      kidsY: kidsCpAnchor.y,
+      kidsPhase: kidsCpAnchor.phase,
+      adultX: adultCpAnchor.x,
+      adultY: adultCpAnchor.y,
+      adultPhase: adultCpAnchor.phase,
     };
     boardItems.push(checkpoint);
 
-    kidsCursorX += KIDS_NODE_STEP_X + KIDS_CHAPTER_GAP;
-    adultCursorX += ADULT_CHECKPOINT_GAP + ADULT_CHAPTER_GAP;
+    const firstKidsAnchor = kidsAnchors[chapterFirstAnchorIdx] ?? kidsCpAnchor;
+    const firstAdultAnchor = adultAnchors[chapterFirstAnchorIdx] ?? adultCpAnchor;
+    const nextKidsAnchor = kidsAnchors[anchorCursor] ?? null;
+    const nextAdultAnchor = adultAnchors[anchorCursor] ?? null;
 
-    const kidsXEnd = isLastUnit ? kidsCpX + 210 : kidsCursorX - 115;
-    const adultXEnd = isLastUnit ? adultCpX + 210 : adultCursorX - 145;
+    const kidsXStart = unitIndex === 0 ? 0 : Math.round((kidsAnchors[chapterFirstAnchorIdx - 1]!.x + firstKidsAnchor.x) / 2);
+    const adultXStart = unitIndex === 0 ? 0 : Math.round((adultAnchors[chapterFirstAnchorIdx - 1]!.x + firstAdultAnchor.x) / 2);
+    const kidsXEnd = isLastUnit
+      ? kidsCpAnchor.x + 210
+      : Math.round((kidsCpAnchor.x + (nextKidsAnchor?.x ?? kidsCpAnchor.x + KIDS_NODE_STEP_X)) / 2);
+    const adultXEnd = isLastUnit
+      ? adultCpAnchor.x + 210
+      : Math.round((adultCpAnchor.x + (nextAdultAnchor?.x ?? adultCpAnchor.x + ADULT_CHECKPOINT_GAP)) / 2);
 
     const completedCount = chapterLessons.filter((l) => l.passed).length;
     const totalCount = chapterLessons.length;
@@ -750,6 +941,8 @@ export function buildRoadmapModel(input: BuildRoadmapInput): RoadmapModel {
     chapters,
     lessons: allLessons,
     boardItems,
+    kidsAnchors,
+    adultAnchors,
     kidsStageWidth,
     kidsStageHeight: KIDS_STAGE_HEIGHT,
     adultStageWidth,

@@ -3,6 +3,13 @@ import { COPY } from "../../copy";
 import type { SessionSnapshot } from "../../session";
 import { DEFAULT_THEME_ID, type ThemeId } from "../../../theme/themes";
 import { FinalBossCard } from "../../../ui/FinalBossCard";
+import { playMascotArt, playMascotName } from "../../../ui/mascot/art";
+import {
+  isPlayMascotId,
+  resolveMascotForSession,
+  type MascotChoice,
+  type PlayMascotId,
+} from "../../../ui/mascot/mood";
 import { PlatinumStar } from "../../../ui/PlatinumStar";
 import { Badge } from "../Badge";
 import {
@@ -21,7 +28,7 @@ import {
   StarIcon,
 } from "./RoadmapIcons";
 import {
-  buildSmoothSCurve,
+  buildAnchoredRoadPath,
   type RoadmapCheckpointNode,
   type RoadmapLessonNode,
   type RoadmapModel,
@@ -149,6 +156,8 @@ export function KidsRoadmapView({
   onClose,
   onRest,
   accessory = null,
+  mascotChoice,
+  profileId,
   mascotAssets,
 }: {
   model: RoadmapModel;
@@ -163,6 +172,10 @@ export function KidsRoadmapView({
   onClose: () => void;
   onRest: () => void;
   accessory?: "hat" | null;
+  /** Selected mascot for the active profile (rendered statically in normal state on the greeting header). */
+  mascotChoice?: MascotChoice;
+  /** Active profile identifier so switching profiles refreshes random mascot selection immediately. */
+  profileId?: string;
   mascotAssets?: MascotAvatarAssets;
 }) {
   const [tempMood, setTempMood] = useState<MascotAvatarMood | null>(null);
@@ -170,6 +183,32 @@ export function KidsRoadmapView({
   const [toast, setToast] = useState<string>("");
   const toastTimerRef = useRef<number | null>(null);
   const moodTimerRef = useRef<number | null>(null);
+
+  const headerMascotKey = `${profileId ?? model.profileName}|${mascotChoice ?? ""}`;
+  const [headerMascotState, setHeaderMascotState] = useState<{
+    key: string;
+    id: PlayMascotId | null;
+    failed: boolean;
+  }>(() => ({
+    key: headerMascotKey,
+    id: mascotChoice ? resolveMascotForSession(mascotChoice) : null,
+    failed: false,
+  }));
+  if (headerMascotState.key !== headerMascotKey) {
+    setHeaderMascotState({
+      key: headerMascotKey,
+      id: mascotChoice ? resolveMascotForSession(mascotChoice) : null,
+      failed: false,
+    });
+  }
+  const headerMascotId: PlayMascotId | null =
+    mascotChoice && isPlayMascotId(mascotChoice)
+      ? mascotChoice
+      : headerMascotState.id;
+  const headerMascotSrc =
+    headerMascotId && !headerMascotState.failed
+      ? playMascotArt(headerMascotId, "normal")
+      : "";
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -213,14 +252,22 @@ export function KidsRoadmapView({
       ? "rock"
       : "normal");
 
-  const curvePoints = useMemo(
-    () => model.boardItems.map((item) => ({ x: item.kidsX, y: item.kidsY })),
-    [model.boardItems],
+  const totalStageWidth =
+    model.kidsStageWidth +
+    (onFinalBoss ? 380 : 0) +
+    (extraStageUnlocked && onExtraStage ? 360 : 0);
+
+  const fullPathD = useMemo(
+    () => buildAnchoredRoadPath(model.kidsAnchors, { leadInPx: 110, leadOutPx: 110 }),
+    [model.kidsAnchors],
   );
-  const fullPathD = useMemo(() => buildSmoothSCurve(curvePoints), [curvePoints]);
   const completedPathD = useMemo(
-    () => buildSmoothSCurve(curvePoints.slice(0, model.activeBoardIndex + 1)),
-    [curvePoints, model.activeBoardIndex],
+    () =>
+      buildAnchoredRoadPath(model.kidsAnchors.slice(0, model.activeBoardIndex + 1), {
+        leadInPx: 110,
+        leadOutPx: 0,
+      }),
+    [model.kidsAnchors, model.activeBoardIndex],
   );
   const roadProps = useMemo(
     () => buildKidsRoadmapRoadProps(model.chapters, model.kidsStageHeight, model.activeLessonId),
@@ -285,8 +332,26 @@ export function KidsRoadmapView({
           </button>
 
           <div className="kids-rm-profile">
-            <div className="kids-rm-avatar-ring">
-              <MascotAvatar mood={effectiveMood} size={46} assets={mascotAssets} accessory={accessory} />
+            <div
+              className={`kids-rm-avatar-ring${headerMascotSrc ? " has-profile-mascot" : ""}`}
+              data-header-avatar={headerMascotSrc && headerMascotId ? headerMascotId : "fallback"}
+            >
+              {headerMascotSrc && headerMascotId ? (
+                <img
+                  src={headerMascotSrc}
+                  alt={`Mascote ${playMascotName(headerMascotId)}`}
+                  draggable={false}
+                  decoding="async"
+                  className="kids-rm-header-mascot"
+                  data-header-mascot={headerMascotId}
+                  data-header-mascot-expression="normal"
+                  onError={() =>
+                    setHeaderMascotState((prev) => ({ ...prev, failed: true }))
+                  }
+                />
+              ) : (
+                <MascotAvatar mood={effectiveMood} size={46} assets={mascotAssets} accessory={accessory} />
+              )}
             </div>
             <div className="kids-rm-profile-meta">
               <div className="kids-rm-profile-row">
@@ -445,10 +510,7 @@ export function KidsRoadmapView({
             <div
               className="kids-rm-stage"
               style={{
-                width:
-                  model.kidsStageWidth +
-                  (onFinalBoss ? 380 : 0) +
-                  (extraStageUnlocked && onExtraStage ? 360 : 0),
+                width: totalStageWidth,
               }}
             >
               {/* Chapter Biomes */}
@@ -496,6 +558,16 @@ export function KidsRoadmapView({
                 );
               })}
 
+              {/* 1:1 Pixel-Locked Track Canvas shared by road SVG, station markers, nodes, and decorative props */}
+              <div
+                className="kids-rm-track-canvas"
+                data-track-width={totalStageWidth}
+                data-track-height={model.kidsStageHeight}
+                style={{
+                  width: totalStageWidth,
+                  height: model.kidsStageHeight,
+                }}
+              >
               {/* Illustrated Drum Props tucked right behind the S-curve road */}
               <div className="kids-rm-props-layer" aria-hidden="true">
                 {roadProps.map((prop) => (
@@ -511,20 +583,20 @@ export function KidsRoadmapView({
                     data-prop-side={prop.side}
                     style={{
                       left: prop.x,
-                      top: `${prop.yPct}%`,
+                      top: prop.y,
                       transform: `translate(-50%, -50%) rotate(${prop.tiltDeg}deg)`,
                     }}
                   />
                 ))}
               </div>
 
-              {/* S-Curve Road */}
+              {/* S-Curve Road — exact 1:1 pixel space shared with all nodes (zero preserveAspectRatio stretch) */}
               <svg
-                width={model.kidsStageWidth}
+                width={totalStageWidth}
                 height={model.kidsStageHeight}
-                viewBox={`0 0 ${model.kidsStageWidth} ${model.kidsStageHeight}`}
+                viewBox={`0 0 ${totalStageWidth} ${model.kidsStageHeight}`}
+                style={{ width: totalStageWidth, height: model.kidsStageHeight }}
                 className="kids-rm-road-svg"
-                preserveAspectRatio="none"
                 aria-hidden="true"
               >
                 {fullPathD ? (
@@ -544,9 +616,43 @@ export function KidsRoadmapView({
                     />
                   </>
                 ) : null}
+
+                {/* Circular station markers seated directly on the road center line at every anchor */}
+                {model.kidsAnchors.map((anchor, idx) => {
+                  const item = model.boardItems[idx];
+                  const isDone = item
+                    ? item.kind === "lesson"
+                      ? item.passed
+                      : item.completed
+                    : false;
+                  const isCurrent = idx === model.activeBoardIndex;
+                  return (
+                    <g
+                      key={`station-${anchor.id}`}
+                      className="kids-rm-station-marker"
+                      data-station-anchor={anchor.id}
+                      data-station-phase={anchor.phase}
+                    >
+                      <circle
+                        cx={anchor.x}
+                        cy={anchor.y}
+                        r={16}
+                        fill="#FFFFFF"
+                        stroke={isDone ? "#FB923C" : isCurrent ? "#F59E0B" : "#CBD5E1"}
+                        strokeWidth={4}
+                      />
+                      <circle
+                        cx={anchor.x}
+                        cy={anchor.y}
+                        r={6}
+                        fill={isDone ? "#F97316" : isCurrent ? "#F59E0B" : "#94A3B8"}
+                      />
+                    </g>
+                  );
+                })}
               </svg>
 
-              {/* Lesson & Milestone Nodes */}
+              {/* Lesson & Milestone Nodes — icon center strictly locked to (anchor.x, anchor.y) */}
               {model.boardItems.map((item, idx) => {
                 const biome = BIOME_PALETTE[item.unitIndex % BIOME_PALETTE.length];
                 const isActive = idx === model.activeBoardIndex && item.kind === "lesson" && !item.passed;
@@ -555,10 +661,11 @@ export function KidsRoadmapView({
                   return (
                     <div
                       key={item.id}
-                      className="kids-rm-node-wrap"
+                      className="kids-rm-node-wrap is-checkpoint"
+                      data-anchor-phase={item.kidsPhase}
                       style={{
                         left: item.kidsX,
-                        top: `${(item.kidsY / model.kidsStageHeight) * 100}%`,
+                        top: item.kidsY,
                       }}
                     >
                       <button
@@ -581,10 +688,12 @@ export function KidsRoadmapView({
                         ) : null}
                       </button>
 
-                      <div className="kids-rm-label-pill">
-                        <div className="kids-rm-label-title">{item.kidsTitle}</div>
-                        <div className="kids-rm-label-sub">
-                          {item.completed ? "Conquistado! 🎉" : item.kidsSubtitle}
+                      <div className="kids-rm-node-meta">
+                        <div className="kids-rm-label-pill">
+                          <div className="kids-rm-label-title">{item.kidsTitle}</div>
+                          <div className="kids-rm-label-sub">
+                            {item.completed ? "Conquistado! 🎉" : item.kidsSubtitle}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -594,10 +703,11 @@ export function KidsRoadmapView({
                 return (
                   <div
                     key={item.id}
-                    className="kids-rm-node-wrap"
+                    className="kids-rm-node-wrap is-lesson"
+                    data-anchor-phase={item.kidsPhase}
                     style={{
                       left: item.kidsX,
-                      top: `${(item.kidsY / model.kidsStageHeight) * 100}%`,
+                      top: item.kidsY,
                     }}
                   >
                     {isActive ? (
@@ -628,45 +738,47 @@ export function KidsRoadmapView({
                       ) : null}
                     </button>
 
-                    <div
-                      className={`kids-rm-stars-arc${item.sharp ? " is-platinum" : ""}`}
-                      aria-label={item.sharp ? "Afiado — Maestria comprovada" : COPY.debug.stars(item.stars)}
-                    >
-                      {item.sharp ? (
-                        <PlatinumStar size={28} label="Afiado — Maestria comprovada" />
-                      ) : (
-                        [1, 2, 3].map((s) => (
-                          <StarIcon
-                            key={s}
-                            size={16}
-                            filled
-                            className={`kids-rm-arc-star${s === 2 ? " is-mid" : ""}${
-                              s <= item.stars ? " is-earned" : " is-empty"
-                            }`}
-                          />
-                        ))
-                      )}
-                    </div>
-
-                    <div className={`kids-rm-label-pill${pathFilter === "pegada" && !item.pegada ? " is-dimmed" : ""}`}>
-                      <div className="kids-rm-label-title">{item.title}</div>
-                      {item.pegada ? <div className="kids-rm-pegada-badge">{COPY.trail.pegada}</div> : null}
-                      {item.consistency.completedRunsCount > 0 ? (
-                        <div
-                          className={`kids-rm-consistency-pill is-status-${item.consistency.status}`}
-                          data-consistency-status={item.consistency.status}
-                        >
-                          <span className="kids-rm-consistency-text">
-                            {item.consistency.cardPillLabel}
-                          </span>
-                          <span className="kids-rm-consistency-track" aria-hidden="true">
-                            <span
-                              className="kids-rm-consistency-fill"
-                              style={{ width: `${item.consistency.consistencyAvgPercent}%` }}
+                    <div className="kids-rm-node-meta">
+                      <div
+                        className={`kids-rm-stars-arc${item.sharp ? " is-platinum" : ""}`}
+                        aria-label={item.sharp ? "Afiado — Maestria comprovada" : COPY.debug.stars(item.stars)}
+                      >
+                        {item.sharp ? (
+                          <PlatinumStar size={28} label="Afiado — Maestria comprovada" />
+                        ) : (
+                          [1, 2, 3].map((s) => (
+                            <StarIcon
+                              key={s}
+                              size={16}
+                              filled
+                              className={`kids-rm-arc-star${s === 2 ? " is-mid" : ""}${
+                                s <= item.stars ? " is-earned" : " is-empty"
+                              }`}
                             />
-                          </span>
-                        </div>
-                      ) : null}
+                          ))
+                        )}
+                      </div>
+
+                      <div className={`kids-rm-label-pill${pathFilter === "pegada" && !item.pegada ? " is-dimmed" : ""}`}>
+                        <div className="kids-rm-label-title">{item.title}</div>
+                        {item.pegada ? <div className="kids-rm-pegada-badge">{COPY.trail.pegada}</div> : null}
+                        {item.consistency.completedRunsCount > 0 ? (
+                          <div
+                            className={`kids-rm-consistency-pill is-status-${item.consistency.status}`}
+                            data-consistency-status={item.consistency.status}
+                          >
+                            <span className="kids-rm-consistency-text">
+                              {item.consistency.cardPillLabel}
+                            </span>
+                            <span className="kids-rm-consistency-track" aria-hidden="true">
+                              <span
+                                className="kids-rm-consistency-fill"
+                                style={{ width: `${item.consistency.consistencyAvgPercent}%` }}
+                              />
+                            </span>
+                          </div>
+                        ) : null}
+                      </div>
                     </div>
                   </div>
                 );
@@ -674,10 +786,10 @@ export function KidsRoadmapView({
 
               {onFinalBoss ? (
                 <div
-                  className="kids-rm-node-wrap"
+                  className="kids-rm-node-wrap is-special"
                   style={{
                     left: model.kidsStageWidth + 170,
-                    top: "52%",
+                    top: Math.round(model.kidsStageHeight * 0.52),
                   }}
                 >
                   <FinalBossCard theme={theme} experienceMode="kids" stage="final-boss" variant="roadmap-node" onLaunch={onFinalBoss} />
@@ -685,15 +797,16 @@ export function KidsRoadmapView({
               ) : null}
               {extraStageUnlocked && onExtraStage ? (
                 <div
-                  className="kids-rm-node-wrap"
+                  className="kids-rm-node-wrap is-special"
                   style={{
                     left: model.kidsStageWidth + 530,
-                    top: "52%",
+                    top: Math.round(model.kidsStageHeight * 0.52),
                   }}
                 >
                   <FinalBossCard theme={theme} experienceMode="kids" stage="extra-stage" variant="roadmap-node" onLaunch={onExtraStage} />
                 </div>
               ) : null}
+              </div>
             </div>
           </div>
 
