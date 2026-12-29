@@ -259,6 +259,8 @@ export function LearnScreen({
             onClose={onClose}
             onRest={rest}
             accessory={accessory}
+            mascotChoice={mascotChoice ?? activePlayer?.mascotId ?? "random"}
+            profileId={activePlayer?.id}
           />
         ) : (
           <AdultRoadmapView
