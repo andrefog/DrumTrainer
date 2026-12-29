@@ -96,8 +96,12 @@ export function PlayStageHud({
               <span className="ps-count is-good" title="Bom">
                 <small>B</small> {telemetry.good}
               </span>
-              <span className="ps-count is-miss" title="Errou">
-                <small>E</small> {telemetry.miss}
+              <span
+                className="ps-count is-miss"
+                title={experienceMode === "kids" ? "Escapou" : "Passou"}
+                aria-label={`${experienceMode === "kids" ? "Escapou" : "Passou"}: ${telemetry.miss}`}
+              >
+                <small aria-hidden="true">✕</small> {telemetry.miss}
               </span>
             </span>
 

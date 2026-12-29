@@ -117,6 +117,8 @@ export type ProfileStats = {
     poor: number;
     miss: number;
   };
+  /** Accumulated extra / wrong-pad strikes tracked separately from missed notes (optional for backwards compatibility). */
+  extraHitsCount?: number;
   totalSessions: number;
   fullCombosCount: number;
   platinasCount: number;

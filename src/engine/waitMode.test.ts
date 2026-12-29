@@ -638,7 +638,7 @@ describe("WaitModeEngine — Junto (wait with real delay clock) & Livre (continu
       miss: 0,
       fluentSteps: 3,
       waitedSteps: 1,
-      wrongHits: 0,
+      wrongHits: 3,
       accuracy: 100,
       stars: 3,
       platinum: true,
@@ -650,6 +650,7 @@ describe("WaitModeEngine — Junto (wait with real delay clock) & Livre (continu
     expect(summary.good).toBe(1);
     expect(summary.poor).toBe(1);
     expect(summary.miss).toBe(0);
+    expect(summary.extraHits).toBe(3);
     expect(summary.jitterMs).toBe(14);
   });
 

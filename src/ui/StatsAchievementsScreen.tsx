@@ -211,7 +211,7 @@ export function StatsAchievementsScreen({
       },
       {
         key: "miss" as const,
-        label: isKids ? "Escapou" : "Errou",
+        label: isKids ? "Escapou" : "Passou",
         count: stats.hitCounts.miss,
         color: HIT_BAR_COLORS.miss,
       },
