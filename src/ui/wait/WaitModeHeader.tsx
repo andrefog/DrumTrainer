@@ -17,6 +17,7 @@ import {
 } from "../../engine/waitMode";
 import type { NoteStyle } from "../../prefs/uiPrefs";
 import type { ExperienceMode, ThemeId } from "../../theme/themes";
+import { TourHelpButton } from "../../tour/TourHelpButton";
 import { AudioOutputQuickControls } from "../AudioOutputQuickControls";
 import { useAudioSession } from "../AudioSessionContext";
 import { NoteStyleSwitch } from "../NoteStyleSwitch";
@@ -159,7 +160,7 @@ export function WaitModeHeader({
         >
           <RestartIcon />
         </button>
-        <div className="wm-bpm" role="group" aria-label="Andamento em BPM">
+        <div className="wm-bpm" data-tour="train-tempo-visual" role="group" aria-label="Andamento em BPM">
           <button type="button" className="wm-bpm-btn" aria-label="Diminuir BPM" onClick={() => onBpmDelta(-5)}>
             −
           </button>
@@ -286,6 +287,11 @@ export function WaitModeHeader({
           </div>
         ) : null}
 
+        <div
+          className="wm-practice-modes-group"
+          data-tour="train-practice-modes"
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}
+        >
         <div className="wm-seg is-start-mode" role="group" aria-label="Modo de início do treino">
           {PRACTICE_START_MODE_IDS.map((id) => (
             <button
@@ -314,6 +320,7 @@ export function WaitModeHeader({
               {WAIT_CHORD_MODE_LABEL[id]}
             </button>
           ))}
+        </div>
         </div>
 
         <div className="wm-seg" role="group" aria-label="Dificuldade do treino">
@@ -356,6 +363,7 @@ export function WaitModeHeader({
             <PencilIcon />
           </button>
         ) : null}
+        <TourHelpButton tourId="train" onBeforeStart={onPauseForResync} />
       </div>
     </header>
   );

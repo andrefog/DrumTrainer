@@ -237,6 +237,7 @@ export function TrainingPage({
           onOpenTrainer={(drill) => handleOpenTrainer(drill)}
           navContext={navContext}
           onNavContextChange={onNavContextChange}
+          onStopPreview={stop}
           onBack={handleBack}
         />
       ) : (
@@ -253,6 +254,7 @@ export function TrainingPage({
           onStartWarmup={handleStartWarmup}
           navContext={navContext}
           onNavContextChange={onNavContextChange}
+          onStopPreview={stop}
           onBack={handleBack}
         />
       )}

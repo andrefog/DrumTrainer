@@ -25,7 +25,6 @@ export function AppMenu({
   onDrills,
   onMapping,
   onSettings,
-  onHelp,
   onTheme,
   onProfiles,
   onLearn,
@@ -53,7 +52,6 @@ export function AppMenu({
   onDrills: () => void;
   onMapping: () => void;
   onSettings: () => void;
-  onHelp: () => void;
   onTheme: (theme: ThemeId) => void;
   onProfiles: () => void;
   onLearn: () => void;
@@ -107,7 +105,6 @@ export function AppMenu({
       color: "#FBBF24",
       onClick: () => onAchievements?.(),
     },
-    { icon: "help", label: "Ajuda", color: "#0EA5E9", onClick: onHelp },
     { icon: "switch-profile", label: "Trocar perfil", color: "#8B5CF6", onClick: onProfiles },
     { icon: "settings", label: "Ajustes", color: "#64748B", onClick: () => setSubview("settings") },
   ];
@@ -129,7 +126,6 @@ export function AppMenu({
     },
     { icon: "device", label: "Dispositivo", color: "#38BDF8", onClick: onMapping },
     { icon: "settings", label: "Configurações", color: "#94A3B8", onClick: onSettings },
-    { icon: "help", label: "Ajuda", color: "#0EA5E9", onClick: onHelp },
     { icon: "switch-profile", label: "Trocar perfil", color: "#8B5CF6", onClick: onProfiles },
   ];
 

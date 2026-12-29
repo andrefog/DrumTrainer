@@ -11,7 +11,6 @@ const EXPECTED_ICON_IDS: readonly MenuCardIconId[] = [
   "achievements",
   "device",
   "settings",
-  "help",
   "switch-profile",
 ];
 
@@ -28,7 +27,6 @@ function renderMenu(experienceMode: ExperienceMode, theme: ThemeId): string {
       onDrills={() => {}}
       onMapping={() => {}}
       onSettings={() => {}}
-      onHelp={() => {}}
       onTheme={() => {}}
       onProfiles={() => {}}
       onLearn={() => {}}
@@ -67,8 +65,8 @@ describe("AppMenu 3D card and archive icons", () => {
     const html = renderMenu("kids", "kids-sky");
     const iconTags = extractMenuIconTags(html);
 
-    // 7 cards + 1 archive button icon
-    expect(iconTags).toHaveLength(8);
+    // 6 cards + 1 archive button icon (generic Ajuda card replaced by contextual ? TourHelpButton)
+    expect(iconTags).toHaveLength(7);
 
     const archiveTag = iconTags.find((item) => item.includes('data-menu-icon="archive"'));
     expect(archiveTag).toBeDefined();
@@ -83,7 +81,6 @@ describe("AppMenu 3D card and archive icons", () => {
       { id: "drills", label: "Treinos", variant: "is-kids-hero" },
       { id: "studio", label: "Estúdio", variant: "is-kids-compact" },
       { id: "achievements", label: "Conquistas", variant: "is-kids-compact" },
-      { id: "help", label: "Ajuda", variant: "is-kids-compact" },
       { id: "switch-profile", label: "Trocar perfil", variant: "is-kids-compact" },
       { id: "settings", label: "Ajustes", variant: "is-kids-compact" },
     ];
@@ -100,6 +97,7 @@ describe("AppMenu 3D card and archive icons", () => {
     }
 
     expect(html).toContain("Minhas Músicas");
+    expect(html).not.toContain("Ajuda");
     expect(html).not.toContain("Dispositivo");
     expect(html).not.toContain('data-menu-icon="device"');
     // Utility icons (Histórico, Favoritos, Busca) stay SVG
@@ -110,8 +108,8 @@ describe("AppMenu 3D card and archive icons", () => {
     const html = renderMenu("adult", "kids-pink-pop");
     const iconTags = extractMenuIconTags(html);
 
-    // 8 cards + 1 archive button icon
-    expect(iconTags).toHaveLength(9);
+    // 7 cards + 1 archive button icon (generic Ajuda card replaced by contextual ? TourHelpButton)
+    expect(iconTags).toHaveLength(8);
 
     const archiveTag = iconTags.find((item) => item.includes('data-menu-icon="archive"'));
     expect(archiveTag).toBeDefined();
@@ -125,9 +123,10 @@ describe("AppMenu 3D card and archive icons", () => {
       { id: "achievements", label: "Conquistas" },
       { id: "device", label: "Dispositivo" },
       { id: "settings", label: "Configurações" },
-      { id: "help", label: "Ajuda" },
       { id: "switch-profile", label: "Trocar perfil" },
     ];
+
+    expect(html).not.toContain("Ajuda");
 
     for (const { id, label } of expectedAdultCards) {
       expect(html).toContain(label);
