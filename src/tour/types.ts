@@ -12,14 +12,22 @@ export type TourCopy = {
   readonly kidsBody?: string;
 };
 
+export type TourRectResolver = () => RectLike | null;
+
 export type TourStep = {
   readonly id: string;
-  /** Matches `[data-tour="<target>"]` in the active DOM. */
+  /** Matches `[data-tour="<target>"]` in the active DOM or a registered virtual target resolver. */
   readonly target: string;
   readonly copy: TourCopy;
   readonly placement?: TourPlacement;
   /** Spotlight cutout padding around the target bounding rect (default 8px). */
   readonly padding?: number;
+  /** Optional direct dynamic viewport rectangle resolver (e.g. Canvas sub-regions). */
+  readonly getTargetRect?: TourRectResolver;
+  /** Optional lifecycle hook invoked when this step becomes active. */
+  readonly onEnter?: () => void;
+  /** Optional lifecycle hook invoked when leaving this step or closing the tour. */
+  readonly onExit?: () => void;
 };
 
 export type TourDefinition = {

@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useReducer,
   useRef,
@@ -14,6 +15,8 @@ import {
   INITIAL_TOUR_STATE,
   reduceTourState,
   resolveVisibleTourSteps,
+  type RectLike,
+  type TourRectResolver,
   type TourScreenId,
   type TourStep,
 } from "./types";
@@ -21,6 +24,15 @@ import {
 export type StartTourOptions = {
   /** Optional screen-local audio/transport pause callback invoked before opening the overlay. */
   onBeforeStart?: () => void;
+};
+
+export type TourScreenBinding = {
+  /** Virtual viewport rect resolvers keyed by `step.target` (e.g. canvas sub-regions). */
+  readonly resolvers?: Readonly<Record<string, TourRectResolver>>;
+  /** Invoked before resolving steps when starting this screen's tour (e.g. activate isolated demo mode). */
+  readonly onStart?: () => void;
+  /** Invoked when this screen's tour closes via Concluir, Pular, Escape, route change, or unmount. */
+  readonly onEnd?: () => void;
 };
 
 export type TourContextValue = {
@@ -34,6 +46,8 @@ export type TourContextValue = {
   nextStep: () => void;
   prevStep: () => void;
   closeTour: () => void;
+  /** Register dynamic virtual target resolvers and start/end lifecycle hooks for a screen. */
+  registerScreenBinding: (screenId: TourScreenId, binding: TourScreenBinding) => () => void;
 };
 
 const TourContext = createContext<TourContextValue | null>(null);
@@ -47,9 +61,12 @@ function queryTourElement(target: string): HTMLElement | null {
   const el = document.querySelector<HTMLElement>(`[data-tour="${escaped}"]`);
   if (!el) return null;
   const rect = el.getBoundingClientRect();
-  // Skip hidden / collapsed elements (`display: none`, 0x0 size)
   if (rect.width <= 0 && rect.height <= 0) return null;
   return el;
+}
+
+function isValidRect(rect: RectLike | null | undefined): rect is RectLike {
+  return Boolean(rect && rect.width > 0 && rect.height > 0);
 }
 
 export function TourProvider({
@@ -65,32 +82,133 @@ export function TourProvider({
   const [state, dispatch] = useReducer(reduceTourState, INITIAL_TOUR_STATE);
   const onBeforeStartRef = useRef(onBeforeStart);
   onBeforeStartRef.current = onBeforeStart;
+  const bindingsRef = useRef<Partial<Record<TourScreenId, TourScreenBinding>>>({});
+  const activeTourRef = useRef<TourScreenId | null>(null);
+  const activeStepRef = useRef<TourStep | null>(null);
+
+  const finishActiveTour = useCallback(() => {
+    const prevStep = activeStepRef.current;
+    if (prevStep) {
+      activeStepRef.current = null;
+      prevStep.onExit?.();
+    }
+    const prevTourId = activeTourRef.current;
+    if (prevTourId) {
+      activeTourRef.current = null;
+      bindingsRef.current[prevTourId]?.onEnd?.();
+    }
+  }, []);
+
+  const resolveVirtualRect = useCallback(
+    (tourId: TourScreenId, step: TourStep): RectLike | null => {
+      if (step.getTargetRect) {
+        const direct = step.getTargetRect();
+        return isValidRect(direct) ? direct : null;
+      }
+      const resolver = bindingsRef.current[tourId]?.resolvers?.[step.target];
+      if (!resolver) return null;
+      const rect = resolver();
+      return isValidRect(rect) ? rect : null;
+    },
+    [],
+  );
 
   const startTour = useCallback(
     (screenId: TourScreenId, options?: StartTourOptions): boolean => {
       const def = getTour(screenId);
       if (!def) return false;
+
+      // Cleanly end any previous tour before starting a new one
+      finishActiveTour();
+
       onBeforeStartRef.current?.();
       options?.onBeforeStart?.();
-      const visibleSteps = resolveVisibleTourSteps(
-        def.steps,
-        (target) => queryTourElement(target) !== null,
-      );
-      if (visibleSteps.length === 0) return false;
+      const binding = bindingsRef.current[screenId];
+      binding?.onStart?.();
+
+      const visibleSteps = resolveVisibleTourSteps(def.steps, (target) => {
+        const step = def.steps.find((item) => item.target === target);
+        if (step?.getTargetRect) {
+          return isValidRect(step.getTargetRect());
+        }
+        const boundResolver = binding?.resolvers?.[target];
+        if (boundResolver) {
+          return isValidRect(boundResolver());
+        }
+        return queryTourElement(target) !== null;
+      });
+
+      if (visibleSteps.length === 0) {
+        binding?.onEnd?.();
+        return false;
+      }
+      activeTourRef.current = screenId;
       dispatch({ type: "start", tourId: screenId, steps: visibleSteps });
       return true;
     },
-    [],
+    [finishActiveTour],
   );
 
-  const nextStep = useCallback(() => dispatch({ type: "next" }), []);
-  const prevStep = useCallback(() => dispatch({ type: "prev" }), []);
-  const closeTour = useCallback(() => dispatch({ type: "close" }), []);
+  const nextStep = useCallback(() => {
+    dispatch({ type: "next" });
+  }, []);
+
+  const prevStep = useCallback(() => {
+    dispatch({ type: "prev" });
+  }, []);
+
+  const closeTour = useCallback(() => {
+    finishActiveTour();
+    dispatch({ type: "close" });
+  }, [finishActiveTour]);
+
+  const registerScreenBinding = useCallback(
+    (screenId: TourScreenId, binding: TourScreenBinding) => {
+      bindingsRef.current[screenId] = binding;
+      return () => {
+        if (bindingsRef.current[screenId] === binding) {
+          if (activeTourRef.current === screenId) {
+            finishActiveTour();
+            dispatch({ type: "close" });
+          }
+          delete bindingsRef.current[screenId];
+        }
+      };
+    },
+    [finishActiveTour],
+  );
 
   const currentStep =
     state.activeTourId && state.steps[state.stepIndex]
       ? state.steps[state.stepIndex]!
       : null;
+
+  // Fire per-step onEnter / onExit and screen onEnd when the tour finishes naturally via "next"
+  useEffect(() => {
+    const prevStep = activeStepRef.current;
+    if (prevStep && prevStep !== currentStep) {
+      prevStep.onExit?.();
+      activeStepRef.current = null;
+    }
+    if (currentStep && currentStep !== prevStep) {
+      activeStepRef.current = currentStep;
+      currentStep.onEnter?.();
+    }
+    if (!state.activeTourId && activeTourRef.current) {
+      finishActiveTour();
+    }
+  }, [currentStep, finishActiveTour, state.activeTourId]);
+
+  useEffect(() => () => finishActiveTour(), [finishActiveTour]);
+
+  const activeRectResolver = useMemo<TourRectResolver | undefined>(() => {
+    if (!state.activeTourId || !currentStep) return undefined;
+    if (currentStep.getTargetRect) return currentStep.getTargetRect;
+    const tourId = state.activeTourId;
+    const hasBound = Boolean(bindingsRef.current[tourId]?.resolvers?.[currentStep.target]);
+    if (!hasBound) return undefined;
+    return () => resolveVirtualRect(tourId, currentStep);
+  }, [currentStep, resolveVirtualRect, state.activeTourId]);
 
   const value = useMemo<TourContextValue>(
     () => ({
@@ -104,8 +222,20 @@ export function TourProvider({
       nextStep,
       prevStep,
       closeTour,
+      registerScreenBinding,
     }),
-    [state.activeTourId, state.steps, state.stepIndex, currentStep, experienceMode, startTour, nextStep, prevStep, closeTour],
+    [
+      state.activeTourId,
+      state.steps,
+      state.stepIndex,
+      currentStep,
+      experienceMode,
+      startTour,
+      nextStep,
+      prevStep,
+      closeTour,
+      registerScreenBinding,
+    ],
   );
 
   return (
@@ -117,6 +247,7 @@ export function TourProvider({
           stepIndex={state.stepIndex}
           totalSteps={state.steps.length}
           experienceMode={experienceMode}
+          resolveTargetRect={activeRectResolver}
           onPrev={prevStep}
           onNext={nextStep}
           onClose={closeTour}
