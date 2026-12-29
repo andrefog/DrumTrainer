@@ -2,8 +2,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PlayerProfile } from "../learn/progress";
 import { DEFAULT_COLORS } from "../pieces/colors";
+import { PIECES, PIECE_ORDER } from "../pieces/mapping";
 import { defaultPrefs } from "../profiles/prefs";
 import { createEmptyProfileStats } from "../score/profileStats";
+import type { ThemeId } from "../theme/themes";
 import {
   StatsAchievementsScreen,
   achievementBadgeAssetUrl,
@@ -114,11 +116,12 @@ describe("StatsAchievementsScreen", () => {
     expect(html).toContain("Caixa");
   });
 
-  it("renders Kids Estatísticas tab with large visual highlights and hides technical ms/jitter breakdown", () => {
+  it("renders Kids Estatísticas tab with all 10 canonical drum pieces, circular icon-only back button, and animated ThemeBackdrop", () => {
     const html = renderToStaticMarkup(
       <StatsAchievementsScreen
         player={makePlayer("kids")}
         experienceMode="kids"
+        theme="kids-sky"
         colors={DEFAULT_COLORS}
         initialTab="stats"
         onBack={() => {}}
@@ -126,11 +129,64 @@ describe("StatsAchievementsScreen", () => {
     );
 
     expect(html).toContain('data-experience-mode="kids"');
+    expect(html).toContain('data-theme="kids-sky"');
+    expect(html).toContain('data-color-scheme="light"');
+    expect(html).toContain('data-backdrop-variant="celebration"');
+    expect(html).toContain('data-backdrop-pattern="clouds-buntings"');
     expect(html).toContain('data-kids-stats-highlights="1"');
     expect(html).toContain("Figurinhas");
     expect(html).toContain("Sua Bateria em Números");
     expect(html).not.toContain('data-rhythmic-signature="1"');
     expect(html).not.toContain('data-piece-xray="1"');
+
+    // Circular icon-only back button (no cut-off "Voltar" text)
+    expect(html).toContain('aria-label="Voltar"');
+    expect(html).toContain('title="Voltar"');
+    expect(html).not.toContain("stats-back-text");
+
+    // All 10 canonical drum pieces must appear (including Ride, Tom 2, Crash, Surdo)
+    expect(html).toContain(`data-kids-piece-count="${PIECE_ORDER.length}"`);
+    for (const id of PIECE_ORDER) {
+      expect(html).toContain(`data-piece-id="${id}"`);
+      expect(html).toContain(PIECES[id].label);
+    }
+  });
+
+  it("renders appropriate ThemeBackdrop and color-scheme attributes across all 4 active theme presets", () => {
+    const expectations: ReadonlyArray<{
+      theme: ThemeId;
+      mode: "kids" | "adult";
+      scheme: "light" | "dark";
+      pattern: string | null;
+    }> = [
+      { theme: "kids-sky", mode: "kids", scheme: "light", pattern: "clouds-buntings" },
+      { theme: "kids-pink-pop", mode: "kids", scheme: "light", pattern: "sparkles-hearts" },
+      { theme: "studio-light", mode: "adult", scheme: "light", pattern: null },
+      { theme: "studio-dark", mode: "adult", scheme: "dark", pattern: "studio-grid" },
+    ];
+
+    for (const item of expectations) {
+      const html = renderToStaticMarkup(
+        <StatsAchievementsScreen
+          player={makePlayer(item.mode)}
+          experienceMode={item.mode}
+          theme={item.theme}
+          colors={DEFAULT_COLORS}
+          initialTab="stats"
+          onBack={() => {}}
+        />,
+      );
+      expect(html).toContain(`data-theme="${item.theme}"`);
+      expect(html).toContain(`data-color-scheme="${item.scheme}"`);
+      if (item.pattern) {
+        expect(html).toContain(`data-backdrop-pattern="${item.pattern}"`);
+        expect(html).toContain('data-backdrop-variant="celebration"');
+      } else {
+        expect(html).not.toContain("data-backdrop-pattern=");
+      }
+      expect(html).toContain("Conquistas &amp; Estatísticas");
+      expect(html).toContain("Seu progresso, medalhas e histórico musical");
+    }
   });
 
   it("renders Conquistas tab with all 5 categories, progress bars, tier badges, and filter buttons", () => {
