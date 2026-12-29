@@ -96,45 +96,48 @@ export function TourOverlay({
     placement: "bottom",
   });
 
-  const measure = useCallback(() => {
-    if (typeof window === "undefined") return;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    setViewport({ width: vw, height: vh });
+  const measure = useCallback(
+    (allowAutoSkip: boolean) => {
+      if (typeof window === "undefined") return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      setViewport({ width: vw, height: vh });
 
-    const r = resolveStepViewportRect(step, effectiveVirtualResolver);
-    if (!r) {
-      if (effectiveVirtualResolver) {
-        // Virtual resolver explicitly returned null (e.g. canvas collapsed/unavailable): safely skip step
-        onNext();
+      const r = resolveStepViewportRect(step, effectiveVirtualResolver);
+      if (!r) {
+        if (effectiveVirtualResolver && allowAutoSkip) {
+          // Virtual resolver still returned null after rAF (canvas collapsed/unavailable): safely skip step
+          onNext();
+          return;
+        }
+        setCutout(null);
+        setLayout({
+          left: Math.max(12, Math.round((vw - DEFAULT_POPOVER_W) / 2)),
+          top: Math.max(12, Math.round((vh - DEFAULT_POPOVER_H) / 2)),
+          placement: "bottom",
+        });
         return;
       }
-      setCutout(null);
-      setLayout({
-        left: Math.max(12, Math.round((vw - DEFAULT_POPOVER_W) / 2)),
-        top: Math.max(12, Math.round((vh - DEFAULT_POPOVER_H) / 2)),
-        placement: "bottom",
-      });
-      return;
-    }
 
-    const rect: RectLike = {
-      left: Math.max(0, r.left - pad),
-      top: Math.max(0, r.top - pad),
-      width: Math.min(vw, r.width + pad * 2),
-      height: Math.min(vh, r.height + pad * 2),
-    };
-    setCutout(rect);
+      const rect: RectLike = {
+        left: Math.max(0, r.left - pad),
+        top: Math.max(0, r.top - pad),
+        width: Math.min(vw, r.width + pad * 2),
+        height: Math.min(vh, r.height + pad * 2),
+      };
+      setCutout(rect);
 
-    const popRect = popoverRef.current?.getBoundingClientRect();
-    const popSize = {
-      width: popRect && popRect.width > 0 ? popRect.width : DEFAULT_POPOVER_W,
-      height: popRect && popRect.height > 0 ? popRect.height : DEFAULT_POPOVER_H,
-    };
-    setLayout(
-      computePopoverLayout(rect, popSize, { width: vw, height: vh }, step.placement ?? "auto"),
-    );
-  }, [effectiveVirtualResolver, onNext, pad, step]);
+      const popRect = popoverRef.current?.getBoundingClientRect();
+      const popSize = {
+        width: popRect && popRect.width > 0 ? popRect.width : DEFAULT_POPOVER_W,
+        height: popRect && popRect.height > 0 ? popRect.height : DEFAULT_POPOVER_H,
+      };
+      setLayout(
+        computePopoverLayout(rect, popSize, { width: vw, height: vh }, step.placement ?? "auto"),
+      );
+    },
+    [effectiveVirtualResolver, onNext, pad, step],
+  );
 
   // Smoothly scroll off-screen DOM targets into view & track resize/scroll for both DOM and virtual targets
   useEffect(() => {
@@ -158,7 +161,7 @@ export function TourOverlay({
       if (rafId) window.cancelAnimationFrame(rafId);
       rafId = window.requestAnimationFrame(() => {
         rafId = 0;
-        measure();
+        measure(true);
       });
     };
 
@@ -187,7 +190,8 @@ export function TourOverlay({
   }, [effectiveVirtualResolver, measure, step.target]);
 
   useLayoutEffect(() => {
-    measure();
+    // Wait until rAF before auto-skipping virtual targets so newly activated canvas demos can paint first
+    measure(false);
   }, [measure, stepIndex]);
 
   // Keyboard navigation: ArrowRight, ArrowLeft, Escape

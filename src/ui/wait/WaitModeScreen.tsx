@@ -325,7 +325,7 @@ export function WaitModeScreen({
     return ctx ? ctx.currentTime - engine.clock.latencyMs / 1000 : undefined;
   }, [engine.clock]);
 
-  const nowSec = useCallback(() => engine.clock.ensure().currentTime, [engine.clock]);
+  const nowSec = useCallback(() => engine.clock.ctx?.currentTime ?? 0, [engine.clock]);
 
   const triggerFlash = useCallback((pieceId: PieceId) => {
     dualStageRef.current?.flashHit(pieceId);
@@ -337,8 +337,8 @@ export function WaitModeScreen({
   const handlePieceInput = useCallback(
     (pieceId: PieceId, velocity: number, source: InputSource = "pointer", callbackLagMs = 0) => {
       const ctx = engine.clock.ensure();
-      if (ctx.state === "suspended") {
-        void ctx.resume();
+      if (ctx.state === "suspended" && (source === "pointer" || source === "keyboard")) {
+        void engine.clock.resumeFromGesture();
       }
       const t = ctx.currentTime;
       const muteInternalPads =

@@ -272,7 +272,7 @@ export class Render {
     const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
 
     if (this._tourDemo) {
-      this.drawStageSky();
+      this.drawStageSky(nowMs * 0.001);
       if (this.mode === "staff" || this._cssW < 2 || this._cssH < 2) return;
       const fgActive = this.isFgActive();
       if (fgActive && this.fgCtx) {
@@ -315,7 +315,7 @@ export class Render {
     if (this.clock.playing && !this.clock.paused) this.judge.scanMisses();
     this.judge.updateVisuals(dtSec);
     this.refreshSoft(beat);
-    this.drawStageSky();
+    this.drawStageSky(nowMs * 0.001);
     if (this.mode === "staff" || this._cssW < 2 || this._cssH < 2) return;
 
     const fgActive = this.isFgActive();
@@ -383,7 +383,7 @@ export class Render {
   }
 
   /** One shared sky behind the highway on animated themes (never behind dedicated Sheet mode). */
-  private drawStageSky() {
+  private drawStageSky(tSec: number) {
     if (!themeHasAnimations(this._stageTheme) || this.mode === "staff" || !this.sky || !this.skyCtx || !this.skyLive()) return;
     const w = this._skyW;
     const h = this._skyH;
@@ -414,7 +414,7 @@ export class Render {
       road.at,
       road.topY,
       road.bottomY,
-      this.clock.now(),
+      tSec,
     );
   }
 

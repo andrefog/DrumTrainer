@@ -409,29 +409,31 @@ export function GameScreen({
 
   // Contextual Spotlight Guided Tour (Phase 2): isolated canvas demo mode + virtual target projection
   const tour = useTour();
+  const registerScreenBinding = tour?.registerScreenBinding;
+  const activeTourId = tour?.activeTourId ?? null;
+  const closeTour = tour?.closeTour;
   const tourDemoRef = useRef<GameTourDemoState | null>(null);
   const tourPrevModeRef = useRef<VisualMode | null>(null);
   const tourDemoModeRef = useRef<"rockband" | "melodics">("rockband");
 
   useEffect(() => {
-    if (!tour) return;
+    if (!registerScreenBinding) return;
     const resolveDemoRegion = (region: "incoming" | "hitLine" | "goodNote" | "missNote") => {
       const demo = tourDemoRef.current;
       if (!demo) return null;
       const canvasRect = gameRef.current?.getBoundingClientRect();
-      // If temporarily switching out of dedicated "staff" mode on the very first tick before React
-      // commits `data-view="rockband"`, fall back to the visible stage split container so the steps
-      // are kept; TourOverlay re-measures onto the exact canvas rect on the next animation frame.
-      const fallbackRect =
-        tourPrevModeRef.current === "staff"
-          ? stageSplitRef.current?.getBoundingClientRect()
-          : undefined;
+      // Fall back to the visible stage wrapper / split container if React has not committed a
+      // temporary switch out of "staff" mode yet; TourOverlay re-measures onto the exact canvas on rAF.
+      const wrapRect = stageWrapRef.current?.getBoundingClientRect();
+      const splitRect = stageSplitRef.current?.getBoundingClientRect();
       const effectiveRect =
         canvasRect && canvasRect.width >= 40 && canvasRect.height >= 40
           ? canvasRect
-          : fallbackRect && fallbackRect.width >= 40 && fallbackRect.height >= 40
-            ? fallbackRect
-            : null;
+          : wrapRect && wrapRect.width >= 40 && wrapRect.height >= 40
+            ? wrapRect
+            : splitRect && splitRect.width >= 40 && splitRect.height >= 40
+              ? splitRect
+              : null;
       if (!effectiveRect) return null;
       const lanesNow = latestRef.current.foldedLanes;
       const rects = projectGameTourDemoRects({
@@ -441,10 +443,11 @@ export function GameScreen({
         visibleBeats: engine.render.visibleBeats(),
         demo,
       });
-      return rects ? rects[region] : null;
+      // Safe fallback to the canvas DOMRect if sub-region projection ever fails
+      return rects ? rects[region] : effectiveRect;
     };
 
-    return tour.registerScreenBinding("game", {
+    return registerScreenBinding("game", {
       onStart: () => {
         const cur = latestRef.current;
         engine.clock.pause();
@@ -486,14 +489,14 @@ export function GameScreen({
         "game-miss-note": () => resolveDemoRegion("missNote"),
       },
     });
-  }, [engine, gameRef, tour]);
+  }, [engine, gameRef, registerScreenBinding]);
 
   // Close the game tour immediately if navigating away or opening Wait Mode
   useEffect(() => {
-    if ((covered || waitPassage != null) && tour?.activeTourId === "game") {
-      tour.closeTour();
+    if ((covered || waitPassage != null) && activeTourId === "game") {
+      closeTour?.();
     }
-  }, [covered, tour, waitPassage]);
+  }, [activeTourId, closeTour, covered, waitPassage]);
 
   const applyMode = useCallback((id: VisualMode) => {
     const { trainer: t, onMode: notifyMode } = latestRef.current;

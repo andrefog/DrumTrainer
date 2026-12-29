@@ -61,7 +61,7 @@ export class AudioClock {
   /** Active continuous unrolled A–B loop span in musical beats (null when not looping a section). */
   loopBeatSpan: { readonly startBeat: number; readonly endBeat: number } | null = null;
 
-  private _timer: number | null = null;
+  private _timer: ReturnType<typeof setTimeout> | null = null;
   private _schedulerGen = 0;
   private _nextBeat = 0;
   private _nextClickTime = 0;
@@ -69,6 +69,8 @@ export class AudioClock {
   private masterGainCtx: AudioContext | null = null;
   private _masterVolume = 0.85;
   private _masterMuted = false;
+  private _gestureUnlocked = false;
+  private _unlockCleanup: (() => void) | null = null;
   private synth: Synth | null = null;
   private onSchedule: ScheduleHook | null = null;
   private onPlayState: (() => void) | null = null;
@@ -79,13 +81,84 @@ export class AudioClock {
     this.onPlayState = onPlayState;
   }
 
+  private hasUserActivation(): boolean {
+    if (typeof navigator === "undefined") return false;
+    const ua = (
+      navigator as Navigator & {
+        userActivation?: { isActive?: boolean; hasBeenActive?: boolean };
+      }
+    ).userActivation;
+    return Boolean(ua?.isActive || ua?.hasBeenActive);
+  }
+
+  private clearGestureUnlock(): void {
+    this._unlockCleanup?.();
+    this._unlockCleanup = null;
+  }
+
+  /**
+   * Arms a single global `{ once: true }` user-gesture listener (`pointerdown` / `keydown`)
+   * so a suspended `AudioContext` is resumed cleanly once the user interacts, with zero
+   * autoplay warning spam while the page sits idle.
+   */
+  private armGestureUnlock(): void {
+    if (this._unlockCleanup || typeof window === "undefined" || typeof window.addEventListener !== "function") {
+      return;
+    }
+    const onGesture = () => {
+      this.clearGestureUnlock();
+      this._gestureUnlocked = true;
+      if (this.ctx && this.ctx.state === "suspended") {
+        void this.ctx.resume().catch(() => {});
+      }
+    };
+    window.addEventListener("pointerdown", onGesture, { once: true, capture: true });
+    window.addEventListener("keydown", onGesture, { once: true, capture: true });
+    this._unlockCleanup = () => {
+      window.removeEventListener("pointerdown", onGesture, true);
+      window.removeEventListener("keydown", onGesture, true);
+    };
+  }
+
+  /**
+   * Lazily returns the shared `AudioContext` without calling `resume()` before a user gesture.
+   * If suspended prior to user interaction, arms a single global gesture-unlock listener instead
+   * of repeatedly triggering browser autoplay warnings.
+   */
   ensure(): AudioContext {
     if (!this.ctx) {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new AC();
     }
-    if (this.ctx.state === "suspended") void this.ctx.resume();
+    if (this.ctx.state === "running") {
+      this._gestureUnlocked = true;
+      this.clearGestureUnlock();
+    } else if (this.ctx.state === "suspended") {
+      if (this._gestureUnlocked || this.hasUserActivation()) {
+        void this.resumeFromGesture();
+      } else {
+        this.armGestureUnlock();
+      }
+    }
     return this.ctx;
+  }
+
+  /**
+   * Explicitly unlock/resume the shared `AudioContext` from a real user gesture
+   * (e.g., Play button, pad tap, calibration click, or first global pointer/key gesture).
+   */
+  async resumeFromGesture(): Promise<boolean> {
+    const ctx = this.ctx ?? this.ensure();
+    this._gestureUnlocked = true;
+    this.clearGestureUnlock();
+    if (ctx.state === "suspended") {
+      try {
+        await ctx.resume();
+      } catch {
+        return false;
+      }
+    }
+    return ctx.state === "running";
   }
 
   /**
@@ -140,8 +213,12 @@ export class AudioClock {
     };
   }
 
+  /**
+   * Current `AudioContext.currentTime` in seconds, or `0` if the context has not been created yet.
+   * Never creates or resumes an `AudioContext` as a side effect of reading time (safe in 60fps loops).
+   */
   now(): number {
-    return this.ensure().currentTime;
+    return this.ctx ? this.ctx.currentTime : 0;
   }
 
   /**
@@ -393,15 +470,8 @@ export class AudioClock {
   freshStart = false;
 
   async play(): Promise<boolean> {
-    const ctx = this.ensure();
-    if (ctx.state === "suspended") {
-      try {
-        await ctx.resume();
-      } catch {
-        return false;
-      }
-    }
-    if (ctx.state !== "running") return false;
+    const ready = await this.resumeFromGesture();
+    if (!ready) return false;
     this.synth?.preloadSamples?.();
     if (this.playing && !this.paused) return true;
     if (this.paused && !this.freshStart) {
@@ -524,7 +594,7 @@ export class AudioClock {
       if (generation !== this._schedulerGen) return;
       this._scheduleAhead();
       if (generation !== this._schedulerGen) return;
-      this._timer = window.setTimeout(tick, 1000 / SCHEDULE_HZ);
+      this._timer = globalThis.setTimeout(tick, 1000 / SCHEDULE_HZ);
     };
     tick();
   }
