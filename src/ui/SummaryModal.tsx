@@ -6,6 +6,10 @@ import {
   type BestRunCounts,
 } from "../judge/bestRun";
 import type { SessionSummary } from "../judge/scoring";
+import {
+  ACHIEVEMENT_TIER_META,
+  type NewlyUnlockedAchievement,
+} from "../score/achievements";
 import type { ExperienceMode } from "../theme/themes";
 import { playMascotArt, playMascotLabel } from "./mascot/art";
 import { summaryMascotExpression, type PlayMascotId } from "./mascot/mood";
@@ -33,6 +37,7 @@ type Props = {
   mascotId?: PlayMascotId | null;
   showMascot?: boolean;
   autoRestart?: SummaryAutoRestartProps | null;
+  unlockedAchievements?: readonly NewlyUnlockedAchievement[];
   onClose: () => void;
   onReplay: () => void;
 };
@@ -44,6 +49,7 @@ export function SummaryModal({
   mascotId = null,
   showMascot = false,
   autoRestart = null,
+  unlockedAchievements = [],
   onClose,
   onReplay,
 }: Props) {
@@ -174,6 +180,47 @@ export function SummaryModal({
           </>
         )}
 
+        {unlockedAchievements.length > 0 ? (
+          <div
+            className="summary-achievements-banner"
+            data-unlocked-achievements={unlockedAchievements.length}
+            role="status"
+            aria-live="polite"
+          >
+            <div className="summary-achievements-head">
+              <span className="summary-achievements-kicker">
+                {unlockedAchievements.length === 1
+                  ? "Nova conquista desbloqueada!"
+                  : `${unlockedAchievements.length} novas conquistas desbloqueadas!`}
+              </span>
+            </div>
+            <ul className="summary-achievements-list">
+              {unlockedAchievements.map((item) => {
+                const tier = ACHIEVEMENT_TIER_META[item.level];
+                return (
+                  <li
+                    key={`${item.id}-${item.level}`}
+                    className="summary-achievement-pill"
+                    style={
+                      {
+                        "--dt-tier-color": tier.color,
+                        "--dt-tier-bg": tier.bg,
+                        "--dt-tier-border": tier.border,
+                      } as CSSProperties
+                    }
+                  >
+                    <span className="summary-achievement-icon" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    <span className="summary-achievement-title">{item.title}</span>
+                    <span className="summary-achievement-tier">{tier.label}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
+
         {autoRestart?.active ? (
           <div
             className="summary-auto-restart"
@@ -231,7 +278,48 @@ export function SummaryModal({
           >
             <PlayIcon />
           </button>
-          {autoRestart?.active ? (
+          {unlockedAchievements.length > 0 ? (
+          <div
+            className="summary-achievements-banner"
+            data-unlocked-achievements={unlockedAchievements.length}
+            role="status"
+            aria-live="polite"
+          >
+            <div className="summary-achievements-head">
+              <span className="summary-achievements-kicker">
+                {unlockedAchievements.length === 1
+                  ? "Nova conquista desbloqueada!"
+                  : `${unlockedAchievements.length} novas conquistas desbloqueadas!`}
+              </span>
+            </div>
+            <ul className="summary-achievements-list">
+              {unlockedAchievements.map((item) => {
+                const tier = ACHIEVEMENT_TIER_META[item.level];
+                return (
+                  <li
+                    key={`${item.id}-${item.level}`}
+                    className="summary-achievement-pill"
+                    style={
+                      {
+                        "--dt-tier-color": tier.color,
+                        "--dt-tier-bg": tier.bg,
+                        "--dt-tier-border": tier.border,
+                      } as CSSProperties
+                    }
+                  >
+                    <span className="summary-achievement-icon" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    <span className="summary-achievement-title">{item.title}</span>
+                    <span className="summary-achievement-tier">{tier.label}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
+
+        {autoRestart?.active ? (
             <button
               type="button"
               className="btn summary-cancel-restart-btn"

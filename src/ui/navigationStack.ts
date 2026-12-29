@@ -5,6 +5,7 @@ import type { EditorSession } from "../studio/session";
 import type { LibraryFilter } from "../studio/types";
 import type { ExerciseCategory, ExerciseLevel } from "../train/library";
 import type { DrillItem, DrillStatusFilter } from "./drills/drillsModel";
+import type { StatsAchievementsTab } from "./StatsAchievementsScreen";
 
 export type DrillsNavContext = {
   category: ExerciseCategory;
@@ -29,7 +30,8 @@ export type NavigationEntry =
   | { kind: "learn"; kidsTab: KidsRoadmapTab; adultTab: AdultRoadmapTab }
   | { kind: "learn-wait"; lessonId: string }
   | { kind: "studio-library"; filter: LibraryFilter }
-  | { kind: "studio-editor"; session: EditorSession; sessionNonce: number };
+  | { kind: "studio-editor"; session: EditorSession; sessionNonce: number }
+  | { kind: "stats-achievements"; tab: StatsAchievementsTab };
 
 export type NavigationStack = readonly [NavigationEntry, ...NavigationEntry[]];
 

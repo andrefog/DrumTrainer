@@ -57,6 +57,16 @@ import type { PieceId, Score, ScoreAudio, StemId, VisualMode } from "../types/sc
 
 export type { HudSnapshot };
 
+export type GameSessionTelemetry = {
+  seq: number;
+  playTimeSec: number;
+  playbackRate: number;
+  visualMode: VisualMode;
+  staffOnly: boolean;
+  rockMoodReached: boolean;
+  reason: SummaryFinishReason;
+};
+
 type HudListener = (hud: HudSnapshot) => void;
 
 /** Composes clock, loop, judge, input, and renderers for the React shell. */
@@ -99,6 +109,11 @@ export class GameEngine {
   private summary: SessionSummary | null = null;
   private summarySeq = 0;
   private summaryReason: SummaryFinishReason | null = null;
+  private activePlayMs = 0;
+  private activePlayLastMarkMs: number | null = null;
+  private sessionRockReached = false;
+  private sessionUsedNonStaffMode = false;
+  private lastPublishedTelemetry: GameSessionTelemetry | null = null;
   private moodResetNonce = 0;
   private restartPending = false;
   private lastEnabled: readonly PieceId[] = PIECE_ORDER;
@@ -127,6 +142,7 @@ export class GameEngine {
       this.synth,
       () => this.onClockTick(),
       () => {
+        this.sampleActivePlayTime(this.clock.playing && !this.clock.paused && !this.countIn.counting);
         this.stems.syncToTransport();
         this.emitHud();
       },
@@ -283,6 +299,7 @@ export class GameEngine {
     this.finished = false;
     this.summary = null;
     this.summaryReason = null;
+    this.resetSessionTelemetry();
     this.countIn.stopCounting();
     this.countIn.armed = true;
     this.loopMarks = emptyLoop();
@@ -422,6 +439,7 @@ export class GameEngine {
 
   private hardReset(skipLeadIn = false) {
     this.finished = false;
+    this.resetSessionTelemetry();
     this.countIn.stopCounting();
     this.countIn.armed = true;
     this.countIn.lock = false;
@@ -752,6 +770,7 @@ export class GameEngine {
     this.finished = false;
     this.summary = null;
     this.summaryReason = null;
+    this.resetSessionTelemetry();
     this.restartPending = true;
     this.leadParked = false;
     this.phraseAnchor = null;
@@ -910,6 +929,11 @@ export class GameEngine {
   }
 
   private onClockTick() {
+    const activelyPlaying = this.clock.playing && !this.clock.paused && !this.countIn.counting;
+    this.sampleActivePlayTime(activelyPlaying);
+    if (activelyPlaying && this.render.mode !== "staff") {
+      this.sessionUsedNonStaffMode = true;
+    }
     if (this.consumeLoop()) return;
     if (this.consumeSelectionStop()) return;
     if (this.loop.score) this.loop.ensureFuture(this.clock.currentBeat());
@@ -1070,17 +1094,60 @@ export class GameEngine {
     this.stopBackline();
   }
 
+  getLastSessionTelemetry(): GameSessionTelemetry | null {
+    return this.lastPublishedTelemetry ? { ...this.lastPublishedTelemetry } : null;
+  }
+
+  private resetSessionTelemetry() {
+    this.activePlayMs = 0;
+    this.activePlayLastMarkMs = null;
+    this.sessionRockReached = false;
+    this.sessionUsedNonStaffMode = this.render.mode !== "staff";
+  }
+
+  private sampleActivePlayTime(activelyPlaying: boolean) {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (activelyPlaying) {
+      if (this.activePlayLastMarkMs !== null) {
+        const dt = now - this.activePlayLastMarkMs;
+        if (dt > 0) this.activePlayMs += Math.min(2000, dt);
+      }
+      this.activePlayLastMarkMs = now;
+      return;
+    }
+    if (this.activePlayLastMarkMs !== null) {
+      const dt = now - this.activePlayLastMarkMs;
+      if (dt > 0) this.activePlayMs += Math.min(2000, dt);
+      this.activePlayLastMarkMs = null;
+    }
+  }
+
   private publishSummary(reason: SummaryFinishReason) {
+    this.sampleActivePlayTime(false);
     const summary = this.judge.summary();
     if (summary.perfect + summary.good + (summary.poor ?? 0) + summary.miss === 0) return;
+    const playTimeSec = Math.round((this.activePlayMs / 1000) * 10) / 10;
+    summary.playTimeSec = playTimeSec;
     this.summary = summary;
     this.summaryReason = reason;
     this.summarySeq += 1;
+    this.lastPublishedTelemetry = {
+      seq: this.summarySeq,
+      playTimeSec,
+      playbackRate: this.basePlaybackRate,
+      visualMode: this.render.mode,
+      staffOnly: this.render.mode === "staff" && !this.sessionUsedNonStaffMode,
+      rockMoodReached: this.sessionRockReached,
+      reason,
+    };
     this.emitHud();
   }
 
   setMode(mode: VisualMode) {
     this.render.mode = mode;
+    if (mode !== "staff" && this.clock.playing && !this.clock.paused && !this.countIn.counting) {
+      this.sessionUsedNonStaffMode = true;
+    }
   }
 
   setZoom(z: number) {
@@ -1116,6 +1183,9 @@ export class GameEngine {
 
   setRockActive(on: boolean) {
     this.render.setRockActive(on);
+    if (on && this.clock.playing && !this.clock.paused && !this.countIn.counting) {
+      this.sessionRockReached = true;
+    }
   }
 
   /** Configure sticking display (explicit vs auto), R/L vs D/E notation, and left-handed mirroring on 2D/3D tracks. */

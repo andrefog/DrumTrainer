@@ -259,6 +259,8 @@ export function LearnScreen({
             onClose={onClose}
             onRest={rest}
             accessory={accessory}
+            mascotChoice={mascotChoice ?? activePlayer?.mascotId ?? "random"}
+            profileId={activePlayer?.id}
           />
         ) : (
           <AdultRoadmapView
@@ -370,6 +372,23 @@ function PlayLessonWaitMode({
       const summary = waitPassToSessionSummary(result);
       const saved = kit.progress.record(lesson.id, summary, bpm);
       if (!saved.ok) return;
+
+      const activeId = kit.progress.active()?.id;
+      if (activeId) {
+        const beatsPerBar = passage?.beatsPerBar || 4;
+        const bars = Math.max(1, passage?.barCount || 2);
+        const cycles = Math.max(1, result.completedCycles || targetCycles || 1);
+        const estimatedSec = Math.max(5, Math.round((bars * beatsPerBar * cycles * 60) / Math.max(40, bpm)));
+        kit.progress.flushSessionStats(activeId, {
+          kind: "lesson",
+          summary,
+          playTimeSec: estimatedSec,
+          completed: true,
+          songId: lesson.id,
+          passed: saved.review.passed,
+          platinum: saved.review.platinum,
+        });
+      }
 
       const idx = kit.catalog.lessons.findIndex((item) => item.id === lesson.id);
       const candidateNext = idx >= 0 ? kit.catalog.lessons[idx + 1] ?? null : null;

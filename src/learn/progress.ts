@@ -30,6 +30,22 @@ import {
   parseMascotChoice,
   type MascotChoice,
 } from "../ui/mascot/mood";
+import {
+  evaluateAchievements,
+  type NewlyUnlockedAchievement,
+} from "../score/achievements";
+import {
+  cloneProfileStats,
+  cloneUnlockedAchievements,
+  computeCurriculumProgressCounts,
+  createEmptyProfileStats,
+  mergeSessionIntoProfileStats,
+  migrateProfileStatsFromLegacy,
+  sanitizeProfileStats,
+  sanitizeUnlockedAchievements,
+  type SessionFlushPayload,
+} from "../score/profileStats";
+import type { ProfileStats, UnlockedAchievement } from "../types/score";
 import { clampLessonBpm } from "./chart";
 import { COPY } from "./copy";
 import { STARTER_CURRICULUM } from "./content";
@@ -84,6 +100,10 @@ export type PlayerProfile = {
   stickers: string[];
   /** Unlocked exclusively by achieving a 100% Perfect clear on the Final Boss. */
   extraStageUnlocked: boolean;
+  /** Accumulated gameplay/training statistics persisted per profile. */
+  stats: ProfileStats;
+  /** Unlocked achievements keyed by achievement id (`level`: 1 Bronze -> 4 Platina). */
+  unlockedAchievements: Record<string, UnlockedAchievement>;
 };
 
 export type ProfileDraft = {
@@ -238,6 +258,8 @@ export class ProgressStore {
       practiceDays: [],
       stickers: [],
       extraStageUnlocked: false,
+      stats: createEmptyProfileStats(),
+      unlockedAchievements: {},
     };
     this.state = { ...this.state, activePlayerId: player.id, players: [...this.state.players, player] };
     this.persist();
@@ -302,6 +324,64 @@ export class ProgressStore {
     player.extraStageUnlocked = true;
     this.persist();
     return true;
+  }
+
+  /**
+   * Flushes an in-memory finished/exited gameplay, drill, or lesson session into
+   * the profile's accumulated `stats`, evaluates newly unlocked achievements, and persists.
+   */
+  flushSessionStats(
+    playerId: string,
+    payload: SessionFlushPayload,
+  ): { stats: ProfileStats; newlyUnlocked: NewlyUnlockedAchievement[] } | null {
+    const player = this.state.players.find((item) => item.id === playerId);
+    if (!player) return null;
+    const now = this.now();
+    const today = isoDay(now);
+    const totalNotes =
+      (payload.summary.perfect || 0) +
+      (payload.summary.good || 0) +
+      (payload.summary.poor ?? 0) +
+      (payload.summary.miss || 0);
+    if (totalNotes > 0 || payload.playTimeSec >= 3) {
+      player.practiceDays = addDay(player.practiceDays, today);
+    }
+    const curriculumCounts = computeCurriculumProgressCounts({
+      lessons: player.lessons,
+      songs: player.songs,
+    });
+    const nextStats = mergeSessionIntoProfileStats(
+      player.stats,
+      {
+        ...payload,
+        lessonsCompletedCount: Math.max(
+          payload.lessonsCompletedCount ?? 0,
+          curriculumCounts.lessonsCompletedCount,
+        ),
+        drillsCompletedCount: Math.max(
+          payload.drillsCompletedCount ?? 0,
+          curriculumCounts.drillsCompletedCount,
+        ),
+        completedDrillCategories: [
+          ...(payload.completedDrillCategories ?? []),
+          ...curriculumCounts.completedDrillCategories,
+        ],
+      },
+      player.practiceDays,
+      now,
+    );
+    const evaluated = evaluateAchievements(
+      nextStats,
+      player.unlockedAchievements,
+      now.toISOString(),
+    );
+    player.stats = nextStats;
+    player.unlockedAchievements = evaluated.nextUnlocked;
+    this.persist();
+    return {
+      stats: cloneProfileStats(nextStats),
+      newlyUnlocked: evaluated.newlyUnlocked,
+    };
   }
 
   /** Read the saved best full-song run for a profile and scoped song/mode/difficulty key. */
@@ -673,6 +753,8 @@ function clonePlayer(player: PlayerProfile): PlayerProfile {
     ),
     practiceDays: [...player.practiceDays],
     stickers: [...player.stickers],
+    stats: cloneProfileStats(player.stats),
+    unlockedAchievements: cloneUnlockedAchievements(player.unlockedAchievements),
   };
 }
 
@@ -736,6 +818,27 @@ function sanitizePlayer(value: unknown): PlayerProfile | null {
     isRecord(value.prefs) ? { ...value.prefs, theme: migrated.themeId } : { theme: migrated.themeId },
     kind,
   );
+  const songs = sanitizeSongs(value.songs, migrated.experienceMode);
+  const bestRuns = sanitizeBestRunsMap(value.bestRuns);
+  const practiceDays = Array.isArray(value.practiceDays)
+    ? value.practiceDays.filter((day): day is string => typeof day === "string" && isDay(day))
+    : [];
+  const todayIso = isoDay(new Date());
+  const parsedStats = sanitizeProfileStats(value.stats);
+  const stats =
+    parsedStats ??
+    migrateProfileStatsFromLegacy({
+      bestRuns,
+      lessons,
+      songs,
+      practiceDays,
+      todayIso,
+    });
+  const parsedUnlocked = sanitizeUnlockedAchievements(value.unlockedAchievements);
+  const unlockedAchievements =
+    value.unlockedAchievements === undefined
+      ? evaluateAchievements(stats, {}, new Date().toISOString()).nextUnlocked
+      : parsedUnlocked;
   return {
     id: value.id,
     name: value.name.trim(),
@@ -747,11 +850,13 @@ function sanitizePlayer(value: unknown): PlayerProfile | null {
     createdAt: typeof value.createdAt === "string" ? value.createdAt : "",
     prefs,
     lessons,
-    songs: sanitizeSongs(value.songs, migrated.experienceMode),
-    bestRuns: sanitizeBestRunsMap(value.bestRuns),
-    practiceDays: Array.isArray(value.practiceDays) ? value.practiceDays.filter((day): day is string => typeof day === "string" && isDay(day)) : [],
+    songs,
+    bestRuns,
+    practiceDays,
     stickers: Array.isArray(value.stickers) ? [...new Set(value.stickers.filter((id): id is string => typeof id === "string" && id.length > 0))] : [],
     extraStageUnlocked: value.extraStageUnlocked === true,
+    stats,
+    unlockedAchievements,
   };
 }
 

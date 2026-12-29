@@ -180,10 +180,15 @@ export function AdultRoadmapView({
     onPlay(id);
   };
 
+  const totalAdultStageWidth =
+    model.adultStageWidth +
+    (onFinalBoss ? 390 : 0) +
+    (extraStageUnlocked && onExtraStage ? 360 : 0);
+
   const rulerMarks = useMemo(() => {
-    const count = Math.ceil(model.adultStageWidth / 100);
+    const count = Math.ceil(totalAdultStageWidth / 100);
     return Array.from({ length: count }, (_, idx) => idx);
-  }, [model.adultStageWidth]);
+  }, [totalAdultStageWidth]);
 
   const unlockedAchievements = model.achievements.filter((a) => a.unlocked).length;
   const elapsedMin = Math.floor(session.elapsedSec / 60);
@@ -383,10 +388,8 @@ export function AdultRoadmapView({
             <div
               className="adult-rm-stage"
               style={{
-                width:
-                  model.adultStageWidth +
-                  (onFinalBoss ? 390 : 0) +
-                  (extraStageUnlocked && onExtraStage ? 360 : 0),
+                width: totalAdultStageWidth,
+                height: model.adultStageHeight,
               }}
             >
               {/* Top Measure / Reference Ruler */}
@@ -436,13 +439,13 @@ export function AdultRoadmapView({
                 );
               })}
 
-              {/* SVG Cubic Bezier Connectors */}
+              {/* SVG Cubic Bezier Connectors — exact 1:1 pixel space shared with all cards */}
               <svg
-                width={model.adultStageWidth}
+                width={totalAdultStageWidth}
                 height={model.adultStageHeight}
-                viewBox={`0 0 ${model.adultStageWidth} ${model.adultStageHeight}`}
+                viewBox={`0 0 ${totalAdultStageWidth} ${model.adultStageHeight}`}
+                style={{ width: totalAdultStageWidth, height: model.adultStageHeight }}
                 className="adult-rm-edges-svg"
-                preserveAspectRatio="none"
                 aria-hidden="true"
               >
                 <defs>
@@ -522,7 +525,7 @@ export function AdultRoadmapView({
                       data-status={item.status}
                       style={{
                         left: item.adultX,
-                        top: `${(item.adultY / model.adultStageHeight) * 100}%`,
+                        top: item.adultY,
                       }}
                       onClick={() => handleCheckpointSelect(item)}
                     >
@@ -576,7 +579,7 @@ export function AdultRoadmapView({
                     data-earned={item.passed ? "1" : "0"}
                     style={{
                       left: item.adultX,
-                      top: `${(item.adultY / model.adultStageHeight) * 100}%`,
+                      top: item.adultY,
                       borderColor: isCurrent ? "#38BDF8" : item.passed ? `${tone.accent}88` : undefined,
                     }}
                     onClick={() => handleLessonSelect(item)}
