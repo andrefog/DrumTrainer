@@ -1,6 +1,7 @@
 import type { BestRun } from "../judge/bestRun";
 import type { JudgeDifficultyId } from "../judge/difficulty";
 import type { SessionSummary } from "../judge/scoring";
+import { evaluateSessionValidity } from "../judge/sessionValidity";
 import { PIECE_ORDER } from "../pieces/mapping";
 import { EXERCISES, type ExerciseCategory } from "../train/library";
 import type {
@@ -515,14 +516,15 @@ export function mergeSessionIntoProfileStats(
   const good = Math.max(0, Math.round(summary.good || 0));
   const poor = Math.max(0, Math.round(summary.poor ?? 0));
   const miss = Math.max(0, Math.round(summary.miss || 0));
-  const hits = perfect + good + poor;
-  const total = hits + miss;
+  const validity = evaluateSessionValidity(summary);
+  const hits = validity.totalHits;
+  const total = validity.totalNotes;
+
+  // Zero real hits -> playback/audition only; never mutate play time, sessions, streak, or achievements.
+  if (!validity.isValidPlay) return next;
 
   const safePlaySec = Number.isFinite(payload.playTimeSec) ? Math.max(0, payload.playTimeSec) : 0;
   next.totalPlayTimeSec = round1(next.totalPlayTimeSec + safePlaySec);
-
-  const hasActivity = total > 0 || safePlaySec >= 3;
-  if (!hasActivity) return next;
 
   next.totalSessions += 1;
   next.hitCounts.perfect += perfect;
@@ -549,27 +551,37 @@ export function mergeSessionIntoProfileStats(
     }
   }
 
-  const hasTimingSamples = hits > 0 && (typeof summary.jitterMs === "number" || Number.isFinite(summary.averageMs));
+  const hasTimingSamples =
+    hits > 0 &&
+    ((typeof summary.jitterMs === "number" && Number.isFinite(summary.jitterMs)) ||
+      (summary.averageMs !== null && Number.isFinite(summary.averageMs)));
   if (hasTimingSamples) {
     const prevCount = next.timingSamplesCount;
     const nextCount = prevCount + 1;
-    const jitter = typeof summary.jitterMs === "number" && Number.isFinite(summary.jitterMs) ? Math.max(0, summary.jitterMs) : next.avgJitterMs;
-    const offset = Number.isFinite(summary.averageMs) ? summary.averageMs : next.avgTimingOffsetMs;
+    const jitter =
+      typeof summary.jitterMs === "number" && Number.isFinite(summary.jitterMs)
+        ? Math.max(0, summary.jitterMs)
+        : next.avgJitterMs;
+    const offset =
+      summary.averageMs !== null && Number.isFinite(summary.averageMs)
+        ? summary.averageMs
+        : next.avgTimingOffsetMs;
     next.avgJitterMs = round1((next.avgJitterMs * prevCount + jitter) / nextCount);
     next.avgTimingOffsetMs = round1((next.avgTimingOffsetMs * prevCount + offset) / nextCount);
     next.timingSamplesCount = nextCount;
   }
 
-  if (payload.completed && now.getHours() >= 22) {
+  if (payload.completed && validity.hasMinimumEngagement && now.getHours() >= 22) {
     next.lateNightCount += 1;
   }
 
-  const isFullCombo = payload.completed && total > 0 && miss === 0;
+  const isFullCombo = payload.completed && validity.hasMinimumEngagement && total > 0 && miss === 0;
   if (isFullCombo) {
     next.fullCombosCount += 1;
   }
   const isPlatinum =
-    payload.platinum === true || (payload.completed && total > 0 && miss === 0 && summary.accuracy >= 100);
+    validity.hasMinimumEngagement &&
+    (payload.platinum === true || (payload.completed && total > 0 && miss === 0 && summary.accuracy >= 100));
   if (isPlatinum) {
     next.platinasCount += 1;
   }
@@ -579,11 +591,11 @@ export function mergeSessionIntoProfileStats(
     pushUnique(next.uniqueSongsPlayed, songId);
 
     const speed = payload.playbackRate ?? 1;
-    if (speed < 0.8 && total > 0) {
+    if (speed < 0.8 && validity.hasMinimumEngagement) {
       pushUnique(next.slowPracticedSongs, songId);
     }
 
-    if (payload.rockMoodReached) {
+    if (payload.rockMoodReached && validity.hasMinimumEngagement) {
       pushUnique(next.rockModeSongs, songId);
     }
 
@@ -591,7 +603,7 @@ export function mergeSessionIntoProfileStats(
       next.recordBeatsCount += 1;
     }
 
-    if (payload.completed && total > 0) {
+    if (payload.completed && validity.hasMinimumEngagement && total > 0) {
       if (summary.accuracy >= 70) pushUnique(next.uniqueSongsCompleted70, songId);
       if (summary.accuracy >= 80) pushUnique(next.uniqueSongsCompleted80, songId);
       if (summary.accuracy >= 90) {
@@ -629,7 +641,12 @@ export function mergeSessionIntoProfileStats(
       }
     }
   } else if (payload.kind === "drill") {
-    if (payload.completed && payload.passed !== false && payload.drillCategory === "fills") {
+    if (
+      payload.completed &&
+      validity.hasMinimumEngagement &&
+      payload.passed !== false &&
+      payload.drillCategory === "fills"
+    ) {
       next.fillDrillsCompletedCount += 1;
     }
   }

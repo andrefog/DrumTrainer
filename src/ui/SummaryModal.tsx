@@ -6,6 +6,7 @@ import {
   type BestRunCounts,
 } from "../judge/bestRun";
 import type { SessionSummary } from "../judge/scoring";
+import { evaluateSessionValidity } from "../judge/sessionValidity";
 import {
   ACHIEVEMENT_TIER_META,
   type NewlyUnlockedAchievement,
@@ -15,7 +16,7 @@ import { playMascotArt, playMascotLabel } from "./mascot/art";
 import { summaryMascotExpression, type PlayMascotId } from "./mascot/mood";
 import { SummaryBarChart } from "./SummaryBarChart";
 import { SummaryKidsRainbowBar } from "./SummaryKidsRainbowBar";
-import { CloseIcon, PlayIcon } from "./toolIcons";
+import { PlayIcon } from "./toolIcons";
 import { LoopIcon } from "./transportIcons";
 
 export type SummaryAutoRestartProps = {
@@ -54,10 +55,14 @@ export function SummaryModal({
   onReplay,
 }: Props) {
   const isKids = experienceMode === "kids";
-  const tendency =
-    summary.tendency === "no tempo"
+  const validity = evaluateSessionValidity(summary);
+  const hasRealTiming =
+    validity.isValidPlay && summary.averageMs !== null && summary.tendency !== "sem batidas";
+  const tendency = !hasRealTiming
+    ? "sem batidas"
+    : summary.tendency === "no tempo"
       ? "no tempo"
-      : `${summary.tendency} ${Math.abs(summary.averageMs)} ms`;
+      : `${summary.tendency} ${Math.abs(summary.averageMs!)} ms`;
   const expression = summaryMascotExpression(summary.accuracy);
   const hasMascot = Boolean(showMascot && mascotId);
 
@@ -69,8 +74,13 @@ export function SummaryModal({
   };
   const previousBest = comparison?.previousBest ?? null;
   const previousBestCounts = previousBest ? previousBest.counts : null;
-  const deltas = comparison?.deltas ?? null;
-  const statusInfo = comparison ? bestRunStatusCopy(comparison.status, experienceMode) : null;
+  const deltas = validity.isValidPlay ? (comparison?.deltas ?? null) : null;
+  const statusInfo = !validity.isValidPlay
+    ? bestRunStatusCopy("no-hits", experienceMode)
+    : comparison
+      ? bestRunStatusCopy(comparison.status, experienceMode)
+      : null;
+  const visibleAchievements = validity.isValidPlay ? unlockedAchievements : [];
   const totalNotes =
     currentCounts.perfect + currentCounts.good + currentCounts.bad + currentCounts.miss;
 
@@ -96,7 +106,11 @@ export function SummaryModal({
 
       <div className="summary-content">
         {statusInfo ? (
-          <div className={`summary-record-badge is-${statusInfo.tone}`} data-record-badge="1">
+          <div
+            className={`summary-record-badge is-${statusInfo.tone}`}
+            data-record-badge="1"
+            data-no-hits-notice={validity.isValidPlay ? undefined : "1"}
+          >
             <span>{statusInfo.label}</span>
           </div>
         ) : null}
@@ -180,22 +194,22 @@ export function SummaryModal({
           </>
         )}
 
-        {unlockedAchievements.length > 0 ? (
+        {visibleAchievements.length > 0 ? (
           <div
             className="summary-achievements-banner"
-            data-unlocked-achievements={unlockedAchievements.length}
+            data-unlocked-achievements={visibleAchievements.length}
             role="status"
             aria-live="polite"
           >
             <div className="summary-achievements-head">
               <span className="summary-achievements-kicker">
-                {unlockedAchievements.length === 1
+                {visibleAchievements.length === 1
                   ? "Nova conquista desbloqueada!"
-                  : `${unlockedAchievements.length} novas conquistas desbloqueadas!`}
+                  : `${visibleAchievements.length} novas conquistas desbloqueadas!`}
               </span>
             </div>
             <ul className="summary-achievements-list">
-              {unlockedAchievements.map((item) => {
+              {visibleAchievements.map((item) => {
                 const tier = ACHIEVEMENT_TIER_META[item.level];
                 return (
                   <li
@@ -271,55 +285,15 @@ export function SummaryModal({
         <div className="summary-actions">
           <button
             type="button"
-            className="btn primary icon-action-btn"
+            className="btn primary"
             aria-label={autoRestart?.active ? "Tocar novamente agora" : "Tocar novamente"}
             title={autoRestart?.active ? "Tocar novamente agora" : "Tocar novamente"}
             onClick={onReplay}
           >
             <PlayIcon />
+            <span>Jogar novamente</span>
           </button>
-          {unlockedAchievements.length > 0 ? (
-          <div
-            className="summary-achievements-banner"
-            data-unlocked-achievements={unlockedAchievements.length}
-            role="status"
-            aria-live="polite"
-          >
-            <div className="summary-achievements-head">
-              <span className="summary-achievements-kicker">
-                {unlockedAchievements.length === 1
-                  ? "Nova conquista desbloqueada!"
-                  : `${unlockedAchievements.length} novas conquistas desbloqueadas!`}
-              </span>
-            </div>
-            <ul className="summary-achievements-list">
-              {unlockedAchievements.map((item) => {
-                const tier = ACHIEVEMENT_TIER_META[item.level];
-                return (
-                  <li
-                    key={`${item.id}-${item.level}`}
-                    className="summary-achievement-pill"
-                    style={
-                      {
-                        "--dt-tier-color": tier.color,
-                        "--dt-tier-bg": tier.bg,
-                        "--dt-tier-border": tier.border,
-                      } as CSSProperties
-                    }
-                  >
-                    <span className="summary-achievement-icon" aria-hidden="true">
-                      {item.icon}
-                    </span>
-                    <span className="summary-achievement-title">{item.title}</span>
-                    <span className="summary-achievement-tier">{tier.label}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ) : null}
-
-        {autoRestart?.active ? (
+          {autoRestart?.active ? (
             <button
               type="button"
               className="btn summary-cancel-restart-btn"
@@ -331,12 +305,12 @@ export function SummaryModal({
           ) : null}
           <button
             type="button"
-            className="btn icon-action-btn"
+            className="btn"
             aria-label="Fechar"
             title="Fechar"
             onClick={onClose}
           >
-            <CloseIcon />
+            Fechar
           </button>
         </div>
       </div>

@@ -282,9 +282,60 @@ describe("SummaryModal (left mascot, Kids rainbow bar, BestRun comparison & grou
 
     expect(html).toContain('data-unlocked-achievements="2"');
     expect(html).toContain("2 novas conquistas desbloqueadas!");
+    // Achievements banner must render strictly ONCE (regression guard against duplicated banner in footer)
+    expect((html.match(/class="summary-achievements-banner"/g) ?? []).length).toBe(1);
+    expect((html.match(/2 novas conquistas desbloqueadas!/g) ?? []).length).toBe(1);
     expect(html).toContain("Primeiro Show");
     expect(html).toContain("Bronze");
     expect(html).toContain("Relógio Suíço");
     expect(html).toContain("Platina");
+    expect(html).toContain("Jogar novamente");
+    expect(html).toContain("Fechar");
+  });
+
+  it("shows no-hits notice, 'sem batidas' tendency, and hides achievements/record badge on AFK 0-hit summary", () => {
+    const afkSummary: SessionSummary = {
+      score: 0,
+      accuracy: 0,
+      perfect: 0,
+      good: 0,
+      poor: 0,
+      miss: 120,
+      maxCombo: 0,
+      averageMs: null,
+      tendency: "sem batidas",
+    };
+    const comparison = evaluateBestRun(summaryToBestRun(afkSummary), null, true);
+    expect(comparison.status).toBe("no-hits");
+    expect(comparison.didSave).toBe(false);
+
+    const html = renderToStaticMarkup(
+      <SummaryModal
+        summary={afkSummary}
+        experienceMode="adult"
+        comparison={comparison}
+        unlockedAchievements={[
+          {
+            id: "never_give_up",
+            title: "Não Desisto Nunca",
+            icon: "💪",
+            category: "extras",
+            level: 1,
+            tierLabel: "Bronze",
+            isUpgrade: false,
+            unlockedAt: "2026-12-29T23:00:00.000Z",
+          },
+        ]}
+        onClose={() => {}}
+        onReplay={() => {}}
+      />,
+    );
+
+    expect(html).toContain('data-no-hits-notice="1"');
+    expect(html).toContain("Nenhuma batida registrada — não contou para recordes ou conquistas.");
+    expect(html).not.toContain("Primeira jogada! Recorde inicial");
+    expect(html).toContain("Tendência: <strong>sem batidas</strong>");
+    expect(html).not.toContain("no tempo");
+    expect(html).not.toContain("summary-achievements-banner");
   });
 });

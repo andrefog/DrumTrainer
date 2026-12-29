@@ -868,6 +868,12 @@ export function WaitModeScreen({
     () => rows.filter((piece) => wait.isPieceEnabled(piece)),
     [rows, snap.revision, wait],
   );
+  const hasRealPracticeHits =
+    snap.challenge.perfect + snap.challenge.good + snap.challenge.poor > 0;
+  const practiceDeltaText =
+    hasRealPracticeHits && snap.lastJudgment !== "miss"
+      ? formatDeltaMs(snap.lastDeltaMs)
+      : "Δ —";
   const [jWord, jClass] = judgmentText(snap.lastJudgment);
   const practiceFeedback = hudFeedback({
     judgment: jWord,
@@ -875,7 +881,7 @@ export function WaitModeScreen({
     pro: experienceMode !== "kids",
     experienceMode,
     theme,
-    msText: formatDeltaMs(snap.lastDeltaMs),
+    msText: practiceDeltaText,
   });
   const scoreOpen = budget.visiblePane !== "highway";
 
@@ -963,7 +969,7 @@ export function WaitModeScreen({
             perfect: snap.challenge.perfect,
             good: snap.challenge.good,
             miss: snap.challenge.miss,
-            msText: formatDeltaMs(snap.lastDeltaMs),
+            msText: practiceDeltaText,
           }}
           progressSlot={
             <WaitMiniGameHud

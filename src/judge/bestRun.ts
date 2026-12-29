@@ -1,5 +1,6 @@
 import type { JudgeDifficultyId } from "./difficulty";
 import type { SessionSummary } from "./scoring";
+import { evaluateSessionValidity } from "./sessionValidity";
 import type { ExperienceMode } from "../theme/themes";
 
 export type BestRunCounts = {
@@ -17,7 +18,7 @@ export type BestRun = {
   playedAt: number;
 };
 
-export type BestRunStatus = "first" | "new-record" | "tied" | "kept-best" | "partial";
+export type BestRunStatus = "first" | "new-record" | "tied" | "kept-best" | "partial" | "no-hits";
 
 export type BestRunDeltas = {
   score: number;
@@ -100,6 +101,24 @@ export function evaluateBestRun(
   previousBest: BestRun | null,
   eligibleForRecord = true,
 ): BestRunComparison {
+  const validity = evaluateSessionValidity({
+    perfect: current.counts.perfect,
+    good: current.counts.good,
+    poor: current.counts.bad,
+    miss: current.counts.miss,
+  });
+
+  if (!validity.isValidPlay) {
+    return {
+      status: "no-hits",
+      current,
+      previousBest,
+      savedBest: previousBest,
+      didSave: false,
+      deltas: null,
+    };
+  }
+
   const deltas: BestRunDeltas | null = previousBest
     ? {
         score: current.score - previousBest.score,
@@ -225,6 +244,11 @@ export function bestRunStatusCopy(
         return { label: "Empatou com seu recorde!", tone: "neutral" };
       case "partial":
         return { label: "Treino de trecho", tone: "neutral" };
+      case "no-hits":
+        return {
+          label: "Nenhuma batida registrada — não contou para recordes ou conquistas.",
+          tone: "neutral",
+        };
       case "kept-best":
         return { label: "Quase lá! Tente bater sua marca!", tone: "encourage" };
     }
@@ -239,6 +263,11 @@ export function bestRunStatusCopy(
       return { label: "Empatou com seu recorde!", tone: "neutral" };
     case "partial":
       return { label: "Trecho parcial (recorde mantido)", tone: "neutral" };
+    case "no-hits":
+      return {
+        label: "Nenhuma batida registrada — não contou para recordes ou conquistas.",
+        tone: "neutral",
+      };
     case "kept-best":
       return { label: "Melhor marca mantida", tone: "encourage" };
   }
