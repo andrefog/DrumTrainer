@@ -978,6 +978,7 @@ export function WaitModeScreen({
               mascotId={mascotId}
               mascotExpression={mood.expression}
               showMascot={showMascot}
+              hideCombo
               onFinishFreeSession={handleFinishFreeSession}
             />
           }

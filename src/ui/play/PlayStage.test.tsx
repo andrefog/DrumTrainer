@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { GameEngine } from "../../engine/GameEngine";
 import { WaitModeEngine } from "../../engine/waitMode";
 import type { WaitPassage } from "../../engine/waitPassage";
 import { DEFAULT_JUDGE_DIFFICULTY } from "../../judge/difficulty";
@@ -13,6 +14,7 @@ import { clearLoop } from "../../train/loop";
 import type { PieceId, RuntimeNote, Score, VisualMode } from "../../types/score";
 import { PlayTopBar } from "../PlayTopBar";
 import { WaitModeHeader } from "../wait/WaitModeHeader";
+import { WaitModeScreen } from "../wait/WaitModeScreen";
 import { PlayStage, type PlayStageProps } from "./PlayStage";
 import { buildPracticeRuntimeNotes, createPracticeSheetClock, passageToPlayScore } from "./practiceBridge";
 import { resolvePlayStageCapabilities, type PlayStageContext } from "./types";
@@ -446,5 +448,37 @@ describe("PlayStage — Unified Reusable Play Area (Game + Practice + Learn)", (
     expect(notes1.length).toBeGreaterThan(0);
     expect(notes1.some((n) => n.piece === "kick")).toBe(true);
     expect(notes1.some((n) => n.piece === "snare")).toBe(true);
+  });
+
+  it("5. regression: mounts full-height PlayStage inside WaitModeScreen (practice & learn) with strictly one Combo badge", () => {
+    // Render full WaitModeScreen in both practice (infinite loop) and learn (fixed laps) contexts:
+    // must mount `.wm-main.wm-dual-main > .play-stage` with strictly ONE combo indicator (no duplicate `wm-hud-combo`).
+    const engine = new GameEngine();
+    for (const targetCycles of [null, 4] as const) {
+      const expectedCtx = targetCycles == null ? "practice" : "learn";
+      const html = renderToStaticMarkup(
+        <WaitModeScreen
+          passage={SAMPLE_PASSAGE}
+          engine={engine}
+          colors={DEFAULT_COLORS}
+          colored
+          initialEnabledPieces={["kick", "snare", "hihat_closed"]}
+          initialMetronome={true}
+          noteStyle="instruments"
+          experienceMode="adult"
+          theme="studio-dark"
+          targetCycles={targetCycles}
+          onNoteStyle={() => {}}
+          onBack={() => {}}
+        />,
+      );
+
+      expect(html).toContain(`data-play-stage="${expectedCtx}"`);
+      expect(html).toContain('class="wm-main wm-dual-main"');
+      expect(html).toContain('class="wm-briefing-card"');
+      // Strictly ONE combo badge inside PlayStageHud, zero duplicate `.wm-hud-combo`
+      expect((html.match(/data-telemetry-field="combo"/g) ?? []).length).toBe(1);
+      expect(html).not.toContain('class="wm-hud-combo');
+    }
   });
 });
