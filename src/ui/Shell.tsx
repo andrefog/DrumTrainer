@@ -1462,6 +1462,7 @@ export function Shell() {
           <StatsAchievementsScreen
             player={player}
             experienceMode={experienceMode}
+            theme={theme}
             colors={colors}
             initialTab={topRoute.tab}
             onTabChange={(nextTab) =>

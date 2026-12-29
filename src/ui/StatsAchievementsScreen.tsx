@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import type { PlayerProfile } from "../learn/progress";
+import { ArrowLeftIcon } from "../learn/ui/roadmap/RoadmapIcons";
 import type { PieceColors } from "../pieces/colors";
 import { PIECES, PIECE_ORDER } from "../pieces/mapping";
 import {
@@ -12,8 +13,8 @@ import {
   type AchievementFilter,
 } from "../score/achievements";
 import { formatLocalIsoDay } from "../score/profileStats";
-import type { ExperienceMode } from "../theme/themes";
-import { BackIcon } from "./toolIcons";
+import { ThemeBackdrop } from "../theme/ThemeBackdrop";
+import { getThemeById, type ExperienceMode, type ThemeId } from "../theme/themes";
 import "./statsAchievements.css";
 
 export type StatsAchievementsTab = "stats" | "achievements";
@@ -76,6 +77,7 @@ export function buildActivityCalendar(
 type Props = {
   player: PlayerProfile;
   experienceMode: ExperienceMode;
+  theme?: ThemeId;
   colors: PieceColors;
   initialTab?: StatsAchievementsTab;
   onTabChange?: (tab: StatsAchievementsTab) => void;
@@ -85,6 +87,7 @@ type Props = {
 export function StatsAchievementsScreen({
   player,
   experienceMode,
+  theme,
   colors,
   initialTab = "stats",
   onTabChange,
@@ -95,6 +98,8 @@ export function StatsAchievementsScreen({
   const [calendarRange, setCalendarRange] = useState<30 | 90>(30);
 
   const isKids = experienceMode === "kids";
+  const resolvedThemeId = theme ?? player.themeId;
+  const themeDef = useMemo(() => getThemeById(resolvedThemeId), [resolvedThemeId]);
   const stats = player.stats;
 
   const selectTab = (next: StatsAchievementsTab) => {
@@ -210,12 +215,20 @@ export function StatsAchievementsScreen({
 
   return (
     <section
-      className={`stats-screen is-mode-${experienceMode}`}
+      className={`stats-screen is-mode-${experienceMode} is-scheme-${themeDef.colorScheme}`}
       data-screen="stats-achievements"
       data-experience-mode={experienceMode}
+      data-theme={themeDef.id}
+      data-color-scheme={themeDef.colorScheme}
       data-active-tab={tab}
       aria-label="Conquistas e Estatísticas"
     >
+      <ThemeBackdrop
+        theme={themeDef}
+        variant="celebration"
+        showEqualizer={themeDef.colorScheme === "dark"}
+      />
+
       <header className="stats-header">
         <div className="stats-header-left">
           <button
@@ -225,8 +238,7 @@ export function StatsAchievementsScreen({
             title="Voltar"
             onClick={onBack}
           >
-            <BackIcon />
-            <span className="stats-back-text">Voltar</span>
+            <ArrowLeftIcon size={18} />
           </button>
 
           <div className="stats-brand">
@@ -601,11 +613,12 @@ export function StatsAchievementsScreen({
                     </p>
                   </div>
                 </div>
-                <div className="stats-kids-piece-grid">
-                  {pieceRows.slice(0, 6).map((piece) => (
+                <div className="stats-kids-piece-grid" data-kids-piece-count={pieceRows.length}>
+                  {pieceRows.map((piece) => (
                     <div
                       key={piece.id}
                       className="stats-kids-piece-card"
+                      data-piece-id={piece.id}
                       style={{ "--piece-color": piece.color } as CSSProperties}
                     >
                       <span className="stats-piece-dot" aria-hidden="true" />
