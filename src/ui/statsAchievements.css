@@ -230,7 +230,8 @@
   }
 }
 
-.stats-panel {
+.stats-panel,
+.achievements-list-wrap {
   display: flex;
   flex-direction: column;
   gap: clamp(14px, 2vw, 22px);

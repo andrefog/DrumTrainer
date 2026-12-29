@@ -6,10 +6,24 @@ import { unitCards } from "../learn/curriculum";
 import { LEARN_STORAGE_KEY } from "../learn/storage";
 import { KidsRoadmapView } from "../learn/ui/roadmap/KidsRoadmapView";
 import { buildRoadmapModel } from "../learn/ui/roadmap/roadmapModel";
+import { DEFAULT_COLORS } from "../pieces/colors";
+import { defaultPrefs } from "../profiles/prefs";
 import { Render } from "../render/Render";
+import { createEmptyProfileStats } from "../score/profileStats";
+import { recordToLibrarySong } from "../studio/catalog";
+import { createEditorBaseline, isEditorDirty } from "../studio/editorReturn";
+import { MySongsLibrary } from "../studio/MySongsLibrary";
+import { createBlankSession } from "../studio/session";
+import { SongEditor } from "../studio/SongEditor";
+import { emptyChart } from "../studio/types";
 import { clearLoop } from "../train/loop";
 import { AppMenu } from "../ui/AppMenu";
 import { PlayTopBar } from "../ui/PlayTopBar";
+import {
+  StatsAchievementsScreen,
+  type StatsAchievementsTab,
+} from "../ui/StatsAchievementsScreen";
+import type { PlayerProfile } from "../learn/progress";
 import type { VisualMode } from "../types/score";
 import {
   DEMO_GOOD_COLOR,
@@ -30,6 +44,17 @@ import {
   isMenuTourTarget,
   stepTourMenuLifecycle,
 } from "./tours/menuTour";
+import {
+  STATS_ACHIEVEMENTS_TOUR,
+  createStatsTourTabLifecycle,
+  endStatsTourTabLifecycle,
+  stepStatsTourTabLifecycle,
+} from "./tours/statsAchievementsTour";
+import {
+  STUDIO_EDITOR_TOUR,
+  pauseStudioEditorForTour,
+} from "./tours/studioEditorTour";
+import { STUDIO_LIBRARY_TOUR } from "./tours/studioLibraryTour";
 import { TRAIN_TOUR } from "./tours/trainTour";
 import {
   INITIAL_TOUR_STATE,
@@ -41,36 +66,40 @@ import {
 } from "./types";
 
 describe("Contextual Spotlight Guided Tour engine (Phases 1 & 2)", () => {
-  it("registers game, learn, menu, and train tours in TourRegistry while keeping unregistered screens hidden", () => {
+  it("registers all 7 contextual Spotlight tours in TourRegistry", () => {
     expect(hasTour("game")).toBe(true);
     expect(hasTour("learn")).toBe(true);
     expect(hasTour("menu")).toBe(true);
     expect(hasTour("train")).toBe(true);
+    expect(hasTour("studio-library")).toBe(true);
+    expect(hasTour("studio-editor")).toBe(true);
+    expect(hasTour("stats-achievements")).toBe(true);
+
     expect(getTour("game")).toBe(GAME_TOUR);
     expect(getTour("learn")).toBe(LEARN_TOUR);
     expect(getTour("menu")).toBe(MENU_TOUR);
     expect(getTour("train")).toBe(TRAIN_TOUR);
+    expect(getTour("studio-library")).toBe(STUDIO_LIBRARY_TOUR);
+    expect(getTour("studio-editor")).toBe(STUDIO_EDITOR_TOUR);
+    expect(getTour("stats-achievements")).toBe(STATS_ACHIEVEMENTS_TOUR);
 
-    // Phase 3+ screens must not expose a dead "?" button yet
-    expect(hasTour("studio")).toBe(false);
-    expect(hasTour("stats")).toBe(false);
-    expect(getTour("studio")).toBeNull();
-    expect(registeredTourIds().sort()).toEqual(["game", "learn", "menu", "train"]);
+    expect(registeredTourIds().sort()).toEqual([
+      "game",
+      "learn",
+      "menu",
+      "stats-achievements",
+      "studio-editor",
+      "studio-library",
+      "train",
+    ]);
 
-    // TourHelpButton renders only for registered tours
-    const gameBtn = renderToStaticMarkup(<TourHelpButton tourId="game" className="round-btn" />);
-    expect(gameBtn).toContain('data-tour-trigger="game"');
-    expect(gameBtn).toContain('aria-label="Tour guiado desta tela"');
-    expect(gameBtn).toContain("?");
-
-    const menuBtn = renderToStaticMarkup(<TourHelpButton tourId="menu" />);
-    expect(menuBtn).toContain('data-tour-trigger="menu"');
-
-    const learnBtn = renderToStaticMarkup(<TourHelpButton tourId="learn" />);
-    expect(learnBtn).toContain('data-tour-trigger="learn"');
-
-    const studioBtn = renderToStaticMarkup(<TourHelpButton tourId="studio" />);
-    expect(studioBtn).toBe("");
+    // TourHelpButton renders cleanly for every registered screen
+    for (const id of registeredTourIds()) {
+      const btn = renderToStaticMarkup(<TourHelpButton tourId={id} />);
+      expect(btn).toContain(`data-tour-trigger="${id}"`);
+      expect(btn).toContain('aria-label="Tour guiado desta tela"');
+      expect(btn).toContain("?");
+    }
   });
 
   it("advances, rewinds, completes on the last step, and closes cleanly on Skip / Escape", () => {
@@ -786,5 +815,319 @@ describe("AppMenu Spotlight Tour & Game Tour Closing Integration", () => {
     const userOpenedLifecycle = createTourMenuLifecycleState(true);
     const teardown = endTourMenuLifecycle(userOpenedLifecycle);
     expect(teardown.menuAction).toBe("none");
+  });
+});
+
+describe("Studio Library, Studio Editor & Stats/Achievements Spotlight Tours", () => {
+  const extractDataTours = (html: string): Set<string> =>
+    new Set([...html.matchAll(/data-tour="([^"]+)"/g)].map((m) => m[1]!));
+
+  function makeTestPlayer(experienceMode: "adult" | "kids"): PlayerProfile {
+    return {
+      id: "p-tour",
+      name: experienceMode === "kids" ? "Liz" : "André",
+      avatar: "🥁",
+      mascotId: experienceMode === "kids" ? "liz" : "daddy",
+      experienceMode,
+      themeId: experienceMode === "kids" ? "kids-sky" : "studio-dark",
+      kind: experienceMode === "kids" ? "kid" : "adult",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      prefs: defaultPrefs(experienceMode === "kids" ? "kid" : "adult"),
+      lessons: {},
+      songs: {},
+      bestRuns: {},
+      practiceDays: ["2026-12-29"],
+      stickers: [],
+      extraStageUnlocked: false,
+      stats: createEmptyProfileStats(),
+      unlockedAchievements: {},
+    };
+  }
+
+  it("mounts studio-library '?' trigger and data-tour targets, skipping studio-lib-list cleanly when empty", () => {
+    const profile = { id: "p-1", name: "André" };
+    const sampleSong = recordToLibrarySong({
+      id: "custom-1",
+      ownerProfileId: profile.id,
+      ownerNameSnapshot: profile.name,
+      visibility: "private",
+      origin: "composed",
+      createdAt: 1,
+      updatedAt: 1,
+      chart: emptyChart("Meu Groove"),
+    });
+
+    const populatedHtml = renderToStaticMarkup(
+      <MySongsLibrary
+        profile={profile}
+        experienceMode="adult"
+        songs={[sampleSong]}
+        filter="all"
+        error=""
+        onFilter={() => {}}
+        onClose={() => {}}
+        onCreate={() => {}}
+        onImport={async () => {}}
+        onPlay={() => {}}
+        onEdit={() => {}}
+        onFork={() => {}}
+        onToggleVisibility={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+    expect(populatedHtml).toContain('data-tour-trigger="studio-library"');
+    const populatedTargets = extractDataTours(populatedHtml);
+    const populatedSteps = executeStartTour({
+      screenId: "studio-library",
+      experienceMode: "adult",
+      hasDomTarget: (target) => populatedTargets.has(target),
+    });
+    expect(populatedSteps?.map((s) => s.target)).toEqual([
+      "studio-lib-create",
+      "studio-lib-import",
+      "studio-lib-filters",
+      "studio-lib-list",
+    ]);
+
+    // Empty library omits studio-lib-list -> tour automatically skips it without failing
+    const emptyHtml = renderToStaticMarkup(
+      <MySongsLibrary
+        profile={profile}
+        experienceMode="kids"
+        songs={[]}
+        filter="mine"
+        error=""
+        onFilter={() => {}}
+        onClose={() => {}}
+        onCreate={() => {}}
+        onImport={async () => {}}
+        onPlay={() => {}}
+        onEdit={() => {}}
+        onFork={() => {}}
+        onToggleVisibility={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+    const emptyTargets = extractDataTours(emptyHtml);
+    expect(emptyTargets.has("studio-lib-list")).toBe(false);
+    const emptySteps = executeStartTour({
+      screenId: "studio-library",
+      experienceMode: "kids",
+      hasDomTarget: (target) => emptyTargets.has(target),
+    });
+    expect(emptySteps?.map((s) => s.target)).toEqual([
+      "studio-lib-create",
+      "studio-lib-import",
+      "studio-lib-filters",
+    ]);
+  });
+
+  it("mounts studio-editor '?' trigger and all 6 targets, and pauses preview/MIDI recording without marking chart dirty", () => {
+    const session = createBlankSession();
+    const baseline = createEditorBaseline(session.chart, session.visibility);
+    expect(isEditorDirty(baseline, session.chart, session.visibility)).toBe(false);
+
+    const editorHtml = renderToStaticMarkup(
+      <SongEditor
+        session={session}
+        experienceMode="adult"
+        colors={DEFAULT_COLORS}
+        colored
+        onColored={() => {}}
+        onClose={() => {}}
+        onSave={async () => {}}
+        onPlayInGame={() => {}}
+      />,
+    );
+    expect(editorHtml).toContain('data-tour-trigger="studio-editor"');
+    const editorTargets = extractDataTours(editorHtml);
+
+    const stopPreview = vi.fn();
+    const clearPendingRecording = vi.fn();
+    const clearHitInterceptor = vi.fn();
+    let isPlaying = true;
+    let isRecording = true;
+    let playhead: number | null = 2.5;
+
+    const steps = executeStartTour({
+      screenId: "studio-editor",
+      experienceMode: "adult",
+      binding: {
+        onStart: () => {
+          pauseStudioEditorForTour({
+            stopPreview,
+            clearPendingRecording,
+            clearHitInterceptor,
+            setPlaying: (v) => {
+              isPlaying = v;
+            },
+            setRecording: (v) => {
+              isRecording = v;
+            },
+            setPlayheadBeat: (b) => {
+              playhead = b;
+            },
+          });
+        },
+      },
+      hasDomTarget: (target) => editorTargets.has(target),
+    });
+
+    expect(steps?.map((s) => s.target)).toEqual([
+      "studio-editor-measure",
+      "studio-editor-tools",
+      "studio-editor-grid",
+      "studio-editor-preview",
+      "studio-editor-record",
+      "studio-editor-actions",
+    ]);
+    expect(stopPreview).toHaveBeenCalledTimes(1);
+    expect(clearPendingRecording).toHaveBeenCalledTimes(1);
+    expect(clearHitInterceptor).toHaveBeenCalledTimes(1);
+    expect(isPlaying).toBe(false);
+    expect(isRecording).toBe(false);
+    expect(playhead).toBeNull();
+    // Chart dirty state remains strictly false (no UnsavedChangesModal side effect)
+    expect(isEditorDirty(baseline, session.chart, session.visibility)).toBe(false);
+  });
+
+  it("stats-achievements tour switches tabs automatically forward & backward, restores original tab on exit, and skips adult-only stats-timing in kids mode", () => {
+    // 1. Verify mounted targets in Adult (both tabs) and Kids (both tabs)
+    const adultStatsHtml = renderToStaticMarkup(
+      <StatsAchievementsScreen
+        player={makeTestPlayer("adult")}
+        experienceMode="adult"
+        colors={DEFAULT_COLORS}
+        initialTab="stats"
+        onBack={() => {}}
+      />,
+    );
+    const adultAchHtml = renderToStaticMarkup(
+      <StatsAchievementsScreen
+        player={makeTestPlayer("adult")}
+        experienceMode="adult"
+        colors={DEFAULT_COLORS}
+        initialTab="achievements"
+        onBack={() => {}}
+      />,
+    );
+    expect(adultStatsHtml).toContain('data-tour-trigger="stats-achievements"');
+    const adultStatsTargets = extractDataTours(adultStatsHtml);
+    const adultAchTargets = extractDataTours(adultAchHtml);
+    expect(adultStatsTargets.has("stats-tabs")).toBe(true);
+    expect(adultStatsTargets.has("stats-kpis")).toBe(true);
+    expect(adultStatsTargets.has("stats-calendar")).toBe(true);
+    expect(adultStatsTargets.has("stats-distribution")).toBe(true);
+    expect(adultStatsTargets.has("stats-pieces")).toBe(true);
+    expect(adultStatsTargets.has("stats-timing")).toBe(true);
+    expect(adultAchTargets.has("achievements-filters")).toBe(true);
+    expect(adultAchTargets.has("achievements-grid")).toBe(true);
+
+    // Kids mode omits adult-only stats-timing cleanly
+    const kidsStatsHtml = renderToStaticMarkup(
+      <StatsAchievementsScreen
+        player={makeTestPlayer("kids")}
+        experienceMode="kids"
+        colors={DEFAULT_COLORS}
+        initialTab="stats"
+        onBack={() => {}}
+      />,
+    );
+    expect(kidsStatsHtml).toContain('data-tour-trigger="stats-achievements"');
+    expect(extractDataTours(kidsStatsHtml).has("stats-timing")).toBe(false);
+
+    const adultSteps = executeStartTour({
+      screenId: "stats-achievements",
+      experienceMode: "adult",
+      hasDomTarget: (target) => adultStatsTargets.has(target),
+    });
+    expect(adultSteps?.map((s) => s.target)).toEqual([
+      "stats-tabs",
+      "stats-kpis",
+      "stats-calendar",
+      "stats-distribution",
+      "stats-pieces",
+      "stats-timing",
+      "achievements-filters",
+      "achievements-grid",
+    ]);
+
+    const kidsSteps = executeStartTour({
+      screenId: "stats-achievements",
+      experienceMode: "kids",
+      hasDomTarget: (target) => extractDataTours(kidsStatsHtml).has(target),
+    });
+    expect(kidsSteps?.map((s) => s.target)).toEqual([
+      "stats-tabs",
+      "stats-kpis",
+      "stats-calendar",
+      "stats-distribution",
+      "stats-pieces",
+      "achievements-filters",
+      "achievements-grid",
+    ]);
+
+    // 2. Simulate full forward ("stats" -> "achievements"), backward ("achievements" -> "stats"),
+    //    and restore on Concluir, Pular, and Escape
+    let activeTab: StatsAchievementsTab = "stats";
+    const lifecycleFromStats = createStatsTourTabLifecycle(activeTab);
+    let state = reduceTourState(INITIAL_TOUR_STATE, {
+      type: "start",
+      tourId: "stats-achievements",
+      steps: adultSteps!,
+    });
+
+    // Advance until achievements-filters (index 6)
+    for (let i = 0; i < 6; i++) {
+      state = reduceTourState(state, { type: "next" });
+      const switchTo = stepStatsTourTabLifecycle({
+        nextTarget: state.steps[state.stepIndex]!.target,
+        currentTab: activeTab,
+      });
+      if (switchTo) activeTab = switchTo;
+    }
+    expect(state.steps[state.stepIndex]!.target).toBe("achievements-filters");
+    expect(activeTab).toBe("achievements");
+
+    // Step backward (Anterior) from achievements-filters -> stats-timing: returns to "stats" tab
+    state = reduceTourState(state, { type: "prev" });
+    expect(state.steps[state.stepIndex]!.target).toBe("stats-timing");
+    const backSwitch = stepStatsTourTabLifecycle({
+      nextTarget: state.steps[state.stepIndex]!.target,
+      currentTab: activeTab,
+    });
+    expect(backSwitch).toBe("stats");
+    activeTab = backSwitch!;
+
+    // Advance all the way to the last step (achievements-grid) and finish via Concluir -> restores "stats"
+    state = reduceTourState(state, { type: "next" }); // achievements-filters
+    activeTab = stepStatsTourTabLifecycle({ nextTarget: "achievements-filters", currentTab: activeTab }) ?? activeTab;
+    state = reduceTourState(state, { type: "next" }); // achievements-grid
+    expect(activeTab).toBe("achievements");
+    state = reduceTourState(state, { type: "next" }); // Concluir
+    expect(state).toEqual(INITIAL_TOUR_STATE);
+    const restoreAfterFinish = endStatsTourTabLifecycle(lifecycleFromStats, activeTab);
+    expect(restoreAfterFinish).toBe("stats");
+    activeTab = restoreAfterFinish!;
+
+    // 3. Starting while user was already on "achievements" tab, stepping into "stats-kpis",
+    //    then exiting via Escape / Pular ("close") -> restores "achievements" tab
+    activeTab = "achievements";
+    const lifecycleFromAch = createStatsTourTabLifecycle(activeTab);
+    let state2 = reduceTourState(INITIAL_TOUR_STATE, {
+      type: "start",
+      tourId: "stats-achievements",
+      steps: kidsSteps!,
+    });
+    state2 = reduceTourState(state2, { type: "next" }); // stats-kpis -> switches to "stats"
+    expect(state2.steps[state2.stepIndex]!.target).toBe("stats-kpis");
+    activeTab = stepStatsTourTabLifecycle({ nextTarget: "stats-kpis", currentTab: activeTab }) ?? activeTab;
+    expect(activeTab).toBe("stats");
+
+    // Escape / Pular -> restores original "achievements" tab
+    state2 = reduceTourState(state2, { type: "close" });
+    expect(state2).toEqual(INITIAL_TOUR_STATE);
+    const restoreAfterEscape = endStatsTourTabLifecycle(lifecycleFromAch, activeTab);
+    expect(restoreAfterEscape).toBe("achievements");
   });
 });

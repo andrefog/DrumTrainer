@@ -1,6 +1,13 @@
 import type { ExperienceMode } from "../theme/themes";
 
-export type TourScreenId = "learn" | "train" | "game" | "menu" | "studio" | "stats";
+export type TourScreenId =
+  | "learn"
+  | "train"
+  | "game"
+  | "menu"
+  | "studio-library"
+  | "studio-editor"
+  | "stats-achievements";
 
 export type TourPlacement = "auto" | "top" | "bottom" | "left" | "right";
 
