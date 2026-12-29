@@ -66,6 +66,12 @@ import {
   projectGameTourDemoRects,
   type GameTourDemoState,
 } from "../tour/gameTourDemo";
+import {
+  createTourMenuLifecycleState,
+  endTourMenuLifecycle,
+  stepTourMenuLifecycle,
+  type TourMenuLifecycleState,
+} from "../tour/tours/menuTour";
 
 export type EditInStudioRequest = {
   scope: EditScopeChoice;
@@ -88,6 +94,8 @@ export function GameScreen({
   onBottomSheetFlow,
   colors,
   covered,
+  menuOpen = false,
+  onSetMenuOpen,
   onMenu,
   canForkCopy = false,
   onForkCopy,
@@ -141,6 +149,8 @@ export function GameScreen({
   onBottomSheetFlow?: (flow: BottomSheetFlow) => void;
   colors: PieceColors;
   covered: boolean;
+  menuOpen?: boolean;
+  onSetMenuOpen?: (open: boolean) => void;
   onMenu: () => void;
   canForkCopy?: boolean;
   onForkCopy?: () => void;
@@ -402,12 +412,32 @@ export function GameScreen({
   const beats = engine.loop.score?.timeSignature[0] ?? 4;
   const separating = trainer.separatePhase === "download" || trainer.separatePhase === "separate";
 
-  const latestRef = useRef({ onMode, budget, trainer, activePieces, foldedLanes, experienceMode, timingTolerance });
+  const latestRef = useRef({
+    onMode,
+    budget,
+    trainer,
+    activePieces,
+    foldedLanes,
+    experienceMode,
+    timingTolerance,
+    menuOpen,
+    onSetMenuOpen,
+  });
   useLayoutEffect(() => {
-    latestRef.current = { onMode, budget, trainer, activePieces, foldedLanes, experienceMode, timingTolerance };
+    latestRef.current = {
+      onMode,
+      budget,
+      trainer,
+      activePieces,
+      foldedLanes,
+      experienceMode,
+      timingTolerance,
+      menuOpen,
+      onSetMenuOpen,
+    };
   });
 
-  // Contextual Spotlight Guided Tour (Phase 2): isolated canvas demo mode + virtual target projection
+  // Contextual Spotlight Guided Tour (Phase 2): isolated canvas demo mode + virtual target projection + AppMenu closing sequence
   const tour = useTour();
   const registerScreenBinding = tour?.registerScreenBinding;
   const activeTourId = tour?.activeTourId ?? null;
@@ -415,6 +445,7 @@ export function GameScreen({
   const tourDemoRef = useRef<GameTourDemoState | null>(null);
   const tourPrevModeRef = useRef<VisualMode | null>(null);
   const tourDemoModeRef = useRef<"rockband" | "melodics">("rockband");
+  const tourMenuLifecycleRef = useRef<TourMenuLifecycleState>(createTourMenuLifecycleState(false));
 
   useEffect(() => {
     if (!registerScreenBinding) return;
@@ -452,6 +483,7 @@ export function GameScreen({
         const cur = latestRef.current;
         engine.clock.pause();
         engine.stems.stop();
+        tourMenuLifecycleRef.current = createTourMenuLifecycleState(cur.menuOpen);
         tourPrevModeRef.current = cur.trainer.mode;
         let demoMode: "rockband" | "melodics" =
           cur.trainer.mode === "melodics" ? "melodics" : "rockband";
@@ -472,6 +504,20 @@ export function GameScreen({
         tourDemoRef.current = demo;
         engine.render.setTourDemo(demo);
       },
+      onStepChange: (nextStep, prevStep) => {
+        const cur = latestRef.current;
+        const transition = stepTourMenuLifecycle(tourMenuLifecycleRef.current, {
+          prevTarget: prevStep?.target ?? null,
+          nextTarget: nextStep?.target ?? null,
+          menuCurrentlyOpen: cur.menuOpen,
+        });
+        tourMenuLifecycleRef.current = transition.state;
+        if (transition.menuAction === "open") {
+          cur.onSetMenuOpen?.(true);
+        } else if (transition.menuAction === "close") {
+          cur.onSetMenuOpen?.(false);
+        }
+      },
       onEnd: () => {
         engine.render.setTourDemo(null);
         tourDemoRef.current = null;
@@ -481,6 +527,11 @@ export function GameScreen({
           engine.setMode("staff");
         }
         tourPrevModeRef.current = null;
+        const teardown = endTourMenuLifecycle(tourMenuLifecycleRef.current);
+        tourMenuLifecycleRef.current = teardown.state;
+        if (teardown.menuAction === "close") {
+          latestRef.current.onSetMenuOpen?.(false);
+        }
       },
       resolvers: {
         "game-incoming": () => resolveDemoRegion("incoming"),

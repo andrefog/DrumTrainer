@@ -71,6 +71,67 @@
 
 .dt-tour-scrim-fill {
   fill: rgba(2, 6, 23, 0.68);
+  pointer-events: all;
+}
+
+/* AppMenu compact header with circular "?" TourHelpButton + Close button */
+.menu-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.menu-drawer-title {
+  font-family: var(--dt-font-display, inherit);
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: var(--dt-text-primary, inherit);
+  letter-spacing: 0.01em;
+}
+
+.menu-drawer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.menu-close-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid var(--dt-ctrl-secondary-border, var(--dt-border, #cbd5e1));
+  border-bottom-width: 4px;
+  background: var(--dt-ctrl-secondary-bg, var(--dt-card-bg, #ffffff));
+  color: var(--dt-ctrl-secondary-text, var(--dt-text-primary, #0f172a));
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  flex-shrink: 0;
+  transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 140ms ease, border-color 140ms ease;
+}
+
+.menu-close-btn:hover {
+  filter: brightness(1.04);
+  border-color: var(--dt-border-accent, var(--dt-brand-primary, #0284c7));
+}
+
+.menu-close-btn:active {
+  transform: translateY(2px) scale(0.96);
+}
+
+.menu-close-btn:focus-visible {
+  outline: 3px solid var(--dt-brand-primary, #0284c7);
+  outline-offset: 2px;
 }
 
 .dt-tour-spotlight-ring {

@@ -105,8 +105,8 @@ export function TourOverlay({
 
       const r = resolveStepViewportRect(step, effectiveVirtualResolver);
       if (!r) {
-        if (effectiveVirtualResolver && allowAutoSkip) {
-          // Virtual resolver still returned null after rAF (canvas collapsed/unavailable): safely skip step
+        if ((effectiveVirtualResolver || step.deferredMount) && allowAutoSkip) {
+          // Virtual or deferred target still unavailable after mount/animation settle: safely skip
           onNext();
           return;
         }
@@ -139,67 +139,87 @@ export function TourOverlay({
     [effectiveVirtualResolver, onNext, pad, step],
   );
 
-  // Smoothly scroll off-screen DOM targets into view & track resize/scroll for both DOM and virtual targets
+  // Smoothly scroll off-screen DOM targets into view & track resize/scroll for both DOM, deferred, and virtual targets
   useEffect(() => {
-    const el = effectiveVirtualResolver ? null : findTarget(step.target);
-    if (el) {
-      const r = el.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const outOfView = r.left < 16 || r.right > vw - 16 || r.top < 16 || r.bottom > vh - 16;
-      if (outOfView && typeof el.scrollIntoView === "function") {
-        el.scrollIntoView({
-          behavior: prefersReducedMotion() ? "auto" : "smooth",
-          block: "nearest",
-          inline: "center",
-        });
+    let observedTarget: HTMLElement | null = null;
+    let scrolledTarget = false;
+    const ro =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => scheduleMeasure(false)) : null;
+
+    const attachDomTarget = () => {
+      if (effectiveVirtualResolver) return;
+      const el = findTarget(step.target);
+      if (!el) return;
+      if (observedTarget !== el) {
+        if (observedTarget) ro?.unobserve(observedTarget);
+        observedTarget = el;
+        ro?.observe(el);
       }
-    }
+      if (!scrolledTarget) {
+        const r = el.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const outOfView = r.left < 16 || r.right > vw - 16 || r.top < 16 || r.bottom > vh - 16;
+        if (outOfView && typeof el.scrollIntoView === "function") {
+          scrolledTarget = true;
+          el.scrollIntoView({
+            behavior: prefersReducedMotion() ? "auto" : "smooth",
+            block: "nearest",
+            inline: "center",
+          });
+        }
+      }
+    };
 
     let rafId = 0;
-    const scheduleMeasure = () => {
+    const scheduleMeasure = (allowAutoSkip: boolean) => {
       if (rafId) window.cancelAnimationFrame(rafId);
       rafId = window.requestAnimationFrame(() => {
         rafId = 0;
-        measure(true);
+        attachDomTarget();
+        measure(allowAutoSkip);
       });
     };
 
-    scheduleMeasure();
-    const settleTimer = window.setTimeout(scheduleMeasure, 320);
+    attachDomTarget();
+    // For deferredMount targets (e.g. AppMenu opening with 160ms animation), wait until post-animation
+    // before allowing auto-skip so we never silently skip while the drawer is still mounting.
+    scheduleMeasure(!step.deferredMount);
+    const animTimer = window.setTimeout(() => scheduleMeasure(false), 180);
+    const settleTimer = window.setTimeout(() => scheduleMeasure(true), 360);
 
-    const ro =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleMeasure) : null;
-    if (el) ro?.observe(el);
-    else if (typeof document !== "undefined") {
-      // Also observe the game canvas/body for virtual canvas targets when split-screen changes
+    if (effectiveVirtualResolver && typeof document !== "undefined") {
+      // Also observe the game canvas for virtual canvas targets when split-screen changes
       const canvas = document.querySelector<HTMLElement>(".game-canvas");
       if (canvas) ro?.observe(canvas);
     }
     if (popoverRef.current) ro?.observe(popoverRef.current);
 
-    window.addEventListener("resize", scheduleMeasure);
-    window.addEventListener("scroll", scheduleMeasure, true);
+    const onViewportChange = () => scheduleMeasure(false);
+    window.addEventListener("resize", onViewportChange);
+    window.addEventListener("scroll", onViewportChange, true);
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(animTimer);
       window.clearTimeout(settleTimer);
       ro?.disconnect();
-      window.removeEventListener("resize", scheduleMeasure);
-      window.removeEventListener("scroll", scheduleMeasure, true);
+      window.removeEventListener("resize", onViewportChange);
+      window.removeEventListener("scroll", onViewportChange, true);
     };
-  }, [effectiveVirtualResolver, measure, step.target]);
+  }, [effectiveVirtualResolver, measure, step.deferredMount, step.target]);
 
   useLayoutEffect(() => {
     // Wait until rAF before auto-skipping virtual targets so newly activated canvas demos can paint first
     measure(false);
   }, [measure, stepIndex]);
 
-  // Keyboard navigation: ArrowRight, ArrowLeft, Escape
+  // Keyboard navigation: ArrowRight, ArrowLeft, Escape (capture phase takes strict priority over AppMenu/modals)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
+        event.stopImmediatePropagation?.();
         onClose();
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
@@ -258,6 +278,14 @@ export function TourOverlay({
           height={viewport.height}
           className="dt-tour-scrim-fill"
           mask={`url(#${maskId})`}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
         />
       </svg>
 

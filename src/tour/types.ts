@@ -1,6 +1,6 @@
 import type { ExperienceMode } from "../theme/themes";
 
-export type TourScreenId = "learn" | "train" | "game" | "studio" | "stats";
+export type TourScreenId = "learn" | "train" | "game" | "menu" | "studio" | "stats";
 
 export type TourPlacement = "auto" | "top" | "bottom" | "left" | "right";
 
@@ -22,6 +22,14 @@ export type TourStep = {
   readonly placement?: TourPlacement;
   /** Spotlight cutout padding around the target bounding rect (default 8px). */
   readonly padding?: number;
+  /**
+   * When true, the target element mounts dynamically when entering the step (e.g. a drawer/menu
+   * opened via `onEnter` / `onStepChange`), so `startTour` preserves it in the step queue and
+   * `TourOverlay` waits for mount/animation before measuring.
+   */
+  readonly deferredMount?: boolean;
+  /** Optional experience-mode filter when a control only exists in certain experience modes. */
+  readonly experienceModes?: readonly ExperienceMode[];
   /** Optional direct dynamic viewport rectangle resolver (e.g. Canvas sub-regions). */
   readonly getTargetRect?: TourRectResolver;
   /** Optional lifecycle hook invoked when this step becomes active. */
@@ -81,9 +89,15 @@ export function reduceTourState(state: TourState, action: TourAction): TourState
 /** Filters a tour's steps down to targets currently mounted/present, skipping missing elements safely. */
 export function resolveVisibleTourSteps(
   steps: readonly TourStep[],
-  isTargetPresent: (target: string) => boolean,
+  isTargetPresent: (target: string, step: TourStep) => boolean,
+  experienceMode?: ExperienceMode,
 ): TourStep[] {
-  return steps.filter((step) => isTargetPresent(step.target));
+  return steps.filter((step) => {
+    if (experienceMode && step.experienceModes && !step.experienceModes.includes(experienceMode)) {
+      return false;
+    }
+    return isTargetPresent(step.target, step);
+  });
 }
 
 export function resolveStepCopy(
