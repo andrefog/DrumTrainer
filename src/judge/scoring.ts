@@ -11,8 +11,8 @@ export type HitClass = Judgment;
 export const TIMING_WINDOW = 8;
 export const TIMING_DEADZONE_MS = 12;
 
-export type TimingLabel = "Correndo" | "Atrasando" | "No tempo";
-export type TendencyLabel = "adiantado" | "atrasado" | "no tempo";
+export type TimingLabel = "Correndo" | "Atrasando" | "No tempo" | "Sem batidas";
+export type TendencyLabel = "adiantado" | "atrasado" | "no tempo" | "sem batidas";
 
 export type SessionSummary = {
   score: number;
@@ -22,7 +22,8 @@ export type SessionSummary = {
   poor?: number;
   miss: number;
   maxCombo: number;
-  averageMs: number;
+  /** Average timing offset in ms across real matched hits; `null` when no real hits occurred. */
+  averageMs: number | null;
   tendency: TendencyLabel;
   /** Timing stability (standard deviation in ms) across all matched hits in the session. */
   jitterMs?: number;
@@ -177,13 +178,21 @@ export class Scoreboard {
     }
   }
 
-  averageMs(): number {
+  averageMs(): number | null {
+    if (this.samples.length === 0) return null;
     return averageTiming(this.samples);
   }
 
   summary(): SessionSummary {
+    const totalHits = this.perfect + this.good + this.poor;
     const timing = computeTimingStats(this.allHitDeltasMs);
-    const averageMs = timing.sampleCount > 0 ? timing.avgOffsetMs : this.averageMs();
+    const hasRealHits = totalHits > 0 && (timing.sampleCount > 0 || this.samples.length > 0);
+    const averageMs = hasRealHits
+      ? timing.sampleCount > 0
+        ? timing.avgOffsetMs
+        : averageTiming(this.samples)
+      : null;
+    const tendency: TendencyLabel = averageMs === null ? "sem batidas" : tendencyLabel(averageMs);
     const pieceStatsCopy: Partial<Record<PieceId, PieceHitStats>> = {};
     for (const [piece, stats] of Object.entries(this.pieceStats) as [PieceId, PieceHitStats | undefined][]) {
       if (stats) {
@@ -199,8 +208,8 @@ export class Scoreboard {
       miss: this.miss,
       maxCombo: this.maxCombo,
       averageMs,
-      tendency: tendencyLabel(averageMs),
-      jitterMs: timing.jitterMs,
+      tendency,
+      jitterMs: hasRealHits ? timing.jitterMs : 0,
       hitDeltasMs: [...this.allHitDeltasMs],
       maxPerfectStreak: this.maxPerfectStreak,
       pieceStats: pieceStatsCopy,

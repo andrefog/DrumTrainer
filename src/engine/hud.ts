@@ -9,6 +9,7 @@ export function judgmentText(kind: Judgment | null): [string, string] {
   return ["—", ""];
 }
 
-export function formatDeltaMs(ms: number): string {
+export function formatDeltaMs(ms: number | null | undefined): string {
+  if (ms == null || !Number.isFinite(ms)) return "Δ —";
   return `Δ ${ms > 0 ? "+" : ""}${ms} ms`;
 }

@@ -24,7 +24,7 @@ export type JudgeListeners = {
 export class HitJudge {
   board = new Scoreboard();
   lastJudgment: Judgment | null = null;
-  lastMs = 0;
+  lastMs: number | null = null;
   floaters: Floater[] = [];
   receptorPulse = [0, 0, 0, 0];
   kickFlash = 0;
@@ -73,7 +73,7 @@ export class HitJudge {
   reset() {
     this.board.reset();
     this.lastJudgment = null;
-    this.lastMs = 0;
+    this.lastMs = null;
     this.floaters = [];
     this.receptorPulse = [0, 0, 0, 0];
     this.kickFlash = 0;
@@ -463,7 +463,7 @@ export class HitJudge {
         note.judgment = "miss";
         this.board.markMiss(note.piece);
         this.lastJudgment = "miss";
-        this.lastMs = Math.round(late * 1000);
+        // Automatic overdue misses must NEVER pollute `lastMs` (timing delta is strictly for real hits).
         const meta = JUDGMENT_DISPLAY.miss;
         this.floaters.push({
           text: meta.floater,

@@ -1019,6 +1019,7 @@ export function GameScreen({
         padRefsMap={padRefsMap}
         hasAnimatedSky={hasAnimatedTheme}
         onStageSizeChange={setStageSize}
+        comboTourTarget={!showPerspectiveMascot}
         gameStageOverlay={
           <>
             {showPerspectiveMascot && perspectiveHudSlot ? (
@@ -1029,7 +1030,7 @@ export function GameScreen({
                 combo={hud.combo}
                 score={hud.score}
                 slot={perspectiveHudSlot}
-                pro={pro}
+                pro={false}
                 hud={hud}
               />
             ) : null}
@@ -1043,7 +1044,7 @@ export function GameScreen({
                 mascot={null}
                 expression={mascotExpression}
                 meter={mascotMeter}
-                hideCombo={showPerspectiveMascot}
+                hideCombo={true}
                 hudMode={perspectiveHudSlot?.placement ?? "edge-dock"}
               />
             ) : null}
@@ -1061,6 +1062,7 @@ export function GameScreen({
                 mascot={null}
                 expression={mood.expression}
                 meter={mood.meter}
+                hideCombo={true}
               />
             ) : null}
             {hud.countIn ? (
