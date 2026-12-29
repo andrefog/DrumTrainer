@@ -4,9 +4,9 @@ import { extractWaitPassage, type WaitPassage } from "../engine/waitPassage";
 import { beatForSheetBar, loopSpanForBars, shouldDisableLoopOnSeek } from "../notation/sheetSeek";
 import {
   IDLE_TWO_TAP_MARK,
-  toggleTwoTapMark,
   type TwoTapMarkState,
 } from "../notation/sheetSelection";
+import { melodicsHitX } from "../render/missedNote";
 import {
   AUTO_STICKING_TOAST_MESSAGE,
   hasExplicitSticking,
@@ -51,7 +51,7 @@ import { PieceFooter } from "./PieceFooter";
 import { PerspectiveMascotHud, PlayOverlay } from "./PlayOverlay";
 import { PlayTopBar } from "./PlayTopBar";
 import type { AudioOutputProfileId } from "../audio/outputLatency";
-import { CloseIcon, PagedStaffIcon, RangeBracketIcon, RollingStaffIcon, StaffPanelIcon } from "./toolIcons";
+import { PagedStaffIcon, RollingStaffIcon, StaffPanelIcon } from "./toolIcons";
 import { SeparationProgressBalloon } from "./SeparationProgressBalloon";
 import { SheetView } from "./SheetView";
 import { ToastMessage } from "./ToastMessage";
@@ -284,7 +284,11 @@ export function GameScreen({
   const stageSplitRef = useRef<HTMLDivElement>(null);
   const padRefsMap = useRef<Partial<Record<PieceId, PadSvgRefs>>>({});
   const pressedStateRef = useRef<Partial<Record<PieceId, boolean>>>({});
-  const [stageSize, setStageSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
+  const [stageSize, setStageSize] = useState<{ width: number; height: number; offsetLeft: number }>({
+    width: 0,
+    height: 0,
+    offsetLeft: 0,
+  });
 
   const hasAnimatedTheme = themeHasAnimations(theme);
   useLayoutEffect(() => {
@@ -312,13 +316,18 @@ export function GameScreen({
     const measure = () => {
       const width = wrap.clientWidth;
       const height = wrap.clientHeight;
-      setStageSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+      const offsetLeft = wrap.offsetLeft;
+      setStageSize((prev) =>
+        prev.width === width && prev.height === height && prev.offsetLeft === offsetLeft
+          ? prev
+          : { width, height, offsetLeft },
+      );
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(wrap);
     return () => ro.disconnect();
-  }, []);
+  }, [trainer.mode, sheetDock, budget.visiblePane]);
 
   useEffect(() => {
     onProfile(profileId ?? "generic");
@@ -409,6 +418,11 @@ export function GameScreen({
   const visible = budget.visiblePane;
   const scoreOpen = visible !== "highway";
   const sheetInBottom = visible === "both" && trainer.mode !== "staff" && sheetDock === "bottom";
+  // In 2D (melodics) + bottom rolling strip, align the staff playhead vertically with the 2D Hit Line.
+  const bottomRollingAnchorX =
+    sheetInBottom && trainer.mode === "melodics" && bottomSheetFlow === "rolling" && stageSize.width >= 120
+      ? Math.round(stageSize.offsetLeft + melodicsHitX(stageSize.width))
+      : null;
   const beats = engine.loop.score?.timeSignature[0] ?? 4;
   const separating = trainer.separatePhase === "download" || trainer.separatePhase === "separate";
 
@@ -1047,80 +1061,10 @@ export function GameScreen({
         </section>
         <section
           className={`sheet-pane${sheetInBottom ? " is-bottom" : ""}`}
+          data-sheet-dock={sheetInBottom ? "bottom" : "side"}
           data-tour={visible === "both" ? "game-aux-sheet" : undefined}
           aria-label="Partitura"
         >
-          {sheetInBottom ? (
-            <div className="sheet-bottom-dock-controls" role="group" aria-label="Controles da partitura inferior">
-              <button
-                type="button"
-                className={`sheet-mark-btn${markMode.active ? " is-active" : ""}`}
-                aria-pressed={markMode.active}
-                aria-label={markMode.active ? "Cancelar marcação de trecho" : "Marcar trecho (2 toques)"}
-                title={markMode.active ? "Cancelar marcação de trecho" : "Marcar trecho (2 toques)"}
-                onClick={() => handleMarkModeChange(toggleTwoTapMark(markMode))}
-              >
-                <RangeBracketIcon />
-                <span>Marcar</span>
-              </button>
-              {activeSelection ? (
-                <button
-                  type="button"
-                  className="sheet-clear-sel-btn"
-                  aria-label="Limpar seleção"
-                  title="Limpar seleção"
-                  onClick={handleClearSelection}
-                >
-                  <CloseIcon />
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className="sheet-train-btn"
-                disabled={trainMeta.disabled}
-                aria-label={trainMeta.tooltip}
-                title={trainMeta.tooltip}
-                onClick={handleOpenWaitMode}
-              >
-                <span>Treinar</span>
-                {trainMeta.rangeLabel && !trainMeta.disabled ? (
-                  <span className="sheet-train-range">{trainMeta.rangeLabel}</span>
-                ) : null}
-              </button>
-              {onBottomSheetFlow ? (
-                <button
-                  type="button"
-                  className={`sheet-bottom-flow-btn round-btn${bottomSheetFlow === "rolling" ? " is-on" : ""}`}
-                  data-bottom-sheet-flow={bottomSheetFlow}
-                  aria-pressed={bottomSheetFlow === "rolling"}
-                  aria-label={
-                    bottomSheetFlow === "rolling"
-                      ? "Partitura rolante contínua (trocar para por linha fixa)"
-                      : "Partitura fixa por linha (trocar para rolante contínua)"
-                  }
-                  title={
-                    bottomSheetFlow === "rolling"
-                      ? "Rolando (contínuo) — clique para Por linha"
-                      : "Por linha (fixa) — clique para Rolando"
-                  }
-                  onClick={() => onBottomSheetFlow(bottomSheetFlow === "rolling" ? "paged" : "rolling")}
-                >
-                  {bottomSheetFlow === "rolling" ? <RollingStaffIcon /> : <PagedStaffIcon />}
-                </button>
-              ) : null}
-              {onSheetDock ? (
-                <button
-                  type="button"
-                  className="sheet-bottom-to-side-btn round-btn"
-                  aria-label="Mover partitura para a lateral"
-                  title="Mover partitura para a lateral"
-                  onClick={() => onSheetDock("side")}
-                >
-                  <StaffPanelIcon />
-                </button>
-              ) : null}
-            </div>
-          ) : null}
           <SheetView
             score={sheetScore}
             form={sheetForm}
@@ -1143,15 +1087,28 @@ export function GameScreen({
             markMode={markMode}
             onMarkModeChange={handleMarkModeChange}
             onEditInStudio={canForkCopy && (onEditInStudio || onForkCopy) ? handleTopBarForkCopy : undefined}
-            onDockBottom={onSheetDock && trainer.mode !== "staff" ? () => onSheetDock("bottom") : undefined}
+            onDockBottom={
+              onSheetDock && trainer.mode !== "staff" && budget.canShowBottomSheet
+                ? () => onSheetDock("bottom")
+                : undefined
+            }
             leanBottom={sheetInBottom}
             bottomFlow={bottomSheetFlow}
+            bottomRollingAnchorX={bottomRollingAnchorX}
             onForm={onSheetForm}
             onSelect={onBars}
             onSeek={onSeekBar}
             collapseLabel="Recolher partitura"
             onCollapse={toggleScore}
           />
+          {sheetInBottom ? (
+            <BottomSheetDockControls
+              bottomSheetFlow={bottomSheetFlow}
+              onBottomSheetFlow={onBottomSheetFlow}
+              canDockSide={budget.canShowSideSheet}
+              onDockSide={onSheetDock ? () => onSheetDock("side") : undefined}
+            />
+          ) : null}
         </section>
       </div>
 
@@ -1212,6 +1169,61 @@ export function GameScreen({
     ) : null}
     <ToastMessage message={toast.message} tone={toast.tone} theme={theme} onDismiss={toast.dismiss} />
     </>
+  );
+}
+
+/**
+ * Compact reading & dock-position strip reserved on the right edge of the bottom-docked
+ * auxiliary sheet (`sheetDock === "bottom"`). Intentionally omits `Marcar` and `Treinar`
+ * so the horizontal staff stays uncluttered and noteheads are never covered.
+ */
+export function BottomSheetDockControls({
+  bottomSheetFlow,
+  onBottomSheetFlow,
+  canDockSide = true,
+  onDockSide,
+}: {
+  bottomSheetFlow: BottomSheetFlow;
+  onBottomSheetFlow?: (flow: BottomSheetFlow) => void;
+  canDockSide?: boolean;
+  onDockSide?: () => void;
+}) {
+  if (!onBottomSheetFlow && !(canDockSide && onDockSide)) return null;
+  return (
+    <div className="sheet-bottom-dock-controls" role="group" aria-label="Controles da partitura inferior">
+      {onBottomSheetFlow ? (
+        <button
+          type="button"
+          className={`sheet-bottom-flow-btn round-btn${bottomSheetFlow === "rolling" ? " is-on" : ""}`}
+          data-bottom-sheet-flow={bottomSheetFlow}
+          aria-pressed={bottomSheetFlow === "rolling"}
+          aria-label={
+            bottomSheetFlow === "rolling"
+              ? "Partitura rolante contínua (trocar para por linha fixa)"
+              : "Partitura fixa por linha (trocar para rolante contínua)"
+          }
+          title={
+            bottomSheetFlow === "rolling"
+              ? "Rolando (contínuo) — clique para Por linha"
+              : "Por linha (fixa) — clique para Rolando"
+          }
+          onClick={() => onBottomSheetFlow(bottomSheetFlow === "rolling" ? "paged" : "rolling")}
+        >
+          {bottomSheetFlow === "rolling" ? <RollingStaffIcon /> : <PagedStaffIcon />}
+        </button>
+      ) : null}
+      {canDockSide && onDockSide ? (
+        <button
+          type="button"
+          className="sheet-bottom-to-side-btn round-btn"
+          aria-label="Mover partitura para a lateral"
+          title="Mover partitura para a lateral"
+          onClick={onDockSide}
+        >
+          <StaffPanelIcon />
+        </button>
+      ) : null}
+    </div>
   );
 }
 

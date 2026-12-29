@@ -84,10 +84,10 @@ export const GAME_TOUR: TourDefinition = {
       target: "game-aux-sheet",
       placement: "left",
       copy: {
-        title: "Partitura Auxiliar e Botão Treinar",
-        body: "Clique e arraste nos compassos da partitura auxiliar para isolar um trecho difícil e clique em Treinar para praticar no Modo Espera.",
-        kidsTitle: "Treinar um Pedacinho 🔍",
-        kidsBody: "Escolha um pedacinho da partitura e aperte Treinar para praticar bem devagar!",
+        title: "Partitura Auxiliar",
+        body: "Acompanhe a partitura sincronizada com a pista (3D ou 2D), ancorada na lateral ou embaixo. Na lateral você também pode marcar compassos e clicar em Treinar para praticar no Modo Espera.",
+        kidsTitle: "Partitura Junto com a Pista 🎼",
+        kidsBody: "Veja as notas na partitura junto com a pista 3D ou 2D! Você pode deixá-la do lado ou embaixo.",
       },
     },
     {

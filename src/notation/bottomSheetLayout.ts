@@ -5,11 +5,32 @@
  */
 
 import type { BottomSheetFlow } from "../prefs/uiPrefs";
+import { melodicsHitX } from "../render/missedNote";
 
 export const BOTTOM_ROLLING_ANCHOR_RATIO = 0.22;
 export const BOTTOM_ROLLING_ANCHOR_MIN_PX = 64;
 export const BOTTOM_ROLLING_ANCHOR_MAX_PX = 220;
+export const BOTTOM_ROLLING_ALIGNED_MAX_RATIO = 0.45;
 export const BOTTOM_MIN_MEASURE_W = 148;
+
+/**
+ * Computes the horizontal playhead anchor X (in strip-viewport px) that vertically aligns
+ * the bottom rolling auxiliary staff with the 2D Melodics Hit Line (`melodicsHitX(stageWidth)`),
+ * safely clamped on very narrow screens so upcoming notation always retains comfortable lookahead.
+ */
+export function computeAligned2DBottomAnchorX(input: {
+  stageWidth: number;
+  laneRailOffsetPx: number;
+  stripViewportW: number;
+}): number | null {
+  if (input.stageWidth < 120 || input.stripViewportW < 200) return null;
+  const rawX = Math.round(Math.max(0, input.laneRailOffsetPx) + melodicsHitX(input.stageWidth));
+  const maxSafeX = Math.max(
+    BOTTOM_ROLLING_ANCHOR_MIN_PX,
+    Math.round(input.stripViewportW * BOTTOM_ROLLING_ALIGNED_MAX_RATIO),
+  );
+  return Math.max(BOTTOM_ROLLING_ANCHOR_MIN_PX, Math.min(maxSafeX, rawX));
+}
 
 export type BottomStripGeometry = {
   /** Number of full measures visible side-by-side per page in `paged` mode. */
@@ -74,6 +95,8 @@ export function computeBottomStripPlayhead(input: {
   measureW: number;
   measuresPerPage: number;
   viewportW: number;
+  /** Optional explicit rolling hit-line X (px) to align vertically with the 2D Melodics hit line. */
+  rollingAnchorX?: number | null;
 }): BottomStripPlayheadTransform {
   const safeW = Math.max(200, input.viewportW);
   const safeMeasureW = Math.max(1, input.measureW);
@@ -81,10 +104,18 @@ export function computeBottomStripPlayhead(input: {
   const perPage = Math.max(1, Math.floor(input.measuresPerPage));
 
   if (input.mode === "rolling") {
-    const hitX = Math.max(
+    const defaultHitX = Math.max(
       BOTTOM_ROLLING_ANCHOR_MIN_PX,
       Math.min(BOTTOM_ROLLING_ANCHOR_MAX_PX, Math.round(safeW * BOTTOM_ROLLING_ANCHOR_RATIO)),
     );
+    const maxAlignedX = Math.max(
+      BOTTOM_ROLLING_ANCHOR_MIN_PX,
+      Math.round(safeW * BOTTOM_ROLLING_ALIGNED_MAX_RATIO),
+    );
+    const hitX =
+      input.rollingAnchorX != null && Number.isFinite(input.rollingAnchorX)
+        ? Math.max(BOTTOM_ROLLING_ANCHOR_MIN_PX, Math.min(maxAlignedX, Math.round(input.rollingAnchorX)))
+        : defaultHitX;
     const contentPlayheadX = safeMeasure * safeMeasureW + input.noteOffsetX;
     return {
       trackTranslateX: hitX - contentPlayheadX,

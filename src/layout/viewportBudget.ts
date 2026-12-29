@@ -55,7 +55,11 @@ export type ViewportLayoutBudget = {
   orientation: ViewportOrientation;
   /** P1: compact vertical header & chrome on low-height landscape phones or narrow screens. */
   compactHeader: boolean;
-  /** P2: true when viewport budget supports a healthy 2-column split (Highway + Aux Sheet). */
+  /** P2: true when viewport budget supports a healthy 2-column side split (Highway + Aux Sheet). */
+  canShowSideSheet: boolean;
+  /** P2: true when viewport budget supports a compact bottom auxiliary sheet strip below the highway. */
+  canShowBottomSheet: boolean;
+  /** P2: true when viewport budget supports the currently chosen auxiliary sheet dock (`side` or `bottom`). */
   canShowAuxSheet: boolean;
   /** P2: whether to display the auxiliary sheet toggle button in the top bar. */
   showAuxSheetToggle: boolean;
@@ -94,6 +98,8 @@ export function computeViewportLayoutBudget(input: ViewportBudgetInput): Viewpor
       height,
       orientation,
       compactHeader,
+      canShowSideSheet: false,
+      canShowBottomSheet: false,
       canShowAuxSheet: false,
       showAuxSheetToggle: false,
       auxSheetVisible: false,
@@ -160,6 +166,8 @@ export function computeViewportLayoutBudget(input: ViewportBudgetInput): Viewpor
     height,
     orientation,
     compactHeader,
+    canShowSideSheet,
+    canShowBottomSheet,
     canShowAuxSheet,
     showAuxSheetToggle,
     auxSheetVisible,
