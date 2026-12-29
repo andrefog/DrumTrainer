@@ -471,23 +471,23 @@
   pointer-events: none;
   user-select: none;
   object-fit: contain;
-  opacity: 0.9;
-  filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.14));
+  opacity: 0.96;
+  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.14));
 }
 .kids-rm-biome-prop.is-snare {
-  width: clamp(104px, 14vh, 138px);
+  width: clamp(94px, 13.5vh, 130px);
   height: auto;
 }
 .kids-rm-biome-prop.is-kick {
-  width: clamp(114px, 15.5vh, 152px);
+  width: clamp(102px, 14.5vh, 140px);
   height: auto;
 }
 .kids-rm-biome-prop.is-hihat {
-  width: clamp(82px, 12vh, 114px);
+  width: clamp(78px, 11.8vh, 108px);
   height: auto;
 }
 .kids-rm-biome-prop.is-crash {
-  width: clamp(92px, 13vh, 126px);
+  width: clamp(86px, 12.5vh, 118px);
   height: auto;
 }
 .kids-rm-biome-head {
