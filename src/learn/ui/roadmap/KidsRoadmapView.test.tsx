@@ -86,7 +86,7 @@ describe("KidsRoadmapView illustrated WebP props & treasure chest", () => {
     expect(html).toContain("kids-rm-chest-glow");
   });
 
-  it("anchors road props right along the S-curve band (39..63% vertical) rather than outer viewport edges", () => {
+  it("places road props inside the open S-curve hollows above valley nodes without overlapping road or active mascot", () => {
     const model = buildRoadmapModel({
       catalog: STARTER_CURRICULUM,
       cards: unitCards(STARTER_CURRICULUM, {}, "kids"),
@@ -99,11 +99,23 @@ describe("KidsRoadmapView illustrated WebP props & treasure chest", () => {
       experienceMode: "kids",
     });
 
-    const props = buildKidsRoadmapRoadProps(model.chapters, model.kidsStageHeight);
+    const props = buildKidsRoadmapRoadProps(model.chapters, model.kidsStageHeight, model.activeLessonId);
     expect(props.length).toBeGreaterThanOrEqual(model.chapters.length);
     for (const p of props) {
-      expect(p.yPct).toBeGreaterThanOrEqual(39);
-      expect(p.yPct).toBeLessThanOrEqual(63);
+      expect(p.yPct).toBeGreaterThanOrEqual(36);
+      expect(p.yPct).toBeLessThanOrEqual(42);
+    }
+
+    // If a valley lesson is active, its hollow is skipped so the mascot pin never collides with a prop
+    const firstValley = model.chapters[0].lessons.find((l) => l.kidsY >= model.kidsStageHeight * 0.58);
+    expect(firstValley).toBeTruthy();
+    if (firstValley) {
+      const propsWithActiveValley = buildKidsRoadmapRoadProps(
+        model.chapters,
+        model.kidsStageHeight,
+        firstValley.id,
+      );
+      expect(propsWithActiveValley.some((p) => p.x === Math.round(firstValley.kidsX))).toBe(false);
     }
   });
 });

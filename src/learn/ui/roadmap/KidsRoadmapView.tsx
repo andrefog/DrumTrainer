@@ -223,8 +223,8 @@ export function KidsRoadmapView({
     [curvePoints, model.activeBoardIndex],
   );
   const roadProps = useMemo(
-    () => buildKidsRoadmapRoadProps(model.chapters, model.kidsStageHeight),
-    [model.chapters, model.kidsStageHeight],
+    () => buildKidsRoadmapRoadProps(model.chapters, model.kidsStageHeight, model.activeLessonId),
+    [model.chapters, model.kidsStageHeight, model.activeLessonId],
   );
 
   const handleLessonClick = (lesson: RoadmapLessonNode) => {

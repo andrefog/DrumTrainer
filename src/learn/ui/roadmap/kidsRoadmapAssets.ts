@@ -18,9 +18,9 @@ export type KidsRoadPropPlacement = {
   readonly key: string;
   readonly id: KidsBiomePropId;
   readonly src: string;
-  /** Absolute X coordinate in Kids roadmap stage pixels, anchored right along the S-curve. */
+  /** Absolute X coordinate centered directly inside an S-curve valley hollow. */
   readonly x: number;
-  /** Vertical percentage (`38..64%`) aligned directly with the S-curve band (never near outer edges). */
+  /** Vertical percentage (`~39%`) centered inside the open U-bend above a valley node (zero road/node overlap). */
   readonly yPct: number;
   readonly tiltDeg: number;
 };
@@ -28,7 +28,7 @@ export type KidsRoadPropPlacement = {
 /**
  * Illustrated WebP assets for the Kids adventure roadmap:
  * - Closed & opened treasure chest rewards
- * - 4 rotating background drum-kit props (snare, kick, hi-hat, crash)
+ * - 4 rotating drum-kit illustrations placed inside the open S-curve bends (snare, kick, hi-hat, crash)
  */
 export const KIDS_ROADMAP_CHEST_ASSETS = {
   closed: chestClosedUrl,
@@ -36,10 +36,10 @@ export const KIDS_ROADMAP_CHEST_ASSETS = {
 } as const;
 
 export const KIDS_ROADMAP_BIOME_PROPS: readonly KidsBiomePropAsset[] = [
-  { id: "snare", src: snarePropUrl, baseTiltDeg: -7 },
-  { id: "kick", src: kickPropUrl, baseTiltDeg: -4 },
-  { id: "hihat", src: hihatPropUrl, baseTiltDeg: 4 },
-  { id: "crash", src: crashPropUrl, baseTiltDeg: 7 },
+  { id: "snare", src: snarePropUrl, baseTiltDeg: -6 },
+  { id: "kick", src: kickPropUrl, baseTiltDeg: -3 },
+  { id: "hihat", src: hihatPropUrl, baseTiltDeg: 3 },
+  { id: "crash", src: crashPropUrl, baseTiltDeg: 6 },
 ] as const;
 
 export function biomePropForChapterIndex(index: number): KidsBiomePropAsset {
@@ -47,61 +47,61 @@ export function biomePropForChapterIndex(index: number): KidsBiomePropAsset {
   return KIDS_ROADMAP_BIOME_PROPS[safe % KIDS_ROADMAP_BIOME_PROPS.length];
 }
 
-const PROP_NODE_STRIDE = 3;
-
 /**
- * Computes decorative drum prop anchors tucked directly alongside / behind the S-curve bends
- * of each chapter so they always hug the roadmap regardless of viewport height.
+ * Computes decorative drum-kit prop coordinates nestled directly inside the open U-bend hollows
+ * ("vãos das curvas") of the S-curve road:
+ * - Centered horizontally at each valley node (`kidsY >= 290`, framed between its left/right peak nodes
+ *   ~248px away on both sides).
+ * - Positioned vertically inside the open bowl right above the valley curve (`~39%` of stage height),
+ *   so the illustration is fully unobstructed (never hidden behind the road, never overlapping pads,
+ *   labels, chapter badges, or the bottom dock).
+ * - Automatically skips the active lesson's valley so the "Você está aqui!" mascot pin has clear space.
  */
 export function buildKidsRoadmapRoadProps(
   chapters: readonly RoadmapChapter[],
   stageHeight: number,
+  activeLessonId: string | null = null,
 ): KidsRoadPropPlacement[] {
   const safeH = stageHeight > 0 ? stageHeight : 500;
+  const valleyThresholdY = safeH * 0.58; // Peaks sit at ~41-42% (206-212), valleys at ~67-68% (336-342)
   const props: KidsRoadPropPlacement[] = [];
 
   for (let chapterIdx = 0; chapterIdx < chapters.length; chapterIdx++) {
     const chapter = chapters[chapterIdx];
-    const nodes = [...chapter.lessons, chapter.checkpoint];
-    if (nodes.length === 0) continue;
+    const valleys = chapter.lessons.filter(
+      (lesson) => lesson.kidsY >= valleyThresholdY && lesson.id !== activeLessonId,
+    );
 
-    if (nodes.length === 1) {
-      const only = nodes[0];
+    if (valleys.length === 0) {
+      // Fallback for very short chapters without a free valley node: tuck cleanly beside the chapter midpoint
+      const anchorX = Math.round((chapter.kidsXStart + chapter.kidsXEnd) / 2);
       const asset = biomePropForChapterIndex(chapterIdx);
-      const yPct = clampPct((only.kidsY / safeH) * 100, 38, 64);
       props.push({
         key: `${chapter.id}-prop-0`,
         id: asset.id,
         src: asset.src,
-        x: Math.max(chapter.kidsXStart + 64, only.kidsX - 96),
-        yPct,
+        x: anchorX,
+        yPct: 39,
         tiltDeg: asset.baseTiltDeg,
       });
       continue;
     }
 
-    let slot = 0;
-    for (let i = 0; i < nodes.length - 1; i += PROP_NODE_STRIDE) {
-      const a = nodes[i];
-      const b = nodes[i + 1];
+    for (let slot = 0; slot < valleys.length; slot++) {
+      const valley = valleys[slot];
       const asset = biomePropForChapterIndex(chapterIdx + slot);
-      const midX = Math.round((a.kidsX + b.kidsX) / 2);
-      const midY = (a.kidsY + b.kidsY) / 2;
-      // Tuck slightly above or below the midpoint directly behind the S-curve sweep
-      const curveGoingDown = a.kidsY < b.kidsY;
-      const anchorY = curveGoingDown ? midY - 62 : midY + 46;
-      const yPct = clampPct((anchorY / safeH) * 100, 39, 63);
-      const x = Math.min(chapter.kidsXEnd - 72, Math.max(chapter.kidsXStart + 72, midX + 16));
+      // Place directly in the open bowl above the valley node (~142px above valley center on a 500px stage -> ~39%)
+      const hollowY = valley.kidsY - 142;
+      const yPct = clampPct((hollowY / safeH) * 100, 36, 42);
 
       props.push({
         key: `${chapter.id}-prop-${slot}`,
         id: asset.id,
         src: asset.src,
-        x,
+        x: Math.round(valley.kidsX),
         yPct: Math.round(yPct * 10) / 10,
         tiltDeg: slot % 2 === 0 ? asset.baseTiltDeg : -asset.baseTiltDeg,
       });
-      slot += 1;
     }
   }
 
