@@ -5,6 +5,7 @@ import { emptyBook } from "../input/bindings";
 import type { PlayerProfile, ProgressStore } from "../learn/progress";
 import { defaultGlobalSettings } from "../prefs/globalSettings";
 import { defaultPrefs } from "../profiles/prefs";
+import { createEmptyProfileStats } from "../score/profileStats";
 import { getAllThemes, getThemeById, type ThemeId } from "../theme/themes";
 import { MASCOT_CATALOG } from "./mascot/art";
 import { MascotPicker } from "./MascotPicker";
@@ -297,6 +298,8 @@ describe("ProfilePicker start screen cards — uniform start-menu appearance", (
       practiceDays: [],
       stickers: [],
       extraStageUnlocked: false,
+      stats: createEmptyProfileStats(),
+      unlockedAchievements: {},
     }));
 
     const html = renderToStaticMarkup(

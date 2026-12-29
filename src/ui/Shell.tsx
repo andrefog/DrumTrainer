@@ -101,6 +101,11 @@ import { SessionSyncOverlay } from "./SessionSyncOverlay";
 import { SettingsDialog } from "./SettingsDialog";
 import { GlobalSettingsModal, type GlobalSettingsTabId } from "./settings/GlobalSettingsModal";
 import { SummaryModal } from "./SummaryModal";
+import {
+  StatsAchievementsScreen,
+  type StatsAchievementsTab,
+} from "./StatsAchievementsScreen";
+import type { NewlyUnlockedAchievement } from "../score/achievements";
 import { ToastMessage } from "./ToastMessage";
 import { TrainingPage } from "./TrainingPage";
 import { useAutoRestartCountdown } from "./useAutoRestartCountdown";
@@ -261,6 +266,19 @@ export function Shell() {
     setMenu(false);
     setNavStack((current) =>
       pushNavigation(current, { kind: "drills", context: { ...DEFAULT_DRILLS_CONTEXT } }),
+    );
+  }
+
+  function openStatsAchievements(tab: StatsAchievementsTab = "stats") {
+    if (!player) {
+      setMenu(false);
+      setPicking(true);
+      return;
+    }
+    trainer.engine.clock.pause();
+    setMenu(false);
+    setNavStack((current) =>
+      pushNavigation(current, { kind: "stats-achievements", tab }),
     );
   }
 
@@ -829,11 +847,16 @@ export function Shell() {
     activePayloadRef.current = payload;
   }, [activeProfileId, experienceMode, player?.extraStageUnlocked, shelf, startTheme, trainer]);
 
-  // Evaluate/save full-song BestRun (reading previousBest before persisting) and check Final Boss Extra Stage unlock
+  // Evaluate/save full-song BestRun (reading previousBest before persisting),
+  // flush accumulated session stats/achievements, and check Final Boss Extra Stage unlock
   const lastCheckedSummarySeqRef = useRef(0);
   const [summaryBestRun, setSummaryBestRun] = useState<{
     seq: number;
     comparison: BestRunComparison;
+  } | null>(null);
+  const [summaryAchievements, setSummaryAchievements] = useState<{
+    seq: number;
+    items: NewlyUnlockedAchievement[];
   } | null>(null);
   useEffect(() => {
     const summary = trainer.hud.summary;
@@ -861,6 +884,28 @@ export function Shell() {
     setSummaryBestRun({ seq, comparison });
     let shouldRefreshProfiles = comparison.didSave;
 
+    const telemetry = trainer.engine.getLastSessionTelemetry();
+    const isCompletedSong =
+      (telemetry?.seq === seq ? telemetry.reason : trainer.hud.summaryReason) === "completed" &&
+      eligibleForRecord;
+    const flushed = profiles.store.flushSessionStats(player.id, {
+      kind: "song",
+      summary,
+      playTimeSec: telemetry?.seq === seq ? telemetry.playTimeSec : (summary.playTimeSec ?? 0),
+      completed: isCompletedSong,
+      songId: currentSongEntry.id,
+      playbackRate: telemetry?.seq === seq ? telemetry.playbackRate : trainer.speed,
+      visualMode: telemetry?.seq === seq ? telemetry.visualMode : trainer.mode,
+      staffOnly: telemetry?.seq === seq ? telemetry.staffOnly : trainer.mode === "staff",
+      judgeDifficulty,
+      rockMoodReached: telemetry?.seq === seq ? telemetry.rockMoodReached : false,
+      beatOwnRecord: comparison.status === "new-record",
+    });
+    if (flushed) {
+      shouldRefreshProfiles = true;
+      setSummaryAchievements({ seq, items: flushed.newlyUnlocked });
+    }
+
     if (currentSongEntry.id === localChartSongId(FINAL_BOSS_ID)) {
       const expectedNotes = trainer.engine.loop.score?.notes.length;
       if (isPerfectFinalBossClear(summary, expectedNotes)) {
@@ -881,12 +926,15 @@ export function Shell() {
     profiles,
     shellToast,
     trainer.activePieces,
-    trainer.engine.loop.score?.notes,
+    trainer.engine,
     trainer.hud.summary,
+    trainer.hud.summaryReason,
     trainer.hud.summarySeq,
     trainer.loop.aSec,
     trainer.loop.bSec,
     trainer.loop.enabled,
+    trainer.mode,
+    trainer.speed,
   ]);
 
   const handleCloseSummary = useCallback(() => {
@@ -1084,6 +1132,7 @@ export function Shell() {
             onProfiles={() => { setMenu(false); setNavStack(resetNavigationToGame()); setPicking(true); }}
             onLearn={() => openLearn()}
             onStudio={() => openStudio()}
+            onAchievements={() => openStatsAchievements("stats")}
             learnLabel={COPY.trail.entry}
             localCharts={charts.charts}
             onOpenLocal={(song, chartId) => void openLocalSong(song, chartId)}
@@ -1177,6 +1226,7 @@ export function Shell() {
             }
             onCloseSession={popNav}
             onDrillPassComplete={(drill, report) => {
+              const summary = waitPassToSessionSummary(report);
               const saved = profiles.store.recordSong(
                 presetSongId(drill.id),
                 "full",
@@ -1185,10 +1235,29 @@ export function Shell() {
                   bpmTarget: drill.bpm,
                   goal: { minStars: 2, minAccuracy: STAR_RULES[2], passesAtTarget: 1 },
                 },
-                waitPassToSessionSummary(report),
+                summary,
                 report.bpm,
               );
               if (!saved.ok) return null;
+              if (player) {
+                const beatsPerBar = drill.exercise.score.timeSignature[0] || 4;
+                const bars = Math.max(1, drill.exercise.score.sections.reduce((acc, s) => acc + s.barCount, 0) || 2);
+                const estimatedSec = Math.max(4, Math.round((bars * beatsPerBar * 60) / Math.max(40, report.bpm)));
+                const flushed = profiles.store.flushSessionStats(player.id, {
+                  kind: "drill",
+                  summary,
+                  playTimeSec: estimatedSec,
+                  completed: true,
+                  songId: presetSongId(drill.id),
+                  passed: saved.review.passed,
+                  platinum: saved.review.platinum,
+                  drillCategory: drill.category,
+                });
+                if (flushed && flushed.newlyUnlocked.length > 0) {
+                  const first = flushed.newlyUnlocked[0]!;
+                  shellToast.show(`🏆 Conquista desbloqueada: ${first.title} (${first.tierLabel})!`, 4500, "success");
+                }
+              }
               profiles.refresh();
               return {
                 stars: saved.review.stars,
@@ -1389,6 +1458,22 @@ export function Shell() {
             }}
           />
         ) : null}
+        {topRoute.kind === "stats-achievements" && player ? (
+          <StatsAchievementsScreen
+            player={player}
+            experienceMode={experienceMode}
+            colors={colors}
+            initialTab={topRoute.tab}
+            onTabChange={(nextTab) =>
+              setNavStack((current) =>
+                updateTopNavigation(current, (entry) =>
+                  entry.kind === "stats-achievements" ? { ...entry, tab: nextTab } : entry,
+                ),
+              )
+            }
+            onBack={popNav}
+          />
+        ) : null}
         {help ? (
           <Modal title="Como tocar" onClose={() => setHelp(false)}>
             <p>Toque em Tocar. O personagem conta e a música começa. Bata no pad quando a nota chegar na linha. O loop repete o trecho. A velocidade deixa mais devagar sem mudar o som.</p>
@@ -1404,6 +1489,11 @@ export function Shell() {
               }
               mascotId={activeSessionMascot}
               showMascot={showSideMascot}
+              unlockedAchievements={
+                summaryAchievements?.seq === trainer.hud.summarySeq
+                  ? summaryAchievements.items
+                  : []
+              }
               autoRestart={
                 autoRestart.active || autoRestart.cancelled
                   ? {

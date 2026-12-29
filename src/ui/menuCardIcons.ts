@@ -7,10 +7,14 @@ import settingsIcon from "../assets/menu-icons/settings.png";
 import studioIcon from "../assets/menu-icons/studio.webp";
 import switchProfileIcon from "../assets/menu-icons/switch-profile.png";
 
+const publicBase = import.meta.env.BASE_URL || "/";
+const achievementsIcon = `${publicBase.endsWith("/") ? publicBase : `${publicBase}/`}assets/icons/menu-achievements-stats.png`;
+
 export type MenuCardIconId =
   | "learn"
   | "drills"
   | "studio"
+  | "achievements"
   | "device"
   | "settings"
   | "help"
@@ -20,6 +24,7 @@ export const MENU_CARD_ICONS: Readonly<Record<MenuCardIconId, string>> = {
   learn: learnIcon,
   drills: drillsIcon,
   studio: studioIcon,
+  achievements: achievementsIcon,
   device: deviceIcon,
   settings: settingsIcon,
   help: helpIcon,

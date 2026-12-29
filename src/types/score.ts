@@ -92,3 +92,79 @@ export type Floater = {
 };
 
 export type VisualMode = "rockband" | "melodics" | "staff";
+
+export type PieceHitStats = {
+  hits: number;
+  total: number;
+  perfects: number;
+};
+
+export type AchievementLevel = 1 | 2 | 3 | 4;
+
+export type UnlockedAchievement = {
+  unlockedAt: string;
+  level: AchievementLevel;
+};
+
+export type ProfileStats = {
+  /** Real active play/training time in seconds (excludes menu idle and pauses). */
+  totalPlayTimeSec: number;
+  totalNotesHit: number;
+  totalNotesPlayed: number;
+  hitCounts: {
+    perfect: number;
+    good: number;
+    poor: number;
+    miss: number;
+  };
+  totalSessions: number;
+  fullCombosCount: number;
+  platinasCount: number;
+  maxComboEver: number;
+  streakDays: number;
+  maxStreakDays: number;
+  /** ISO calendar date (YYYY-MM-DD) of the most recent active practice day, or empty string. */
+  lastPracticeDate: string;
+  pieceStats: Record<PieceId, PieceHitStats>;
+  uniqueSongsPlayed: string[];
+  uniqueSongsCompleted90: string[];
+  lessonsCompletedCount: number;
+  drillsCompletedCount: number;
+  avgJitterMs: number;
+  avgTimingOffsetMs: number;
+  /** Accumulated session samples for weighted running averages of jitter and timing offset. */
+  timingSamplesCount: number;
+  /** Longest consecutive streak of Perfect hits ever recorded. */
+  maxPerfectStreakEver: number;
+  uniqueSongsCompleted70: string[];
+  uniqueSongsCompleted80: string[];
+  uniqueSongsCompleted100: string[];
+  /** Distinct songs practiced at < 80% speed (pre-requisite for "Do Lento ao Real"). */
+  slowPracticedSongs: string[];
+  /** Distinct songs practiced < 80% and later closed at 100% speed with >= 85% accuracy. */
+  slowToRealSongs: string[];
+  /** Distinct songs completed with >= 85% in pure sheet mode ("staff"). */
+  staffOnlyCompletedSongs: string[];
+  /** Distinct songs completed with >= 85% on El Estepario Siberiano difficulty. */
+  esteparioCompletedSongs: string[];
+  /** Distinct songs where the mascot reached Rock mood. */
+  rockModeSongs: string[];
+  /** Largest note count in a single completed song with >= 90% accuracy. */
+  marathonNotesBest: number;
+  /** Count of songs finished with jitter <= 22ms and "no tempo" timing tendency. */
+  swissClockCount: number;
+  /** Count of sessions finished at or after 22:00 local time. */
+  lateNightCount: number;
+  /** Count of fill/virada drills completed. */
+  fillDrillsCompletedCount: number;
+  /** Drill category IDs whose full set of exercises has been completed. */
+  completedDrillCategories: string[];
+  /** Count of songs finished with exactly 1 miss and >= 98% accuracy. */
+  heartbreakCount: number;
+  /** Count of full songs completed with < 40% accuracy. */
+  neverGiveUpCount: number;
+  /** Count of times the player beat their own previous record on a song. */
+  recordBeatsCount: number;
+  /** Per-day activity counter (YYYY-MM-DD -> sessions count) for the 30/90-day activity calendar. */
+  dailyActivity: Record<string, number>;
+};

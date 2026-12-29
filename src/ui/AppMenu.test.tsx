@@ -8,6 +8,7 @@ const EXPECTED_ICON_IDS: readonly MenuCardIconId[] = [
   "learn",
   "drills",
   "studio",
+  "achievements",
   "device",
   "settings",
   "help",
@@ -66,8 +67,8 @@ describe("AppMenu 3D card and archive icons", () => {
     const html = renderMenu("kids", "kids-sky");
     const iconTags = extractMenuIconTags(html);
 
-    // 6 cards + 1 archive button icon
-    expect(iconTags).toHaveLength(7);
+    // 7 cards + 1 archive button icon
+    expect(iconTags).toHaveLength(8);
 
     const archiveTag = iconTags.find((item) => item.includes('data-menu-icon="archive"'));
     expect(archiveTag).toBeDefined();
@@ -81,6 +82,7 @@ describe("AppMenu 3D card and archive icons", () => {
       { id: "learn", label: "Aprender", variant: "is-kids-hero" },
       { id: "drills", label: "Treinos", variant: "is-kids-hero" },
       { id: "studio", label: "Estúdio", variant: "is-kids-compact" },
+      { id: "achievements", label: "Conquistas", variant: "is-kids-compact" },
       { id: "help", label: "Ajuda", variant: "is-kids-compact" },
       { id: "switch-profile", label: "Trocar perfil", variant: "is-kids-compact" },
       { id: "settings", label: "Ajustes", variant: "is-kids-compact" },
@@ -108,8 +110,8 @@ describe("AppMenu 3D card and archive icons", () => {
     const html = renderMenu("adult", "kids-pink-pop");
     const iconTags = extractMenuIconTags(html);
 
-    // 7 cards + 1 archive button icon
-    expect(iconTags).toHaveLength(8);
+    // 8 cards + 1 archive button icon
+    expect(iconTags).toHaveLength(9);
 
     const archiveTag = iconTags.find((item) => item.includes('data-menu-icon="archive"'));
     expect(archiveTag).toBeDefined();
@@ -120,6 +122,7 @@ describe("AppMenu 3D card and archive icons", () => {
       { id: "learn", label: "Aprender" },
       { id: "drills", label: "Treinos" },
       { id: "studio", label: "Estúdio" },
+      { id: "achievements", label: "Conquistas" },
       { id: "device", label: "Dispositivo" },
       { id: "settings", label: "Configurações" },
       { id: "help", label: "Ajuda" },
