@@ -7,7 +7,7 @@ import { PlatinumStar } from "../../../ui/PlatinumStar";
 import { Badge } from "../Badge";
 import {
   KIDS_ROADMAP_CHEST_ASSETS,
-  biomePropForChapterIndex,
+  buildKidsRoadmapRoadProps,
 } from "./kidsRoadmapAssets";
 import { MascotAvatar, type MascotAvatarAssets, type MascotAvatarMood } from "./MascotAvatar";
 import {
@@ -221,6 +221,10 @@ export function KidsRoadmapView({
   const completedPathD = useMemo(
     () => buildSmoothSCurve(curvePoints.slice(0, model.activeBoardIndex + 1)),
     [curvePoints, model.activeBoardIndex],
+  );
+  const roadProps = useMemo(
+    () => buildKidsRoadmapRoadProps(model.chapters, model.kidsStageHeight),
+    [model.chapters, model.kidsStageHeight],
   );
 
   const handleLessonClick = (lesson: RoadmapLessonNode) => {
@@ -450,7 +454,6 @@ export function KidsRoadmapView({
               {/* Chapter Biomes */}
               {model.chapters.map((chapter, idx) => {
                 const biome = BIOME_PALETTE[idx % BIOME_PALETTE.length];
-                const biomeProp = biomePropForChapterIndex(idx);
                 return (
                   <section
                     key={chapter.id}
@@ -477,17 +480,6 @@ export function KidsRoadmapView({
                       />
                     </svg>
 
-                    <img
-                      src={biomeProp.src}
-                      alt=""
-                      aria-hidden="true"
-                      draggable={false}
-                      loading="lazy"
-                      decoding="async"
-                      className={`kids-rm-biome-prop is-${biomeProp.id} is-${biomeProp.placement}`}
-                      data-biome-prop={biomeProp.id}
-                    />
-
                     <div className="kids-rm-biome-head">
                       <span
                         className="kids-rm-biome-badge"
@@ -503,6 +495,27 @@ export function KidsRoadmapView({
                   </section>
                 );
               })}
+
+              {/* Illustrated Drum Props tucked right behind the S-curve road */}
+              <div className="kids-rm-props-layer" aria-hidden="true">
+                {roadProps.map((prop) => (
+                  <img
+                    key={prop.key}
+                    src={prop.src}
+                    alt=""
+                    draggable={false}
+                    loading="lazy"
+                    decoding="async"
+                    className={`kids-rm-biome-prop is-${prop.id}`}
+                    data-biome-prop={prop.id}
+                    style={{
+                      left: prop.x,
+                      top: `${prop.yPct}%`,
+                      transform: `translate(-50%, -50%) rotate(${prop.tiltDeg}deg)`,
+                    }}
+                  />
+                ))}
+              </div>
 
               {/* S-Curve Road */}
               <svg
