@@ -43,6 +43,7 @@ export function WaitMiniGameHud({
   mascotId,
   mascotExpression,
   showMascot,
+  hideCombo = false,
   onFinishFreeSession,
 }: {
   status: WaitStatus;
@@ -56,6 +57,8 @@ export function WaitMiniGameHud({
   mascotId: PlayMascotId;
   mascotExpression: MascotExpression;
   showMascot?: boolean;
+  /** Hide combo pill when embedded inside PlayStageHud, which already renders the unified combo badge. */
+  hideCombo?: boolean;
   onFinishFreeSession?: () => void;
 }) {
   const isKids = experienceMode === "kids";
@@ -148,9 +151,11 @@ export function WaitMiniGameHud({
       </div>
 
       <div className="wm-hud-right">
-        <span className={`wm-hud-combo${challenge.combo >= 4 ? " is-hot" : ""}`}>
-          Combo <strong>×{challenge.combo}</strong>
-        </span>
+        {!hideCombo ? (
+          <span className={`wm-hud-combo${challenge.combo >= 4 ? " is-hot" : ""}`}>
+            Combo <strong>×{challenge.combo}</strong>
+          </span>
+        ) : null}
 
         {canEndFree ? (
           <button

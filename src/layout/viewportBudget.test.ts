@@ -153,4 +153,96 @@ describe("computeViewportLayoutBudget", () => {
     expect(melodics2D.visiblePane).toBe("both");
     expect(melodics2D.mascotVisible).toBe(false);
   });
+
+  it("allows auxiliary sheet (both bottom and side) identically in 3D and 2D, blocking only in dedicated staff or below minimum viewport limits", () => {
+    for (const mode of ["rockband", "melodics"] as const) {
+      // Landscape tablet: both side and bottom docks are permitted
+      const side = computeViewportLayoutBudget({
+        width: 1280,
+        height: 800,
+        mode,
+        auxSheetWanted: true,
+        sheetDock: "side",
+        mascotEnabled: false,
+      });
+      expect(side.canShowSideSheet).toBe(true);
+      expect(side.canShowBottomSheet).toBe(true);
+      expect(side.canShowAuxSheet).toBe(true);
+      expect(side.showAuxSheetToggle).toBe(true);
+      expect(side.visiblePane).toBe("both");
+
+      const bottom = computeViewportLayoutBudget({
+        width: 1280,
+        height: 800,
+        mode,
+        auxSheetWanted: true,
+        sheetDock: "bottom",
+        mascotEnabled: false,
+      });
+      expect(bottom.canShowSideSheet).toBe(true);
+      expect(bottom.canShowBottomSheet).toBe(true);
+      expect(bottom.canShowAuxSheet).toBe(true);
+      expect(bottom.showAuxSheetToggle).toBe(true);
+      expect(bottom.visiblePane).toBe("both");
+      expect(bottom.splitColumns).toBe("1fr");
+
+      // Portrait phone: bottom dock fits (390x844), side dock stays blocked to protect P0
+      const portraitBottom = computeViewportLayoutBudget({
+        width: 390,
+        height: 844,
+        mode,
+        auxSheetWanted: true,
+        sheetDock: "bottom",
+        mascotEnabled: false,
+      });
+      expect(portraitBottom.canShowSideSheet).toBe(false);
+      expect(portraitBottom.canShowBottomSheet).toBe(true);
+      expect(portraitBottom.canShowAuxSheet).toBe(true);
+      expect(portraitBottom.visiblePane).toBe("both");
+
+      // Below minimum height for bottom dock (e.g. 500x300): blocked safely
+      const tinyBottom = computeViewportLayoutBudget({
+        width: 500,
+        height: 300,
+        mode,
+        auxSheetWanted: true,
+        sheetDock: "bottom",
+        mascotEnabled: false,
+      });
+      expect(tinyBottom.canShowBottomSheet).toBe(false);
+      expect(tinyBottom.canShowAuxSheet).toBe(false);
+      expect(tinyBottom.showAuxSheetToggle).toBe(false);
+      expect(tinyBottom.visiblePane).toBe("highway");
+
+      // Below minimum width for side dock (e.g. 580x400): blocked safely
+      const tinySide = computeViewportLayoutBudget({
+        width: 580,
+        height: 400,
+        mode,
+        auxSheetWanted: true,
+        sheetDock: "side",
+        mascotEnabled: false,
+      });
+      expect(tinySide.canShowSideSheet).toBe(false);
+      expect(tinySide.canShowAuxSheet).toBe(false);
+      expect(tinySide.visiblePane).toBe("highway");
+    }
+
+    // Dedicated full-screen staff mode blocks auxiliary sheet regardless of dock preference
+    for (const sheetDock of ["side", "bottom"] as const) {
+      const dedicatedStaff = computeViewportLayoutBudget({
+        width: 1280,
+        height: 800,
+        mode: "staff",
+        auxSheetWanted: true,
+        sheetDock,
+        mascotEnabled: false,
+      });
+      expect(dedicatedStaff.canShowAuxSheet).toBe(false);
+      expect(dedicatedStaff.canShowSideSheet).toBe(false);
+      expect(dedicatedStaff.canShowBottomSheet).toBe(false);
+      expect(dedicatedStaff.showAuxSheetToggle).toBe(false);
+      expect(dedicatedStaff.visiblePane).toBe("sheet");
+    }
+  });
 });

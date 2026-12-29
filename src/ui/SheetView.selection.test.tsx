@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_COLORS } from "../pieces/colors";
 import type { Score } from "../types/score";
+import { BottomSheetDockControls } from "./GameScreen";
 import { SheetView } from "./SheetView";
 
 const sampleScore: Score = {
@@ -145,5 +146,75 @@ describe("SheetView touch selection controls and always-visible Treinar", () => 
       />,
     );
     expect(embeddedHtml).not.toContain('data-selection-handle="start"');
+  });
+
+  it("hides Marcar and Treinar completely in bottom dock (sheetDock='bottom') while preserving them in side dock (sheetDock='side')", () => {
+    // Bottom dock: lean SheetView + BottomSheetDockControls -> NO Marcar, NO Treinar, NO Limpar seleção
+    const bottomDockHtml = renderToStaticMarkup(
+      <section className="sheet-pane is-bottom" data-sheet-dock="bottom">
+        <SheetView
+          score={sampleScore}
+          form="expanded"
+          colored
+          colors={DEFAULT_COLORS}
+          enabledPieces={["kick", "snare", "crash"]}
+          looping={false}
+          clock={{ currentBeat: () => 0, beatsPerBar: 4 }}
+          selection={{ start: 1, end: 2 }}
+          collapseLabel="Recolher partitura"
+          trainDisabled={false}
+          trainTooltip="Treinar trecho (c. 2–3)"
+          trainRangeLabel="c. 2–3"
+          onTrain={() => {}}
+          onClearSelection={() => {}}
+          leanBottom
+          bottomFlow="rolling"
+          onForm={() => {}}
+          onSelect={() => {}}
+          onCollapse={() => {}}
+        />
+        <BottomSheetDockControls
+          bottomSheetFlow="rolling"
+          onBottomSheetFlow={() => {}}
+          canDockSide
+          onDockSide={() => {}}
+        />
+      </section>,
+    );
+    expect(bottomDockHtml).not.toContain("Marcar");
+    expect(bottomDockHtml).not.toContain("Treinar");
+    expect(bottomDockHtml).not.toContain('aria-label="Limpar seleção"');
+    expect(bottomDockHtml).toContain('data-bottom-sheet-flow="rolling"');
+    expect(bottomDockHtml).toContain('aria-label="Mover partitura para a lateral"');
+
+    // Side dock: Marcar, Treinar, and dock-to-bottom remain present
+    const sideDockHtml = renderToStaticMarkup(
+      <section className="sheet-pane" data-sheet-dock="side">
+        <SheetView
+          score={sampleScore}
+          form="expanded"
+          colored
+          colors={DEFAULT_COLORS}
+          enabledPieces={["kick", "snare", "crash"]}
+          looping={false}
+          clock={{ currentBeat: () => 0, beatsPerBar: 4 }}
+          selection={null}
+          collapseLabel="Recolher partitura"
+          trainDisabled={false}
+          trainTooltip="Treinar música (c. 2–4, só bateria)"
+          trainRangeLabel="c. 2–4"
+          onTrain={() => {}}
+          onClearSelection={() => {}}
+          onDockBottom={() => {}}
+          leanBottom={false}
+          onForm={() => {}}
+          onSelect={() => {}}
+          onCollapse={() => {}}
+        />
+      </section>,
+    );
+    expect(sideDockHtml).toContain("Marcar");
+    expect(sideDockHtml).toContain("Treinar");
+    expect(sideDockHtml).toContain('aria-label="Mover partitura para baixo"');
   });
 });

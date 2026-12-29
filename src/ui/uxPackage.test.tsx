@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { emptyBook } from "../input/bindings";
-import { DEFAULT_JUDGE_DIFFICULTY } from "../judge/difficulty";
 import { computePerspectiveHudSlot } from "../layout/perspectiveHudSlot";
 import { computeViewportLayoutBudget } from "../layout/viewportBudget";
 import { getHighwayTrapezoid } from "../render/arcadePads";
@@ -11,9 +10,9 @@ import { DEFAULT_COLORS } from "../pieces/colors";
 import { defaultGlobalSettings } from "../prefs/globalSettings";
 import { defaultPrefs } from "../profiles/prefs";
 import { themeHasAnimations, resolveCustomSheetPaper } from "../theme/themes";
-import { emptyLoop } from "../train/loop";
 import { summaryMascotExpression } from "./mascot/mood";
-import { PlayTopBar } from "./PlayTopBar";
+import { PlayStageHud } from "./play/PlayStageHud";
+import { resolvePlayStageCapabilities } from "./play/types";
 import { SettingsDialog } from "./SettingsDialog";
 import { SheetView } from "./SheetView";
 import { SummaryModal } from "./SummaryModal";
@@ -288,47 +287,37 @@ describe("Summary modal contrast & mascot mood rules", () => {
   });
 });
 
-describe("Top-bar staff visibility icon, bottom sheet layout, and WaitMode icon-first controls", () => {
-  it("shows staff icon WITH X badge when sheet is visible and WITHOUT X badge when hidden", () => {
-    const makeTopBar = (scoreOpen: boolean) =>
+describe("PlayStageHud staff visibility icon, bottom sheet layout, and WaitMode icon-first controls", () => {
+  it("shows staff icon WITH X badge when sheet is visible and WITHOUT X badge when hidden inside PlayStageHud", () => {
+    const makeHud = (scoreOpen: boolean) =>
       renderToStaticMarkup(
-        <PlayTopBar
-          title="Groove"
-          canEdit
-          canForkCopy
-          judgeDifficulty={DEFAULT_JUDGE_DIFFICULTY}
-          onJudgeDifficulty={() => {}}
-          playing={false}
-          countIn={false}
-          loop={emptyLoop()}
-          loopError=""
-          songBpm={100}
-          rate={1}
-          freeBpm={100}
-          hasAudio={false}
-          metronome={false}
-          mode="rockband"
-          scoreOpen={scoreOpen}
-          scoreLabel={scoreOpen ? "Ocultar partitura" : "Mostrar partitura"}
-          onMenu={() => {}}
-          onEdit={() => {}}
-          onForkCopy={() => {}}
-          onPlay={() => {}}
-          onStop={() => {}}
-          onLoop={() => {}}
-          onTempo={() => {}}
-          onMetronome={() => {}}
-          onMode={() => {}}
-          onToggleScore={() => {}}
-          mixer={null}
+        <PlayStageHud
+          context="game"
+          capabilities={resolvePlayStageCapabilities("game", "side", "rockband")}
+          experienceMode="adult"
+          theme="studio-dark"
+          viewControls={{
+            mode: "rockband",
+            onMode: () => {},
+            noteStyle: "instruments",
+            onNoteStyle: () => {},
+            sheetDock: "side",
+            bottomSheetFlow: "rolling",
+            sheetForm: "compact",
+            onSheetForm: () => {},
+            auxSheetOpen: scoreOpen,
+            showAuxSheetToggle: true,
+            auxSheetLabel: scoreOpen ? "Ocultar partitura" : "Mostrar partitura",
+            onToggleAuxSheet: () => {},
+          }}
         />,
       );
 
-    const openHtml = makeTopBar(true);
+    const openHtml = makeHud(true);
     expect(openHtml).toContain('data-staff-visibility="hide"');
     expect(openHtml).toContain('data-staff-x-badge="1"');
 
-    const closedHtml = makeTopBar(false);
+    const closedHtml = makeHud(false);
     expect(closedHtml).toContain('data-staff-visibility="show"');
     expect(closedHtml).not.toContain('data-staff-x-badge="1"');
   });

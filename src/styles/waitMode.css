@@ -151,12 +151,6 @@
   filter: grayscale(0.35);
 }
 
-.sheet-bottom-dock-controls .sheet-train-btn,
-.sheet-bottom-dock-controls .sheet-mark-btn,
-.sheet-bottom-dock-controls .sheet-clear-sel-btn {
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
-}
-
 [data-color-scheme="dark"] .sheet-train-btn {
   background: linear-gradient(180deg, #9333ea 0%, #6d28d9 100%);
   border-color: #c4b5fd;
@@ -186,9 +180,11 @@
   --wait-gutter: 136px;
   position: fixed;
   inset: 0;
+  height: 100dvh;
+  max-height: 100dvh;
   z-index: 42;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
   color: var(--text);
   overflow: hidden;
@@ -204,6 +200,7 @@
 /* --- Band 1: Compact Header --- */
 
 .wm-header {
+  flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -630,7 +627,9 @@
 /* --- Band 2: Real 2D Melodics Stage (Sky backdrop + colored piece lane washes) --- */
 
 .wm-main {
+  flex: 1 1 auto;
   min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   padding: 10px 12px 8px;
@@ -1812,7 +1811,10 @@
    ========================================================================== */
 
 .wm-screen.is-dual {
-  grid-template-rows: auto auto minmax(0, 1fr);
+  height: 100dvh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
 /* --- Mini-Game HUD Bar (P1) --- */
@@ -2000,6 +2002,11 @@
 
 .wm-dual-main {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   padding: clamp(6px, 1vw, 12px) clamp(8px, 1.2vw, 14px) clamp(6px, 1vw, 10px);
 }
 
@@ -2128,7 +2135,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  padding: 12px;
+  overflow-y: auto;
   background: rgba(10, 15, 30, 0.44);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -2137,8 +2145,9 @@
 .wm-briefing-card,
 .wm-result-card {
   width: min(500px, 100%);
-  max-height: 100%;
+  max-height: calc(100% - 24px);
   overflow-y: auto;
+  margin: auto;
   display: flex;
   flex-direction: column;
   gap: 14px;

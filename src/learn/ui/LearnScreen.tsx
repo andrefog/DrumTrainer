@@ -8,6 +8,7 @@ import {
 } from "../../engine/waitMode";
 import type { TimingToleranceId } from "../../judge/hitWindows";
 import type { PieceColors } from "../../pieces/colors";
+import type { ProfilePrefs } from "../../profiles/prefs";
 import type { NoteStyle } from "../../prefs/uiPrefs";
 import { getThemeById, type ExperienceMode, type ThemeId } from "../../theme/themes";
 import type { PieceId } from "../../types/score";
@@ -40,6 +41,8 @@ export function LearnScreen({
   colored,
   initialEnabledPieces,
   initialMetronome,
+  practicePrefs,
+  onPatchPracticePrefs,
   noteStyle,
   onNoteStyle,
   useUniversalStickingNotation = true,
@@ -70,6 +73,8 @@ export function LearnScreen({
   colored: boolean;
   initialEnabledPieces: readonly PieceId[];
   initialMetronome: boolean;
+  practicePrefs?: Partial<ProfilePrefs>;
+  onPatchPracticePrefs?: (patch: Partial<ProfilePrefs>) => void;
   noteStyle: NoteStyle;
   onNoteStyle: (next: NoteStyle) => void;
   useUniversalStickingNotation?: boolean;
@@ -211,7 +216,15 @@ export function LearnScreen({
           colors={colors}
           colored={colored}
           initialEnabledPieces={initialEnabledPieces}
-          initialMetronome={initialMetronome}
+          initialMetronome={practicePrefs?.practiceMetronomeEnabled ?? activePlayer?.prefs.practiceMetronomeEnabled ?? initialMetronome}
+          practicePrefs={practicePrefs ?? activePlayer?.prefs}
+          onPatchPracticePrefs={
+            onPatchPracticePrefs ??
+            ((patch) => {
+              const id = kit.progress.active()?.id;
+              if (id) kit.progress.patchPrefs(id, patch);
+            })
+          }
           noteStyle={noteStyle}
           onNoteStyle={onNoteStyle}
           useUniversalStickingNotation={useUniversalStickingNotation}
@@ -296,6 +309,8 @@ function PlayLessonWaitMode({
   colored,
   initialEnabledPieces,
   initialMetronome,
+  practicePrefs,
+  onPatchPracticePrefs,
   noteStyle,
   onNoteStyle,
   useUniversalStickingNotation,
@@ -316,6 +331,8 @@ function PlayLessonWaitMode({
   colored: boolean;
   initialEnabledPieces: readonly PieceId[];
   initialMetronome: boolean;
+  practicePrefs?: Partial<ProfilePrefs>;
+  onPatchPracticePrefs?: (patch: Partial<ProfilePrefs>) => void;
   noteStyle: NoteStyle;
   onNoteStyle: (next: NoteStyle) => void;
   useUniversalStickingNotation: boolean;
@@ -433,7 +450,9 @@ function PlayLessonWaitMode({
       colors={colors}
       colored={colored}
       initialEnabledPieces={lesson.pieces}
-      initialMetronome={initialMetronome}
+      initialMetronome={practicePrefs?.practiceMetronomeEnabled ?? initialMetronome}
+      practicePrefs={practicePrefs}
+      onPatchPracticePrefs={onPatchPracticePrefs}
       noteStyle={noteStyle}
       experienceMode={experienceMode}
       timingTolerance={timingTolerance}

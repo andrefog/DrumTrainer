@@ -4,7 +4,6 @@ import { extractWaitPassage, type WaitPassage } from "../engine/waitPassage";
 import { beatForSheetBar, loopSpanForBars, shouldDisableLoopOnSeek } from "../notation/sheetSeek";
 import {
   IDLE_TWO_TAP_MARK,
-  toggleTwoTapMark,
   type TwoTapMarkState,
 } from "../notation/sheetSelection";
 import {
@@ -37,6 +36,7 @@ import {
 } from "../render/arcadePads";
 import { scoreById } from "../score/catalog";
 import { shouldBoostFinalBossRockMood } from "../score/finalBoss";
+import type { ProfilePrefs } from "../profiles/prefs";
 import { overlayAnchor, type BottomSheetFlow, type LaneLayoutMode, type NoteStyle, type SheetDockPosition, type SheetFormPref } from "../prefs/uiPrefs";
 import { themeHasAnimations, type ExperienceMode, type ThemeId } from "../theme/themes";
 import type { PieceId, VisualMode } from "../types/score";
@@ -45,21 +45,19 @@ import { resolveMascotForSession, type MascotChoice, type PlayMascotId } from ".
 import { bandIconTheme } from "./trackIcon";
 import { MixerPanel } from "./MixerPanel";
 import { MixerPopover } from "./MixerPopover";
-import { NoteStyleSwitch } from "./NoteStyleSwitch";
-import { PerspectiveArcadePadsSvg } from "./PerspectiveArcadePadsSvg";
-import { PieceFooter } from "./PieceFooter";
 import { PerspectiveMascotHud, PlayOverlay } from "./PlayOverlay";
 import { PlayTopBar } from "./PlayTopBar";
 import type { AudioOutputProfileId } from "../audio/outputLatency";
-import { CloseIcon, PagedStaffIcon, RangeBracketIcon, RollingStaffIcon, StaffPanelIcon } from "./toolIcons";
 import { SeparationProgressBalloon } from "./SeparationProgressBalloon";
-import { SheetView } from "./SheetView";
+import { BottomSheetDockControls, PlayStage } from "./play/PlayStage";
 import { ToastMessage } from "./ToastMessage";
 import { useToastNotice } from "./useToastNotice";
 import { EditScopeModal, type EditScopeChoice } from "../studio/EditScopeModal";
 import { decideEditInStudioEntry } from "../studio/sliceChart";
 import { WaitModeScreen } from "./wait/WaitModeScreen";
 import type { Trainer } from "./useTrainer";
+
+export { BottomSheetDockControls };
 import { useTour } from "../tour/TourContext";
 import {
   createGameTourDemo,
@@ -134,6 +132,8 @@ export function GameScreen({
   onSheetForm,
   onMetronome,
   onMode,
+  practicePrefs,
+  onPatchPracticePrefs,
   isFavorite,
   onToggleFavorite,
 }: {
@@ -190,6 +190,8 @@ export function GameScreen({
   onMetronome: (on: boolean) => void;
   onGuide?: (on: boolean) => void;
   onMode: (mode: VisualMode) => void;
+  practicePrefs?: Partial<ProfilePrefs>;
+  onPatchPracticePrefs?: (patch: Partial<ProfilePrefs>) => void;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
 }) {
@@ -284,7 +286,11 @@ export function GameScreen({
   const stageSplitRef = useRef<HTMLDivElement>(null);
   const padRefsMap = useRef<Partial<Record<PieceId, PadSvgRefs>>>({});
   const pressedStateRef = useRef<Partial<Record<PieceId, boolean>>>({});
-  const [stageSize, setStageSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
+  const [stageSize, setStageSize] = useState<{ width: number; height: number; offsetLeft: number }>({
+    width: 0,
+    height: 0,
+    offsetLeft: 0,
+  });
 
   const hasAnimatedTheme = themeHasAnimations(theme);
   useLayoutEffect(() => {
@@ -305,20 +311,6 @@ export function GameScreen({
     engine.render.attachForeground(fg);
     return () => engine.render.detachForeground();
   }, [engine]);
-
-  useEffect(() => {
-    const wrap = stageWrapRef.current;
-    if (!wrap) return;
-    const measure = () => {
-      const width = wrap.clientWidth;
-      const height = wrap.clientHeight;
-      setStageSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(wrap);
-    return () => ro.disconnect();
-  }, []);
 
   useEffect(() => {
     onProfile(profileId ?? "generic");
@@ -343,7 +335,6 @@ export function GameScreen({
     [laneLayout, songNotes, kitPieces],
   );
   const foldedLanes = useMemo(() => foldOpenHihat(lanes), [lanes]);
-  const enabledSet = useMemo(() => new Set<PieceId>(activePieces), [activePieces]);
   const padGeometries = useMemo<ArcadePadGeometry[]>(() => {
     if (trainer.mode !== "rockband" || stageSize.width <= 0 || stageSize.height <= 0 || foldedLanes.length === 0) {
       return [];
@@ -408,7 +399,6 @@ export function GameScreen({
   const songBpm = trainer.chart?.tempo[0]?.bpm ?? scoreById(trainer.presetId)?.bpm ?? trainer.bpm;
   const visible = budget.visiblePane;
   const scoreOpen = visible !== "highway";
-  const sheetInBottom = visible === "both" && trainer.mode !== "staff" && sheetDock === "bottom";
   const beats = engine.loop.score?.timeSignature[0] ?? 4;
   const separating = trainer.separatePhase === "download" || trainer.separatePhase === "separate";
 
@@ -960,40 +950,77 @@ export function GameScreen({
           </MixerPopover>
         }
       />
-      <div
-        ref={stageSplitRef}
-        className="stage-split"
-        data-pane={visible}
-        data-axis={sheetInBottom ? "column" : "row"}
-        data-sheet-dock={sheetInBottom ? "bottom" : "side"}
-        data-screen="play"
-        style={visible === "both" && !sheetInBottom ? { gridTemplateColumns: budget.splitColumns } : undefined}
-      >
-        {hasAnimatedTheme && trainer.mode !== "staff" ? <canvas ref={skyRef} className="stage-sky" aria-hidden="true" /> : null}
-        <section
-          className={`highway-pane${trainer.mode === "staff" ? " is-sheet" : ""}`}
-          data-highway={trainer.mode}
-          data-extras={trainer.mode === "melodics" && extraPieces(lanes).length > 0 ? "1" : "0"}
-          aria-label="Pista"
-        >
-          {trainer.mode === "melodics" ? (
-            <LaneRail lanes={lanes} flashPiece={hud.flashPiece} colors={colors} activePieces={activePieces} onToggle={handleTogglePiece} onEnableAll={handleEnableAllPieces} />
-          ) : null}
-          <div ref={stageWrapRef} className="highway-stage">
-            <canvas ref={gameRef} className="game-canvas" />
-            {trainer.mode === "rockband" ? (
-              <PerspectiveArcadePadsSvg
-                width={stageSize.width}
-                height={stageSize.height}
-                geometries={padGeometries}
-                colors={colors}
-                enabledPieces={enabledSet}
-                theme={theme}
-                padRefsMap={padRefsMap}
-                onPadClick={handlePadClick}
-              />
-            ) : null}
-            <canvas ref={fgRef} className="fg-canvas" />
+      <PlayStage
+        context="game"
+        experienceMode={experienceMode}
+        theme={theme}
+        sheetBgColor={sheetBgColor}
+        budget={budget}
+        telemetry={{
+          title,
+          subtitle: hud.nextSection.current || undefined,
+          score: hud.score,
+          multiplier: hud.mult,
+          combo: hud.combo,
+          accuracy: hud.accuracy,
+          perfect: hud.perfect,
+          good: hud.good,
+          miss: hud.miss,
+          msText: hud.msText,
+          timingGauge: hud.timingGauge,
+        }}
+        viewControls={{
+          mode: trainer.mode,
+          onMode: applyMode,
+          noteStyle,
+          onNoteStyle,
+          sheetDock,
+          onSheetDock,
+          bottomSheetFlow,
+          onBottomSheetFlow,
+          sheetForm,
+          onSheetForm,
+          auxSheetOpen: scoreOpen,
+          showAuxSheetToggle: budget.showAuxSheetToggle,
+          auxSheetLabel: scoreOpen ? "Ocultar partitura" : "Mostrar partitura",
+          onToggleAuxSheet: toggleScore,
+        }}
+        lanes={lanes}
+        activePieces={activePieces}
+        flashPiece={hud.flashPiece}
+        colors={colors}
+        coloredNotes={trainer.coloredNotes}
+        onPadHit={handlePadClick}
+        onTogglePiece={handleTogglePiece}
+        onEnableAllPieces={handleEnableAllPieces}
+        sheetScore={sheetScore}
+        sheetClock={engine.clock}
+        sheetLooping={!engine.loop.once}
+        selection={activeSelection}
+        showSticking={handsActive}
+        useUniversalStickingNotation={useUniversalStickingNotation}
+        leftHanded={leftHanded}
+        trainDisabled={trainMeta.disabled}
+        trainTooltip={trainMeta.tooltip}
+        trainRangeLabel={trainMeta.rangeLabel}
+        onTrain={handleOpenWaitMode}
+        onClearSelection={handleClearSelection}
+        markMode={markMode}
+        onMarkModeChange={handleMarkModeChange}
+        onEditInStudio={canForkCopy && (onEditInStudio || onForkCopy) ? handleTopBarForkCopy : undefined}
+        onSelectBars={onBars}
+        onSeekBar={onSeekBar}
+        gameCanvasRef={gameRef}
+        fgCanvasRef={fgRef}
+        skyCanvasRef={skyRef}
+        upperCanvasRef={upperRef}
+        stageWrapRef={stageWrapRef}
+        stageSplitRef={stageSplitRef}
+        padRefsMap={padRefsMap}
+        hasAnimatedSky={hasAnimatedTheme}
+        onStageSizeChange={setStageSize}
+        gameStageOverlay={
+          <>
             {showPerspectiveMascot && perspectiveHudSlot ? (
               <PerspectiveMascotHud
                 id={sessionMascot.id}
@@ -1020,152 +1047,34 @@ export function GameScreen({
                 hudMode={perspectiveHudSlot?.placement ?? "edge-dock"}
               />
             ) : null}
-          </div>
-          <canvas ref={upperRef} className="upper-canvas" hidden />
-          {visible !== "sheet" ? <NoteStyleSwitch noteStyle={noteStyle} theme={theme} onChange={onNoteStyle} /> : null}
-          {trainer.mode !== "rockband" ? (
-            <PlayOverlay
-              hud={hud}
-              pro={pro}
-              anchor={anchor}
-              experienceMode={experienceMode}
-              theme={theme}
-              mascot={null}
-              expression={mood.expression}
-              meter={mood.meter}
-            />
-          ) : null}
-          {hud.countIn ? (
-            <CountInOverlay
-              view={hud.countIn}
-              clock={engine.clock}
-              character={sessionMascot.id}
-              animate={countAnimation}
-              accessory={accessory}
-            />
-          ) : null}
-        </section>
-        <section
-          className={`sheet-pane${sheetInBottom ? " is-bottom" : ""}`}
-          data-tour={visible === "both" ? "game-aux-sheet" : undefined}
-          aria-label="Partitura"
-        >
-          {sheetInBottom ? (
-            <div className="sheet-bottom-dock-controls" role="group" aria-label="Controles da partitura inferior">
-              <button
-                type="button"
-                className={`sheet-mark-btn${markMode.active ? " is-active" : ""}`}
-                aria-pressed={markMode.active}
-                aria-label={markMode.active ? "Cancelar marcação de trecho" : "Marcar trecho (2 toques)"}
-                title={markMode.active ? "Cancelar marcação de trecho" : "Marcar trecho (2 toques)"}
-                onClick={() => handleMarkModeChange(toggleTwoTapMark(markMode))}
-              >
-                <RangeBracketIcon />
-                <span>Marcar</span>
-              </button>
-              {activeSelection ? (
-                <button
-                  type="button"
-                  className="sheet-clear-sel-btn"
-                  aria-label="Limpar seleção"
-                  title="Limpar seleção"
-                  onClick={handleClearSelection}
-                >
-                  <CloseIcon />
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className="sheet-train-btn"
-                disabled={trainMeta.disabled}
-                aria-label={trainMeta.tooltip}
-                title={trainMeta.tooltip}
-                onClick={handleOpenWaitMode}
-              >
-                <span>Treinar</span>
-                {trainMeta.rangeLabel && !trainMeta.disabled ? (
-                  <span className="sheet-train-range">{trainMeta.rangeLabel}</span>
-                ) : null}
-              </button>
-              {onBottomSheetFlow ? (
-                <button
-                  type="button"
-                  className={`sheet-bottom-flow-btn round-btn${bottomSheetFlow === "rolling" ? " is-on" : ""}`}
-                  data-bottom-sheet-flow={bottomSheetFlow}
-                  aria-pressed={bottomSheetFlow === "rolling"}
-                  aria-label={
-                    bottomSheetFlow === "rolling"
-                      ? "Partitura rolante contínua (trocar para por linha fixa)"
-                      : "Partitura fixa por linha (trocar para rolante contínua)"
-                  }
-                  title={
-                    bottomSheetFlow === "rolling"
-                      ? "Rolando (contínuo) — clique para Por linha"
-                      : "Por linha (fixa) — clique para Rolando"
-                  }
-                  onClick={() => onBottomSheetFlow(bottomSheetFlow === "rolling" ? "paged" : "rolling")}
-                >
-                  {bottomSheetFlow === "rolling" ? <RollingStaffIcon /> : <PagedStaffIcon />}
-                </button>
-              ) : null}
-              {onSheetDock ? (
-                <button
-                  type="button"
-                  className="sheet-bottom-to-side-btn round-btn"
-                  aria-label="Mover partitura para a lateral"
-                  title="Mover partitura para a lateral"
-                  onClick={() => onSheetDock("side")}
-                >
-                  <StaffPanelIcon />
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-          <SheetView
-            score={sheetScore}
-            form={sheetForm}
-            colored={trainer.coloredNotes}
-            colors={colors}
-            looping={!engine.loop.once}
-            clock={engine.clock}
-            selection={activeSelection}
-            enabledPieces={activePieces}
-            experienceMode={experienceMode}
-            theme={theme}
-            showSticking={handsActive}
-            useUniversalStickingNotation={useUniversalStickingNotation}
-            leftHanded={leftHanded}
-            trainDisabled={trainMeta.disabled}
-            trainTooltip={trainMeta.tooltip}
-            trainRangeLabel={trainMeta.rangeLabel}
-            onTrain={handleOpenWaitMode}
-            onClearSelection={handleClearSelection}
-            markMode={markMode}
-            onMarkModeChange={handleMarkModeChange}
-            onEditInStudio={canForkCopy && (onEditInStudio || onForkCopy) ? handleTopBarForkCopy : undefined}
-            onDockBottom={onSheetDock && trainer.mode !== "staff" ? () => onSheetDock("bottom") : undefined}
-            leanBottom={sheetInBottom}
-            bottomFlow={bottomSheetFlow}
-            onForm={onSheetForm}
-            onSelect={onBars}
-            onSeek={onSeekBar}
-            collapseLabel="Recolher partitura"
-            onCollapse={toggleScore}
-          />
-        </section>
-      </div>
-
-      {trainer.mode === "melodics" || sheetInBottom ? null : (
-        <div className="dock-anchor" data-tour="game-dock">
-          <PieceFooter
-            flashPiece={hud.flashPiece}
-            colors={colors}
-            activePieces={activePieces}
-            onToggle={handleTogglePiece}
-            onEnableAll={handleEnableAllPieces}
-          />
-        </div>
-      )}
+          </>
+        }
+        gamePaneOverlay={
+          <>
+            {trainer.mode !== "rockband" ? (
+              <PlayOverlay
+                hud={hud}
+                pro={pro}
+                anchor={anchor}
+                experienceMode={experienceMode}
+                theme={theme}
+                mascot={null}
+                expression={mood.expression}
+                meter={mood.meter}
+              />
+            ) : null}
+            {hud.countIn ? (
+              <CountInOverlay
+                view={hud.countIn}
+                clock={engine.clock}
+                character={sessionMascot.id}
+                animate={countAnimation}
+                accessory={accessory}
+              />
+            ) : null}
+          </>
+        }
+      />
       {separating ? (
         <SeparationProgressBalloon
           detail={trainer.separateDetail}
@@ -1183,7 +1092,7 @@ export function GameScreen({
         colors={colors}
         colored={trainer.coloredNotes}
         initialEnabledPieces={activePieces}
-        initialMetronome={trainer.metronome}
+        initialMetronome={practicePrefs?.practiceMetronomeEnabled ?? trainer.metronome}
         noteStyle={noteStyle}
         experienceMode={experienceMode}
         timingTolerance={timingTolerance}
@@ -1196,6 +1105,8 @@ export function GameScreen({
         handsActive={handsActive}
         handsAuto={handsAuto}
         onToggleHands={handleToggleHands}
+        practicePrefs={practicePrefs}
+        onPatchPracticePrefs={onPatchPracticePrefs}
         onNoteStyle={onNoteStyle}
         onBack={handleCloseWaitMode}
         onEditInStudio={onEditInStudio && activeWaitPassage ? handleWaitEditInStudio : undefined}
@@ -1211,62 +1122,6 @@ export function GameScreen({
       />
     ) : null}
     <ToastMessage message={toast.message} tone={toast.tone} theme={theme} onDismiss={toast.dismiss} />
-    </>
-  );
-}
-
-/** Dock pieces that are not a 2D lane. They stay tappable above the lanes. */
-function extraPieces(lanes: readonly PieceId[]): PieceId[] {
-  const shown = new Set(foldOpenHihat(lanes));
-  shown.add("hihat_open");
-  shown.add("hihat_pedal");
-  return LANE_ORDER.filter((id) => !shown.has(id));
-}
-
-function LaneRail({
-  lanes,
-  flashPiece,
-  colors,
-  activePieces,
-  onToggle,
-  onEnableAll,
-}: {
-  lanes: readonly PieceId[];
-  flashPiece: PieceId | null;
-  colors: PieceColors;
-  activePieces: readonly PieceId[];
-  onToggle: (id: PieceId) => void;
-  onEnableAll: () => void;
-}) {
-  const column = foldOpenHihat(lanes.length > 0 ? lanes : LANE_ORDER);
-  const extras = lanes.length > 0 ? extraPieces(lanes) : [];
-  return (
-    <>
-      {extras.length > 0 ? (
-        <PieceFooter
-          flashPiece={flashPiece}
-          colors={colors}
-          activePieces={activePieces}
-          slots={extras}
-          orientation="row"
-          showEye={false}
-          className="lane-rail-extra"
-          onToggle={onToggle}
-          onEnableAll={onEnableAll}
-        />
-      ) : null}
-      <div className="lane-rail" data-lanes={column.length} data-tour="game-dock">
-        <PieceFooter
-          flashPiece={flashPiece}
-          colors={colors}
-          activePieces={activePieces}
-          slots={column}
-          orientation="column"
-          showEye
-          onToggle={onToggle}
-          onEnableAll={onEnableAll}
-        />
-      </div>
     </>
   );
 }

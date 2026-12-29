@@ -1,8 +1,11 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { lessonToWaitPassage } from "../learn/chart";
 import { STARTER_CURRICULUM } from "../learn/content";
 import { barsFromScore, layoutSheet, measureEndBars } from "../notation/compact";
 import { beatToTrackRatio, buildPageGridLines } from "../notation/waitLayout";
+import { WaitMiniGameHud } from "../ui/wait/WaitMiniGameOverlays";
 import type { PieceId, Score } from "../types/score";
 import { computeWaitPassAccuracy, WaitModeEngine, waitPassToSessionSummary } from "./waitMode";
 import { extractWaitPassage, formatBarRangeLabel, type WaitPassage } from "./waitPassage";
@@ -86,7 +89,7 @@ describe("WaitModeEngine — Junto (wait with real delay clock) & Livre (continu
     expect(report.platinum).toBe(true);
   });
 
-  it("Junto: waits on Hit Line without punitive miss (late assisted hit -> poor) and resets temporal anchor for the next note", () => {
+  it("Junto: waits on Hit Line, marks irreversible miss past poorMs, and recovery hit resets temporal anchor without restoring 100%", () => {
     const passage = makePassage(
       [
         { bar: 0, beatInBar: 1, piece: "snare" }, // beat 1 -> expected at 0.50s
@@ -107,28 +110,33 @@ describe("WaitModeEngine — Junto (wait with real delay clock) & Livre (continu
     expect(clicksBefore.length).toBe(1);
     expect(clicksBefore[0].accent).toBe(true);
 
-    // Advance past beat 1 without hitting snare -> freezes precisely on beat 1 (expectedSec = 0.50s)
+    // Advance past beat 1 (+100ms, still <= 200ms poorMs) -> freezes on beat 1 without miss yet
     const changed = engine.advance(0.6);
     expect(changed).toBe(true);
     expect(engine.status).toBe("waiting");
     expect(engine.playheadBeat).toBe(1);
     expect(engine.snapshot().pendingPieces).toEqual(["snare"]);
+    expect(engine.snapshot().challenge.miss).toBe(0);
 
     // Metronome yields zero clicks while frozen in wait state
     expect(engine.collectMetronomeClicks(0.6, 0.15)).toEqual([]);
 
-    // Wrong piece does not release wait
-    expect(engine.registerHit("kick", 100, 1.1).releasedWait).toBe(false);
+    // Wrong piece while waiting penalizes once immediately and does not release wait
+    const wrongRes = engine.registerHit("kick", 100, 1.1);
+    expect(wrongRes.releasedWait).toBe(false);
+    expect(wrongRes.judgment).toBe("miss");
     expect(engine.status).toBe("waiting");
+    expect(engine.snapshot().challenge.miss).toBe(1);
 
-    // Playing snare at t = 2.50s (2000ms late!) -> releases wait as assisted late hit (poor, not punitive miss)
+    // Playing snare at t = 2.50s (recovery hit) unlocks playback WITHOUT clearing the miss!
     const res = engine.registerHit("snare", 95, 2.5);
     expect(res.releasedWait).toBe(true);
     expect(res.completedStep).toBe(true);
-    expect(res.judgment).toBe("poor");
+    expect(res.judgment).toBe("miss");
     expect(res.deltaMs).toBe(2000);
     expect(engine.status).toBe("playing");
-    expect(engine.snapshot().missedStepIds.size).toBe(0);
+    expect(engine.snapshot().missedStepIds.size).toBe(1);
+    expect(engine.snapshot().challenge.miss).toBe(1);
 
     // ANCHOR RESET VERIFICATION:
     // Musical interval between beat 1 and beat 3 at 120 BPM is (3 - 1) * 0.5s = 1.00s.
@@ -148,14 +156,15 @@ describe("WaitModeEngine — Junto (wait with real delay clock) & Livre (continu
     expect(hit2.judgment).toBe("perfect");
     expect(Math.abs(hit2.deltaMs!)).toBeLessThanOrEqual(15);
 
-    // Finish bar (1 beat = 0.50s left -> ends at t = 4.00s) -> 1 perfect + 1 assisted late (poor), 0 miss
+    // Finish bar (1 beat = 0.50s left -> ends at t = 4.00s) -> 1 perfect + 1 miss = 50% (1 star)
     engine.advance(4.1);
     const report = engine.snapshot().lastPassReport!;
     expect(report.perfect).toBe(1);
-    expect(report.poor).toBe(1);
-    expect(report.miss).toBe(0);
+    expect(report.poor).toBe(0);
+    expect(report.miss).toBe(1);
     expect(report.waitedSteps).toBe(1);
-    expect(report.accuracy).toBe(100);
+    expect(report.accuracy).toBe(50);
+    expect(report.stars).toBe(1);
   });
 
   it("Junto: still judges Perfeito/Bom/Ruim if hit shortly after crossing Hit Line", () => {
@@ -194,12 +203,206 @@ describe("WaitModeEngine — Junto (wait with real delay clock) & Livre (continu
     expect(together.registerHit("hihat_closed", 100, 1.3).releasedWait).toBe(false);
     expect(together.status).toBe("waiting");
 
-    // 80ms apart -> completes and releases as assisted late hit (poor)
+    // 80ms apart -> completes chord and unlocks wait cleanly (keeps the miss from exceeding poorMs, zero double penalty!)
     expect(together.registerHit("kick", 100, 2.0).releasedWait).toBe(false);
     const second = together.registerHit("hihat_closed", 100, 2.08);
     expect(second.releasedWait).toBe(true);
-    expect(second.judgment).toBe("poor");
+    expect(second.judgment).toBe("miss");
     expect(together.status).toBe("playing");
+    expect(together.snapshot().challenge.miss).toBe(1);
+  });
+
+  it("Junto: drops accuracy & live star bar immediately upon poorMs timeout and keeps them reduced after recovery hit", () => {
+    const passage = makePassage(
+      [
+        { bar: 0, beatInBar: 0, piece: "kick" },   // expected at 0.00s
+        { bar: 0, beatInBar: 2, piece: "snare" },  // expected at 1.00s
+      ],
+      1,
+      120,
+    );
+    const engine = new WaitModeEngine(passage, {
+      chordMode: "together",
+      hitWindowPreset: "normal", // poorMs = 200ms
+      startMode: "first-hit",
+    });
+    engine.beginFromBriefing(0);
+
+    // 1st hit (first-hit) -> 100% / 3 stars / Platinum
+    const first = engine.registerHit("kick", 100, 0);
+    expect(first.judgment).toBe("perfect");
+    expect(engine.snapshot().challenge.accuracy).toBe(100);
+    expect(engine.snapshot().challenge.stars).toBe(3);
+    expect(engine.snapshot().challenge.platinum).toBe(true);
+    expect(engine.snapshot().challenge.combo).toBe(1);
+
+    // Advance to 1.08s (+80ms past snare at 1.00s, still inside 200ms poorMs) -> paused, still 100%
+    engine.advance(1.08);
+    expect(engine.status).toBe("waiting");
+    expect(engine.snapshot().challenge.miss).toBe(0);
+    expect(engine.snapshot().challenge.accuracy).toBe(100);
+
+    // Exceed poorMs at 1.25s (+250ms > 200ms) STILL while paused -> immediate miss, combo=0, star bar drops below 3★!
+    const timedOut = engine.advance(1.25);
+    expect(timedOut).toBe(true);
+    expect(engine.status).toBe("waiting");
+    const snapOnTimeout = engine.snapshot();
+    expect(snapOnTimeout.challenge.miss).toBe(1);
+    expect(snapOnTimeout.challenge.combo).toBe(0);
+    expect(snapOnTimeout.challenge.accuracy).toBe(50);
+    expect(snapOnTimeout.challenge.stars).toBe(1);
+    expect(snapOnTimeout.challenge.platinum).toBe(false);
+
+    // Verify rendered WaitMiniGameHud star bar reflects the real-time drop immediately during pause
+    const hudHtmlDuringPause = renderToStaticMarkup(
+      createElement(WaitMiniGameHud, {
+        status: snapOnTimeout.status,
+        cycleIndex: snapOnTimeout.cycleIndex,
+        challenge: snapOnTimeout.challenge,
+        experienceMode: "adult",
+        mascotId: "daddy",
+        mascotExpression: "normal",
+      }),
+    );
+    expect(hudHtmlDuringPause).toContain('aria-label="Precisão atual: 50%"');
+    expect(hudHtmlDuringPause).toContain("width:50%");
+    expect(hudHtmlDuringPause).toContain("<strong>50%</strong>");
+    expect((hudHtmlDuringPause.match(/class="is-lit"/g) ?? []).length).toBe(1);
+
+    // Staying paused even longer does NOT duplicate the miss
+    expect(engine.advance(2.0)).toBe(false);
+    expect(engine.snapshot().challenge.miss).toBe(1);
+
+    // Recovery hit at 2.1s unlocks track WITHOUT restoring 100% or 3★!
+    const recovery = engine.registerHit("snare", 100, 2.1);
+    expect(recovery.releasedWait).toBe(true);
+    expect(engine.status).toBe("playing");
+    const snapAfterRecovery = engine.snapshot();
+    expect(snapAfterRecovery.challenge.miss).toBe(1);
+    expect(snapAfterRecovery.challenge.perfect).toBe(1);
+    expect(snapAfterRecovery.challenge.poor).toBe(0);
+    expect(snapAfterRecovery.challenge.accuracy).toBe(50);
+    expect(snapAfterRecovery.challenge.stars).toBe(1);
+    expect(snapAfterRecovery.challenge.platinum).toBe(false);
+  });
+
+  it("Junto: penalizes wrong piece hits immediately (both waiting and playing) without duplicate loop penalties", () => {
+    const passage = makePassage(
+      [
+        { bar: 0, beatInBar: 0, piece: "kick" },
+        { bar: 0, beatInBar: 2, piece: "snare" },
+        { bar: 0, beatInBar: 3, piece: "hihat_closed" },
+      ],
+      1,
+      120,
+    );
+
+    // (a) Wrong piece while waiting on step #2
+    const waitingCase = new WaitModeEngine(passage, {
+      chordMode: "together",
+      hitWindowPreset: "normal",
+      startMode: "first-hit",
+    });
+    waitingCase.beginFromBriefing(0);
+    waitingCase.registerHit("kick", 100, 0);
+    expect(waitingCase.snapshot().challenge.accuracy).toBe(100);
+    expect(waitingCase.snapshot().challenge.stars).toBe(3);
+
+    waitingCase.advance(1.05); // waiting on snare (+50ms, still inside poorMs)
+    expect(waitingCase.status).toBe("waiting");
+
+    // Strike wrong piece (crash) -> immediately marks miss, drops accuracy & star bar to 50% / 1★!
+    const wrong1 = waitingCase.registerHit("crash", 100, 1.08);
+    expect(wrong1.releasedWait).toBe(false);
+    expect(wrong1.judgment).toBe("miss");
+    expect(wrong1.outOfWindowHint?.label).toBe("Peça errada");
+    expect(waitingCase.snapshot().challenge.miss).toBe(1);
+    expect(waitingCase.snapshot().challenge.accuracy).toBe(50);
+    expect(waitingCase.snapshot().challenge.stars).toBe(1);
+    expect(waitingCase.snapshot().challenge.combo).toBe(0);
+
+    // Second wrong piece + timeout on the SAME step -> ZERO duplicate miss penalty!
+    const wrong2 = waitingCase.registerHit("tom_high", 100, 1.12);
+    expect(wrong2.judgment).toBeNull();
+    waitingCase.advance(1.5);
+    expect(waitingCase.snapshot().challenge.miss).toBe(1);
+    expect(waitingCase.snapshot().challenge.accuracy).toBe(50);
+
+    // Recovery hit with snare unlocks track while preserving 50% / 1★
+    const rec = waitingCase.registerHit("snare", 100, 1.6);
+    expect(rec.releasedWait).toBe(true);
+    expect(waitingCase.snapshot().challenge.miss).toBe(1);
+    expect(waitingCase.snapshot().challenge.accuracy).toBe(50);
+
+    // (b) Wrong piece while track is running between notes (outside hit window)
+    const playingCase = new WaitModeEngine(passage, {
+      chordMode: "together",
+      hitWindowPreset: "normal",
+      startMode: "first-hit",
+    });
+    playingCase.beginFromBriefing(0);
+    playingCase.registerHit("kick", 100, 0);
+    playingCase.advance(0.4); // beat 0.8 (600ms before snare, outside ±200ms)
+    expect(playingCase.status).toBe("playing");
+
+    const strayWrong = playingCase.registerHit("crash", 100, 0.4);
+    expect(strayWrong.judgment).toBe("miss");
+    expect(strayWrong.outOfWindowHint?.label).toBe("Peça errada");
+    expect(playingCase.snapshot().challenge.miss).toBe(1);
+    expect(playingCase.snapshot().challenge.accuracy).toBe(50);
+    expect(playingCase.snapshot().challenge.stars).toBe(1);
+
+    // Waiting indefinitely before 1st note in first-hit mode NEVER penalizes or alters star bar
+    const firstHitCase = new WaitModeEngine(passage, {
+      chordMode: "together",
+      hitWindowPreset: "normal",
+      startMode: "first-hit",
+    });
+    firstHitCase.beginFromBriefing(0);
+    expect(firstHitCase.status).toBe("armed");
+    firstHitCase.advance(15.0);
+    firstHitCase.registerHit("snare", 100, 15.2); // wrong piece before starting
+    expect(firstHitCase.status).toBe("armed");
+    expect(firstHitCase.snapshot().challenge.miss).toBe(0);
+    expect(firstHitCase.snapshot().challenge.judgedSteps).toBe(0);
+    expect(firstHitCase.snapshot().challenge.stars).toBe(0);
+  });
+
+  it("Junto: accepts good and poor hits during pause when struck within poorMs", () => {
+    const passage = makePassage(
+      [
+        { bar: 0, beatInBar: 1, piece: "snare" }, // expected at 0.50s
+        { bar: 0, beatInBar: 2, piece: "kick" },  // 0.50s after beat 1
+      ],
+      1,
+      120,
+    );
+    const engine = new WaitModeEngine(passage, {
+      chordMode: "together",
+      hitWindowPreset: "normal", // perfect <= 45, good <= 100, poor <= 200
+    });
+    engine.play(0);
+
+    // Beat 1: freeze at 0.52s, hit at 0.58s (+80ms -> good!)
+    engine.advance(0.52);
+    expect(engine.status).toBe("waiting");
+    const h1 = engine.registerHit("snare", 100, 0.58);
+    expect(h1.releasedWait).toBe(true);
+    expect(h1.judgment).toBe("good");
+    expect(h1.deltaMs).toBe(80);
+    expect(engine.snapshot().challenge.accuracy).toBe(100);
+    expect(engine.snapshot().challenge.stars).toBe(3);
+
+    // Beat 2 (now anchored at 0.58 + 0.50 = 1.08s): freeze at 1.12s, hit at 1.24s (+160ms -> poor!)
+    engine.advance(1.12);
+    expect(engine.status).toBe("waiting");
+    const h2 = engine.registerHit("kick", 100, 1.24);
+    expect(h2.releasedWait).toBe(true);
+    expect(h2.judgment).toBe("poor");
+    expect(h2.deltaMs).toBe(160);
+    expect(engine.snapshot().challenge.miss).toBe(0);
+    expect(engine.snapshot().challenge.accuracy).toBe(100);
+    expect(engine.snapshot().challenge.stars).toBe(3);
   });
 
   it("Livre: runs continuously without pausing, auto-marks skipped notes as Errou, and awards stars/platinum", () => {

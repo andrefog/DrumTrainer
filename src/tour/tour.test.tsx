@@ -19,6 +19,8 @@ import { emptyChart } from "../studio/types";
 import { clearLoop } from "../train/loop";
 import { AppMenu } from "../ui/AppMenu";
 import { PlayTopBar } from "../ui/PlayTopBar";
+import { PlayStageHud } from "../ui/play/PlayStageHud";
+import { resolvePlayStageCapabilities } from "../ui/play/types";
 import {
   StatsAchievementsScreen,
   type StatsAchievementsTab,
@@ -533,7 +535,30 @@ describe("Game Screen Spotlight Tour & Isolated Demo (Phase 2)", () => {
     expect(topBarHtml).toContain('data-tour-trigger="game"');
     expect(topBarHtml).toContain('data-tour="game-menu-button"');
     expect(topBarHtml).toContain('data-tour="game-transport"');
-    expect(topBarHtml).toContain('data-tour="game-view-train"');
+
+    const stageHudHtml = renderToStaticMarkup(
+      <PlayStageHud
+        context="game"
+        capabilities={resolvePlayStageCapabilities("game", "side", "rockband")}
+        experienceMode="adult"
+        theme="studio-dark"
+        viewControls={{
+          mode: "rockband",
+          onMode: () => {},
+          noteStyle: "instruments",
+          onNoteStyle: () => {},
+          sheetDock: "side",
+          bottomSheetFlow: "rolling",
+          sheetForm: "compact",
+          onSheetForm: () => {},
+          auxSheetOpen: true,
+          showAuxSheetToggle: true,
+          auxSheetLabel: "Ocultar partitura",
+          onToggleAuxSheet: () => {},
+        }}
+      />,
+    );
+    expect(stageHudHtml).toContain('data-tour="game-view-train"');
   });
 
   it("regression: startTour('game') activates demo before measuring virtual rects, enters Step 1 active, and renders visible popover without auto-closing", () => {

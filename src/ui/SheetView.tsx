@@ -20,8 +20,10 @@ import {
   type SourceBar,
 } from "../notation/compact";
 import {
+  computeBottomPageLayout,
   computeBottomStripGeometry,
   computeBottomStripPlayhead,
+  resolveBottomPagedFrame,
 } from "../notation/bottomSheetLayout";
 import {
   SHEET_GAP,
@@ -114,6 +116,8 @@ type Props = {
   leanBottom?: boolean;
   /** Bottom-dock strip flow mode: continuous rolling vs. fixed paged-line. */
   bottomFlow?: BottomSheetFlow;
+  /** Optional horizontal anchor X (px) aligning the bottom rolling staff with the 2D Melodics hit line. */
+  bottomRollingAnchorX?: number | null;
   onForm: (form: SheetForm) => void;
   onSelect: (start: number, end: number) => void;
   onSeek?: (bar: number, keepSelection?: boolean, beatInBar?: number) => void;
@@ -198,6 +202,7 @@ export const SheetView = memo(function SheetView({
   onDockBottom,
   leanBottom = false,
   bottomFlow = "rolling",
+  bottomRollingAnchorX = null,
   onForm,
   onSelect,
   onSeek,
@@ -236,6 +241,21 @@ export const SheetView = memo(function SheetView({
       }),
     [bottomFlow, layout.measures.length, measureW, viewportH, viewportW],
   );
+  const [pagedPageIndex, setPagedPageIndex] = useState(0);
+  const pagedPageRef = useRef(0);
+  const pagedLayout = useMemo(
+    () =>
+      computeBottomPageLayout({
+        viewportW,
+        viewportH,
+        baseMeasureW: measureW,
+        baseSystemH: SHEET_SYSTEM_H,
+        totalMeasures: layout.measures.length,
+        pageIndex: pagedPageIndex,
+      }),
+    [layout.measures.length, measureW, pagedPageIndex, viewportH, viewportW],
+  );
+  pagedPageRef.current = pagedLayout.pageIndex;
 
   // 2-tap "Marcar trecho" mode (controlled when shared with bottom controls, otherwise local).
   const [localMarkMode, setLocalMarkMode] = useState<TwoTapMarkState>(IDLE_TWO_TAP_MARK);
@@ -332,7 +352,8 @@ export const SheetView = memo(function SheetView({
 
     if (leanBottom) {
       const track = stripTrackRef.current;
-      head.style.height = `${Math.max(48, bottomGeom.systemH - 12)}px`;
+      const activeSystemH = bottomFlow === "paged" ? pagedLayout.systemH : bottomGeom.systemH;
+      head.style.height = `${Math.max(48, activeSystemH - 12)}px`;
       let frame = 0;
       let lastBeat = Number.NaN;
       let lastMode: BottomSheetFlow | null = null;
@@ -361,6 +382,30 @@ export const SheetView = memo(function SheetView({
           beatInBar = ((beat % span) + span) % span;
         }
         const measure = layout.barToMeasure[bar] ?? 0;
+
+        if (bottomFlow === "paged") {
+          // Real static page slicing: zero horizontal scroll, zero track translate; only the pink needle moves.
+          if (scroller.scrollLeft !== 0) scroller.scrollLeft = 0;
+          if (track) track.style.transform = "translate3d(0px, 0, 0)";
+          const pagedFrame = resolveBottomPagedFrame({
+            measureIndex: measure,
+            beatInBar,
+            beatsPerBar: span,
+            totalMeasures: layout.measures.length,
+            viewportW,
+            viewportH,
+            baseMeasureW: measureW,
+            baseSystemH: SHEET_SYSTEM_H,
+            noteXForMeasure: noteX,
+          });
+          if (pagedFrame.pageIndex !== pagedPageRef.current) {
+            pagedPageRef.current = pagedFrame.pageIndex;
+            setPagedPageIndex(pagedFrame.pageIndex);
+          }
+          head.style.transform = `translate3d(${pagedFrame.playheadX.toFixed(2)}px, 6px, 0)`;
+          return;
+        }
+
         const noteOffsetX = noteX(beatInBar, span, measureW) * bottomGeom.scale;
         const contentPlayheadX = measure * bottomGeom.measureW + noteOffsetX;
         const pos = computeBottomStripPlayhead({
@@ -370,6 +415,7 @@ export const SheetView = memo(function SheetView({
           measureW: bottomGeom.measureW,
           measuresPerPage: bottomGeom.measuresPerPage,
           viewportW,
+          rollingAnchorX: bottomRollingAnchorX,
         });
         const beatChanged = !Number.isFinite(lastBeat) || Math.abs(beat - lastBeat) > 1e-4 || lastMode !== bottomFlow;
         const userDragging =
@@ -455,14 +501,17 @@ export const SheetView = memo(function SheetView({
     bottomGeom.measuresPerPage,
     bottomGeom.scale,
     bottomGeom.systemH,
+    bottomRollingAnchorX,
     clock,
     layout,
     leanBottom,
     looping,
     measureW,
+    pagedLayout.systemH,
     perRow,
     renderedMeasureW,
     systemH,
+    viewportH,
     viewportW,
   ]);
 
@@ -1009,77 +1058,131 @@ export const SheetView = memo(function SheetView({
           className={`sheet-scroll is-strip is-flow-${bottomFlow}${touchSelecting ? " is-touch-selecting" : ""}`}
           ref={scrollRef}
           data-strip-layout="horizontal"
+          data-paged-page={bottomFlow === "paged" ? pagedLayout.pageIndex : undefined}
           onPointerDown={handleScrollPointerDown}
           onPointerMove={handleScrollPointerMove}
           onPointerUp={(e) => releasePointerInteraction(e, false)}
           onPointerCancel={(e) => releasePointerInteraction(e, true)}
         >
-          <div
-            className="sheet-strip-track"
-            ref={stripTrackRef}
-            style={{ width: bottomGeom.trackWidth, height: bottomGeom.systemH }}
-          >
-            {layout.measures.map((measure, index) => {
-              const mStart = measure.source;
-              const mEnd = endBars[index] ?? mStart;
-              const selected =
-                effectiveSelection != null &&
-                mEnd >= Math.min(effectiveSelection.start, effectiveSelection.end) &&
-                mStart <= Math.max(effectiveSelection.start, effectiveSelection.end);
-              const playing = playingBar != null && playingBar >= mStart && playingBar <= mEnd;
-              const isStartHandleCell = boundaryCells?.startIndex === index;
-              const isEndHandleCell = boundaryCells?.endIndex === index;
-              const isAnchor = touchAnchorBar === mStart;
-              const showClef =
-                index === 0 || (bottomFlow === "paged" && index % bottomGeom.measuresPerPage === 0);
-              return (
-                <div
-                  key={`${measure.source}-${index}`}
-                  className={`sheet-measure is-strip-measure${selected ? " is-selected" : ""}${playing ? " is-playing" : ""}${isAnchor ? " is-selection-anchor" : ""}`}
-                  style={{ width: bottomGeom.measureW, height: bottomGeom.systemH }}
-                  data-bar={mStart}
-                  data-bar-end={mEnd}
-                  data-repeat-start={measure.repeatStart ? "1" : undefined}
-                  data-repeat-end={measure.repeatEnd ? "1" : undefined}
-                  data-repeat-count={measure.repeatCount ?? undefined}
-                >
-                  {isStartHandleCell ? (
-                    <SelectionHandleButton
-                      kind="start"
-                      onPointerDown={(e) => handleStartResizeHandle("start", e)}
-                      onNudge={(d) => nudgeSelectionBoundary("start", d)}
+          {bottomFlow === "paged" ? (
+            <div
+              className="sheet-strip-track is-paged-page"
+              ref={stripTrackRef}
+              style={{ width: pagedLayout.totalWidth, height: pagedLayout.systemH }}
+            >
+              {pagedLayout.slots.map((slot, col) => {
+                const index = slot.measureIndex;
+                const measure = layout.measures[index];
+                if (!measure) return null;
+                const mStart = measure.source;
+                const mEnd = endBars[index] ?? mStart;
+                const selected =
+                  effectiveSelection != null &&
+                  mEnd >= Math.min(effectiveSelection.start, effectiveSelection.end) &&
+                  mStart <= Math.max(effectiveSelection.start, effectiveSelection.end);
+                const playing = playingBar != null && playingBar >= mStart && playingBar <= mEnd;
+                const isAnchor = touchAnchorBar === mStart;
+                return (
+                  <div
+                    key={`${measure.source}-${index}`}
+                    className={`sheet-measure is-strip-measure${selected ? " is-selected" : ""}${playing ? " is-playing" : ""}${isAnchor ? " is-selection-anchor" : ""}`}
+                    style={{ width: slot.width, height: pagedLayout.systemH }}
+                    data-bar={mStart}
+                    data-bar-end={mEnd}
+                    data-repeat-start={measure.repeatStart ? "1" : undefined}
+                    data-repeat-end={measure.repeatEnd ? "1" : undefined}
+                    data-repeat-count={measure.repeatCount ?? undefined}
+                  >
+                    <Measure
+                      measure={measure}
+                      bar={bars[measure.source]}
+                      caption={captions[index] ?? null}
+                      beats={beats}
+                      measureW={slot.viewBoxWidth}
+                      renderedMeasureW={slot.width}
+                      renderedSystemH={pagedLayout.systemH}
+                      colored={colored}
+                      colors={colors}
+                      enabled={enabled}
+                      clef={col === 0}
+                      experienceMode={experienceMode}
+                      theme={theme}
+                      showSticking={showSticking}
+                      useUniversalStickingNotation={useUniversalStickingNotation}
+                      leftHanded={leftHanded}
                     />
-                  ) : null}
-                  <Measure
-                    measure={measure}
-                    bar={bars[measure.source]}
-                    caption={captions[index] ?? null}
-                    beats={beats}
-                    measureW={measureW}
-                    renderedMeasureW={bottomGeom.measureW}
-                    renderedSystemH={bottomGeom.systemH}
-                    colored={colored}
-                    colors={colors}
-                    enabled={enabled}
-                    clef={showClef}
-                    experienceMode={experienceMode}
-                    theme={theme}
-                    showSticking={showSticking}
-                    useUniversalStickingNotation={useUniversalStickingNotation}
-                    leftHanded={leftHanded}
-                  />
-                  {isEndHandleCell ? (
-                    <SelectionHandleButton
-                      kind="end"
-                      onPointerDown={(e) => handleStartResizeHandle("end", e)}
-                      onNudge={(d) => nudgeSelectionBoundary("end", d)}
+                  </div>
+                );
+              })}
+              <div className="sheet-playhead is-strip" ref={headRef} data-playhead="" />
+            </div>
+          ) : (
+            <div
+              className="sheet-strip-track"
+              ref={stripTrackRef}
+              style={{ width: bottomGeom.trackWidth, height: bottomGeom.systemH }}
+            >
+              {layout.measures.map((measure, index) => {
+                const mStart = measure.source;
+                const mEnd = endBars[index] ?? mStart;
+                const selected =
+                  effectiveSelection != null &&
+                  mEnd >= Math.min(effectiveSelection.start, effectiveSelection.end) &&
+                  mStart <= Math.max(effectiveSelection.start, effectiveSelection.end);
+                const playing = playingBar != null && playingBar >= mStart && playingBar <= mEnd;
+                const isStartHandleCell = boundaryCells?.startIndex === index;
+                const isEndHandleCell = boundaryCells?.endIndex === index;
+                const isAnchor = touchAnchorBar === mStart;
+                const showClef = index === 0;
+                return (
+                  <div
+                    key={`${measure.source}-${index}`}
+                    className={`sheet-measure is-strip-measure${selected ? " is-selected" : ""}${playing ? " is-playing" : ""}${isAnchor ? " is-selection-anchor" : ""}`}
+                    style={{ width: bottomGeom.measureW, height: bottomGeom.systemH }}
+                    data-bar={mStart}
+                    data-bar-end={mEnd}
+                    data-repeat-start={measure.repeatStart ? "1" : undefined}
+                    data-repeat-end={measure.repeatEnd ? "1" : undefined}
+                    data-repeat-count={measure.repeatCount ?? undefined}
+                  >
+                    {isStartHandleCell ? (
+                      <SelectionHandleButton
+                        kind="start"
+                        onPointerDown={(e) => handleStartResizeHandle("start", e)}
+                        onNudge={(d) => nudgeSelectionBoundary("start", d)}
+                      />
+                    ) : null}
+                    <Measure
+                      measure={measure}
+                      bar={bars[measure.source]}
+                      caption={captions[index] ?? null}
+                      beats={beats}
+                      measureW={measureW}
+                      renderedMeasureW={bottomGeom.measureW}
+                      renderedSystemH={bottomGeom.systemH}
+                      colored={colored}
+                      colors={colors}
+                      enabled={enabled}
+                      clef={showClef}
+                      experienceMode={experienceMode}
+                      theme={theme}
+                      showSticking={showSticking}
+                      useUniversalStickingNotation={useUniversalStickingNotation}
+                      leftHanded={leftHanded}
                     />
-                  ) : null}
-                </div>
-              );
-            })}
-            <div className="sheet-playhead is-strip" ref={headRef} data-playhead="" />
-          </div>
+                    {isEndHandleCell ? (
+                      <SelectionHandleButton
+                        kind="end"
+                        onPointerDown={(e) => handleStartResizeHandle("end", e)}
+                        onNudge={(d) => nudgeSelectionBoundary("end", d)}
+                      />
+                    ) : null}
+                  </div>
+                );
+              })}
+              <div className="sheet-playhead is-strip" ref={headRef} data-playhead="" />
+            </div>
+          )}
         </div>
       ) : (
         <div
@@ -1276,7 +1379,7 @@ function Measure({
         <line
           key={line}
           x1={clef ? 4 : 0}
-          x2={measureW - 3}
+          x2={measureW}
           y1={staffTop + line * SHEET_GAP}
           y2={staffTop + line * SHEET_GAP}
           stroke={ink}
@@ -1288,7 +1391,7 @@ function Measure({
       {measure.repeatEnd ? (
         <RepeatEndBar label={measure.repeatText} measureW={measureW} />
       ) : (
-        <line x1={measureW - 3} y1={staffTop - 1} x2={measureW - 3} y2={staffBot + 1} stroke={ink} strokeWidth="1.6" />
+        <line x1={measureW - 1} y1={staffTop - 1} x2={measureW - 1} y2={staffBot + 1} stroke={ink} strokeWidth="1.6" />
       )}
       {bar?.notes.map((note, index) => (
         <SheetNoteGlyph
