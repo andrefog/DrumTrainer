@@ -393,7 +393,7 @@ export class HitJudge {
     for (const note of notes) {
       note.hit = true;
       note.judgment = judgment;
-      this.board.register(judgment, deltaMs);
+      this.board.register(judgment, deltaMs, note.piece);
     }
     this.lastJudgment = judgment;
     this.lastMs = Math.round(deltaMs);
@@ -416,7 +416,7 @@ export class HitJudge {
   }
 
   private recordExtraMiss(pieceId: PieceId, deltaMs: number) {
-    this.board.markMiss();
+    this.board.markMiss(pieceId);
     this.lastJudgment = "miss";
     this.lastMs = Math.round(deltaMs);
     const meta = JUDGMENT_DISPLAY.miss;
@@ -454,7 +454,7 @@ export class HitJudge {
       if (late > limit) {
         note.missed = true;
         note.judgment = "miss";
-        this.board.markMiss();
+        this.board.markMiss(note.piece);
         this.lastJudgment = "miss";
         this.lastMs = Math.round(late * 1000);
         const meta = JUDGMENT_DISPLAY.miss;

@@ -247,4 +247,44 @@ describe("SummaryModal (left mascot, Kids rainbow bar, BestRun comparison & grou
     expect(abHtml).toContain('data-loop-mode="ab"');
     expect(abHtml).toContain('class="loop-ab"');
   });
+
+  it("renders newly unlocked achievements non-obtrusively on the post-song summary modal", () => {
+    const html = renderToStaticMarkup(
+      <SummaryModal
+        summary={baseSummary}
+        experienceMode="adult"
+        unlockedAchievements={[
+          {
+            id: "first_show",
+            title: "Primeiro Show",
+            icon: "🎤",
+            category: "songs",
+            level: 1,
+            tierLabel: "Bronze",
+            isUpgrade: false,
+            unlockedAt: "2026-12-29T12:00:00.000Z",
+          },
+          {
+            id: "swiss_clock",
+            title: "Relógio Suíço",
+            icon: "⌚",
+            category: "precision",
+            level: 4,
+            tierLabel: "Platina",
+            isUpgrade: false,
+            unlockedAt: "2026-12-29T12:00:00.000Z",
+          },
+        ]}
+        onClose={() => {}}
+        onReplay={() => {}}
+      />,
+    );
+
+    expect(html).toContain('data-unlocked-achievements="2"');
+    expect(html).toContain("2 novas conquistas desbloqueadas!");
+    expect(html).toContain("Primeiro Show");
+    expect(html).toContain("Bronze");
+    expect(html).toContain("Relógio Suíço");
+    expect(html).toContain("Platina");
+  });
 });

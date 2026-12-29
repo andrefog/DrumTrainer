@@ -30,6 +30,7 @@ export function AppMenu({
   onProfiles,
   onLearn,
   onStudio,
+  onAchievements,
   learnLabel,
   localCharts,
   onOpenLocal,
@@ -57,6 +58,7 @@ export function AppMenu({
   onProfiles: () => void;
   onLearn: () => void;
   onStudio: () => void;
+  onAchievements?: () => void;
   learnLabel: string;
   localCharts: readonly LocalChart[];
   onOpenLocal: (song: Song, chartId?: string) => void;
@@ -99,6 +101,12 @@ export function AppMenu({
     onClick: () => void;
   }> = [
     { icon: "studio", label: "Estúdio", color: "#2563EB", onClick: onStudio },
+    {
+      icon: "achievements",
+      label: "Conquistas",
+      color: "#FBBF24",
+      onClick: () => onAchievements?.(),
+    },
     { icon: "help", label: "Ajuda", color: "#0EA5E9", onClick: onHelp },
     { icon: "switch-profile", label: "Trocar perfil", color: "#8B5CF6", onClick: onProfiles },
     { icon: "settings", label: "Ajustes", color: "#64748B", onClick: () => setSubview("settings") },
@@ -113,6 +121,12 @@ export function AppMenu({
     { icon: "learn", label: learnLabel, color: "#F59E0B", onClick: onLearn },
     { icon: "drills", label: "Treinos", color: "#EC4899", onClick: onDrills },
     { icon: "studio", label: "Estúdio", color: "#2563EB", onClick: onStudio },
+    {
+      icon: "achievements",
+      label: "Conquistas",
+      color: "#FBBF24",
+      onClick: () => onAchievements?.(),
+    },
     { icon: "device", label: "Dispositivo", color: "#38BDF8", onClick: onMapping },
     { icon: "settings", label: "Configurações", color: "#94A3B8", onClick: onSettings },
     { icon: "help", label: "Ajuda", color: "#0EA5E9", onClick: onHelp },

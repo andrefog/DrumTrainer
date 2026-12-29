@@ -122,4 +122,21 @@ describe("navigationStack", () => {
     expect(currentNavigationEntry(stack).kind).toBe("game");
     expect(resetNavigationToGame()).toEqual([{ kind: "game" }]);
   });
+
+  it("pushes, switches tab on, and pops the stats-achievements route cleanly", () => {
+    let stack = createInitialNavigationStack();
+    stack = pushNavigation(stack, { kind: "stats-achievements", tab: "stats" });
+    expect(currentNavigationEntry(stack)).toEqual({ kind: "stats-achievements", tab: "stats" });
+
+    stack = updateTopNavigation(stack, (entry) =>
+      entry.kind === "stats-achievements" ? { ...entry, tab: "achievements" } : entry,
+    );
+    expect(currentNavigationEntry(stack)).toEqual({
+      kind: "stats-achievements",
+      tab: "achievements",
+    });
+
+    stack = popNavigation(stack);
+    expect(currentNavigationEntry(stack).kind).toBe("game");
+  });
 });

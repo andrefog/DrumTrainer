@@ -8,6 +8,7 @@ const EXPECTED_CARD_ICON_IDS: readonly MenuCardIconId[] = [
   "learn",
   "drills",
   "studio",
+  "achievements",
   "device",
   "settings",
   "help",
@@ -21,12 +22,25 @@ describe("MENU_CARD_ICONS and MENU_ARCHIVE_ICON assets", () => {
     expect(MENU_ARCHIVE_ICON.length).toBeGreaterThan(0);
 
     const iconsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../assets/menu-icons");
+    const publicIconsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../public/assets/icons");
     const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
     // Legacy studio.png must be replaced by studio.webp
     expect(existsSync(path.join(iconsDir, "studio.png"))).toBe(false);
 
+    // Public achievement icons must be valid PNGs on disk
+    for (const fileName of ["menu-achievements-stats.png", "achievement-badge.png"] as const) {
+      const target = path.join(publicIconsDir, fileName);
+      expect(existsSync(target), `missing public icon asset ${fileName}`).toBe(true);
+      const header = readFileSync(target).subarray(0, 8);
+      expect(header.equals(pngSignature)).toBe(true);
+    }
+
     for (const id of [...EXPECTED_CARD_ICON_IDS, "archive"] as const) {
+      if (id === "achievements") {
+        expect(MENU_CARD_ICONS[id]).toContain("assets/icons/menu-achievements-stats.png");
+        continue;
+      }
       const webpPath = path.join(iconsDir, `${id}.webp`);
       const pngPath = path.join(iconsDir, `${id}.png`);
       if (existsSync(webpPath)) {
