@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameEngine } from "../../../engine/GameEngine";
 import { PIECES } from "../../../pieces/mapping";
 import { getAllThemes, getThemeById, type ThemeId } from "../../../theme/themes";
+import { TourHelpButton } from "../../../tour/TourHelpButton";
 import { FinalBossCard } from "../../../ui/FinalBossCard";
 import { PlatinumStar } from "../../../ui/PlatinumStar";
 import { COPY } from "../../copy";
@@ -215,7 +216,7 @@ export function AdultRoadmapView({
             {model.profileInitials}
           </div>
 
-          <div className="adult-rm-identity">
+          <div className="adult-rm-identity" data-tour="learn-header-profile">
             <div className="adult-rm-name-row">
               <h1 className="adult-rm-name">{model.profileName || "Baterista"}</h1>
               <span className="adult-rm-level-badge">
@@ -292,6 +293,8 @@ export function AdultRoadmapView({
               ))}
             </div>
           ) : null}
+
+          {tab === "path" ? <TourHelpButton tourId="learn" onBeforeStart={stopAudition} /> : null}
         </div>
       </header>
 
@@ -300,7 +303,7 @@ export function AdultRoadmapView({
         <main className="adult-rm-main">
           {/* Quick-Jump Module Strip */}
           <div className="adult-rm-modulebar">
-            <div className="adult-rm-module-pills">
+            <div className="adult-rm-module-pills" data-tour="learn-chapter-filters">
               <button
                 type="button"
                 className={`adult-rm-mod-pill${pathFilter === "all" ? " is-active" : ""}`}
@@ -513,6 +516,10 @@ export function AdultRoadmapView({
               {/* Lesson Cards & Checkpoint Diamonds */}
               {model.boardItems.map((item, idx) => {
                 const tone = MODULE_TONES[item.unitIndex % MODULE_TONES.length];
+                const isTourActiveStation =
+                  idx === model.activeBoardIndex ||
+                  (!model.activeLessonId && idx === 0 && item.kind === "lesson");
+                const isTourRewardMilestone = item.kind === "checkpoint" && item.unitIndex === 0;
 
                 if (item.kind === "checkpoint") {
                   const cpColor = item.code === "CERT" ? "#38BDF8" : "#8B5CF6";
@@ -523,6 +530,7 @@ export function AdultRoadmapView({
                       className={`adult-rm-cp-btn is-${item.status}`}
                       data-checkpoint={item.id}
                       data-status={item.status}
+                      data-tour={isTourRewardMilestone ? "learn-reward-milestone" : undefined}
                       style={{
                         left: item.adultX,
                         top: item.adultY,
@@ -575,6 +583,7 @@ export function AdultRoadmapView({
                       pathFilter === "pegada" && !item.pegada ? " is-dimmed" : ""
                     }${item.pegada ? " is-pegada" : ""}`}
                     data-lesson={item.id}
+                    data-tour={isTourActiveStation ? "learn-active-station" : undefined}
                     data-unlocked={item.unlocked ? "1" : "0"}
                     data-earned={item.passed ? "1" : "0"}
                     style={{
@@ -714,7 +723,7 @@ export function AdultRoadmapView({
           </div>
 
           {/* Bottom Compact Studio HUD */}
-          <footer className="adult-rm-footer">
+          <footer className="adult-rm-footer" data-tour="learn-footer-next">
             <div className="adult-rm-session-hud">
               <div className="adult-rm-session-icon">
                 <ClockIcon size={16} />

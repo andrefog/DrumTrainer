@@ -106,6 +106,7 @@ import {
   type StatsAchievementsTab,
 } from "./StatsAchievementsScreen";
 import type { NewlyUnlockedAchievement } from "../score/achievements";
+import { TourProvider } from "../tour/TourContext";
 import { ToastMessage } from "./ToastMessage";
 import { TrainingPage } from "./TrainingPage";
 import { useAutoRestartCountdown } from "./useAutoRestartCountdown";
@@ -152,7 +153,6 @@ export function Shell() {
   const [navStack, setNavStack] = useState<NavigationStack>(createInitialNavigationStack);
   const [mapping, setMapping] = useState(false);
   const [settings, setSettings] = useState(false);
-  const [help, setHelp] = useState(false);
   const studioSessionNonceRef = useRef(0);
   const [returnToEditor, setReturnToEditor] = useState<{
     editorReturn: ReturnToEditor;
@@ -1015,6 +1015,12 @@ export function Shell() {
   return (
     <ThemeProvider theme={theme} experienceMode={experienceMode}>
       <AudioSessionProvider value={audioSessionValue}>
+      <TourProvider
+        experienceMode={experienceMode}
+        onBeforeStart={() => {
+          trainer.engine.clock.pause();
+        }}
+      >
       <ThemeBackdrop theme={themeDef} variant="gameplay" quiet={playing} fixed />
       <SeasonalLayer id={festivity} subtle={subtle || playing} still={playing} />
       <div
@@ -1123,7 +1129,6 @@ export function Shell() {
             onDrills={() => openDrills()}
             onMapping={() => { setMenu(false); setMapping(true); }}
             onSettings={() => { setMenu(false); setSettings(true); }}
-            onHelp={() => { setMenu(false); setHelp(true); }}
             onTheme={(next) => {
               if (!player) return;
               const res = profiles.store.patchAppearance(player.id, { themeId: next, theme: next });
@@ -1475,11 +1480,6 @@ export function Shell() {
             onBack={popNav}
           />
         ) : null}
-        {help ? (
-          <Modal title="Como tocar" onClose={() => setHelp(false)}>
-            <p>Toque em Tocar. O personagem conta e a música começa. Bata no pad quando a nota chegar na linha. O loop repete o trecho. A velocidade deixa mais devagar sem mudar o som.</p>
-          </Modal>
-        ) : null}
         {summaryVisible && trainer.openSummary ? (
           <Modal title="Resumo da música" className="is-summary-modal" onClose={handleCloseSummary}>
             <SummaryModal
@@ -1636,6 +1636,7 @@ export function Shell() {
       <HitTraceFloatingPill hidden={topRoute.kind === "game"} />
       <ToastMessage message={shellToast.message} theme={theme} onDismiss={shellToast.dismiss} />
       <span hidden data-map-rev={mapRev} />
+      </TourProvider>
       </AudioSessionProvider>
     </ThemeProvider>
   );

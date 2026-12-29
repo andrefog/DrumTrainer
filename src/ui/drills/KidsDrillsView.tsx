@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { formatHandLabel, HAND_VISUAL_COLORS, resolveDisplayHand } from "../../notation/sticking";
 import { DEFAULT_COLORS, type PieceColors } from "../../pieces/colors";
+import { TourHelpButton } from "../../tour/TourHelpButton";
 import type { ExerciseCategory, ExerciseLevel } from "../../train/library";
 import { DrumPieceIcon, type DrumPieceId } from "../DrumPieceIcon";
 import { PlatinumStar } from "../PlatinumStar";
@@ -60,6 +61,7 @@ export function KidsDrillsView({
   onOpenTrainer,
   navContext,
   onNavContextChange,
+  onStopPreview,
   onBack,
 }: {
   catalog: readonly DrillItem[];
@@ -73,6 +75,7 @@ export function KidsDrillsView({
   onOpenTrainer: (drill: DrillItem) => void;
   navContext?: DrillsNavContext;
   onNavContextChange?: (patch: Partial<DrillsNavContext>) => void;
+  onStopPreview?: () => void;
   onBack: () => void;
 }) {
   const [localCategory, setLocalCategory] = useState<ExerciseCategory>(navContext?.category ?? "grooves");
@@ -129,9 +132,12 @@ export function KidsDrillsView({
             <h1 className="kids-drills-title">Treinos</h1>
           </div>
 
-          <div className="kids-drills-counter" aria-label={`${totalStars} estrelas conquistadas`}>
-            <span aria-hidden="true">⭐</span>
-            <span>{totalStars}</span>
+          <div className="kids-drills-header-actions" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div className="kids-drills-counter" aria-label={`${totalStars} estrelas conquistadas`}>
+              <span aria-hidden="true">⭐</span>
+              <span>{totalStars}</span>
+            </div>
+            <TourHelpButton tourId="train" onBeforeStart={onStopPreview} />
           </div>
         </div>
       </header>
@@ -139,7 +145,7 @@ export function KidsDrillsView({
       <main className="kids-drills-main">
         <div className="kids-drills-container">
           {/* Equal-Width Balloon/Jelly Thematic Islands (100% width) */}
-          <section className="kids-islands" aria-label="Ilhas temáticas de treinos">
+          <section className="kids-islands" data-tour="train-categories" aria-label="Ilhas temáticas de treinos">
             {DRILL_CATEGORY_ORDER.map((catId) => {
               const meta = DRILL_CATEGORIES_META[catId];
               const active = category === catId;
@@ -287,7 +293,7 @@ export function KidsDrillsView({
               </button>
             </div>
           ) : (
-            <div className="kids-drills-grid">
+            <div className="kids-drills-grid" data-tour="train-exercise-list">
               {filtered.map((drill) => {
                 const isPreviewing = previewDrillId === drill.id;
                 const speed = speedVisual(drill.bpm);

@@ -819,7 +819,7 @@ export function WaitModeScreen({
       />
 
       {/* P0: Untouchable Core — Dual Synchronized 2D Rolling Lanes (Top) + 5-Line Staff (Bottom) */}
-      <main className="wm-main wm-dual-main" aria-label="Pista 2D e partitura rolante sincronizadas">
+      <main className="wm-main wm-dual-main" data-tour="train-stage" aria-label="Pista 2D e partitura rolante sincronizadas">
         <WaitDualRollingStage
           ref={dualStageRef}
           wait={wait}
