@@ -77,7 +77,7 @@ export function PlayOverlay({
       aria-live="polite"
     >
       {hideCombo ? null : stackHud ? (
-        <div className="mascot-stack">
+        <div className="mascot-stack" data-tour="game-combo-hud">
           <StageMascot id={mascot} expression={expression} />
           <div className="mascot-stack-combo" data-hud-block="combo">
             <span className="song-progress" data-zone={meterZone(meter)} aria-hidden="true">
@@ -89,7 +89,7 @@ export function PlayOverlay({
           {pro ? <ProTelemetryBlock hud={hud} /> : null}
         </div>
       ) : (
-        <div className="hud-corner-stack">
+        <div className="hud-corner-stack" data-tour="game-combo-hud">
           {showMascot ? <StageMascot id={mascot} expression={expression} /> : null}
           <div className="combo-card" data-hud-block="combo">
             {playful ? (
@@ -159,6 +159,7 @@ export function PerspectiveMascotHud({
     <aside
       className={`perspective-hud${pro ? " is-pro" : ""}`}
       data-side={slot.side}
+      data-tour="game-combo-hud"
       style={
         {
           left: `${slot.left}px`,

@@ -60,6 +60,12 @@ import { EditScopeModal, type EditScopeChoice } from "../studio/EditScopeModal";
 import { decideEditInStudioEntry } from "../studio/sliceChart";
 import { WaitModeScreen } from "./wait/WaitModeScreen";
 import type { Trainer } from "./useTrainer";
+import { useTour } from "../tour/TourContext";
+import {
+  createGameTourDemo,
+  projectGameTourDemoRects,
+  type GameTourDemoState,
+} from "../tour/gameTourDemo";
 
 export type EditInStudioRequest = {
   scope: EditScopeChoice;
@@ -265,6 +271,7 @@ export function GameScreen({
   const skyRef = useRef<HTMLCanvasElement>(null);
   const fgRef = useRef<HTMLCanvasElement>(null);
   const stageWrapRef = useRef<HTMLDivElement>(null);
+  const stageSplitRef = useRef<HTMLDivElement>(null);
   const padRefsMap = useRef<Partial<Record<PieceId, PadSvgRefs>>>({});
   const pressedStateRef = useRef<Partial<Record<PieceId, boolean>>>({});
   const [stageSize, setStageSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
@@ -395,10 +402,98 @@ export function GameScreen({
   const beats = engine.loop.score?.timeSignature[0] ?? 4;
   const separating = trainer.separatePhase === "download" || trainer.separatePhase === "separate";
 
-  const latestRef = useRef({ onMode, budget, trainer, activePieces });
+  const latestRef = useRef({ onMode, budget, trainer, activePieces, foldedLanes, experienceMode, timingTolerance });
   useLayoutEffect(() => {
-    latestRef.current = { onMode, budget, trainer, activePieces };
+    latestRef.current = { onMode, budget, trainer, activePieces, foldedLanes, experienceMode, timingTolerance };
   });
+
+  // Contextual Spotlight Guided Tour (Phase 2): isolated canvas demo mode + virtual target projection
+  const tour = useTour();
+  const tourDemoRef = useRef<GameTourDemoState | null>(null);
+  const tourPrevModeRef = useRef<VisualMode | null>(null);
+  const tourDemoModeRef = useRef<"rockband" | "melodics">("rockband");
+
+  useEffect(() => {
+    if (!tour) return;
+    const resolveDemoRegion = (region: "incoming" | "hitLine" | "goodNote" | "missNote") => {
+      const demo = tourDemoRef.current;
+      if (!demo) return null;
+      const canvasRect = gameRef.current?.getBoundingClientRect();
+      // If temporarily switching out of dedicated "staff" mode on the very first tick before React
+      // commits `data-view="rockband"`, fall back to the visible stage split container so the steps
+      // are kept; TourOverlay re-measures onto the exact canvas rect on the next animation frame.
+      const fallbackRect =
+        tourPrevModeRef.current === "staff"
+          ? stageSplitRef.current?.getBoundingClientRect()
+          : undefined;
+      const effectiveRect =
+        canvasRect && canvasRect.width >= 40 && canvasRect.height >= 40
+          ? canvasRect
+          : fallbackRect && fallbackRect.width >= 40 && fallbackRect.height >= 40
+            ? fallbackRect
+            : null;
+      if (!effectiveRect) return null;
+      const lanesNow = latestRef.current.foldedLanes;
+      const rects = projectGameTourDemoRects({
+        mode: tourDemoModeRef.current,
+        canvasRect: effectiveRect,
+        lanes: lanesNow.length > 0 ? lanesNow : demo.lanes,
+        visibleBeats: engine.render.visibleBeats(),
+        demo,
+      });
+      return rects ? rects[region] : null;
+    };
+
+    return tour.registerScreenBinding("game", {
+      onStart: () => {
+        const cur = latestRef.current;
+        engine.clock.pause();
+        engine.stems.stop();
+        tourPrevModeRef.current = cur.trainer.mode;
+        let demoMode: "rockband" | "melodics" =
+          cur.trainer.mode === "melodics" ? "melodics" : "rockband";
+        if (cur.trainer.mode === "staff") {
+          demoMode = highwayMode.current === "melodics" ? "melodics" : "rockband";
+          // Temporary visual switch WITHOUT persisting to profile preferences
+          cur.trainer.setMode(demoMode);
+          engine.setMode(demoMode);
+        }
+        tourDemoModeRef.current = demoMode;
+        const resolvedTolerance: TimingToleranceId =
+          cur.timingTolerance ?? (cur.experienceMode === "kids" ? "relaxed" : "normal");
+        const demo = createGameTourDemo({
+          timingTolerance: resolvedTolerance,
+          experienceMode: cur.experienceMode,
+          activeLanes: cur.foldedLanes,
+        });
+        tourDemoRef.current = demo;
+        engine.render.setTourDemo(demo);
+      },
+      onEnd: () => {
+        engine.render.setTourDemo(null);
+        tourDemoRef.current = null;
+        if (tourPrevModeRef.current === "staff") {
+          const cur = latestRef.current;
+          cur.trainer.setMode("staff");
+          engine.setMode("staff");
+        }
+        tourPrevModeRef.current = null;
+      },
+      resolvers: {
+        "game-incoming": () => resolveDemoRegion("incoming"),
+        "game-hit-line": () => resolveDemoRegion("hitLine"),
+        "game-good-note": () => resolveDemoRegion("goodNote"),
+        "game-miss-note": () => resolveDemoRegion("missNote"),
+      },
+    });
+  }, [engine, gameRef, tour]);
+
+  // Close the game tour immediately if navigating away or opening Wait Mode
+  useEffect(() => {
+    if ((covered || waitPassage != null) && tour?.activeTourId === "game") {
+      tour.closeTour();
+    }
+  }, [covered, tour, waitPassage]);
 
   const applyMode = useCallback((id: VisualMode) => {
     const { trainer: t, onMode: notifyMode } = latestRef.current;
@@ -812,6 +907,7 @@ export function GameScreen({
         }
       />
       <div
+        ref={stageSplitRef}
         className="stage-split"
         data-pane={visible}
         data-axis={sheetInBottom ? "column" : "row"}
@@ -895,7 +991,11 @@ export function GameScreen({
             />
           ) : null}
         </section>
-        <section className={`sheet-pane${sheetInBottom ? " is-bottom" : ""}`} aria-label="Partitura">
+        <section
+          className={`sheet-pane${sheetInBottom ? " is-bottom" : ""}`}
+          data-tour={visible === "both" ? "game-aux-sheet" : undefined}
+          aria-label="Partitura"
+        >
           {sheetInBottom ? (
             <div className="sheet-bottom-dock-controls" role="group" aria-label="Controles da partitura inferior">
               <button
@@ -1002,7 +1102,7 @@ export function GameScreen({
       </div>
 
       {trainer.mode === "melodics" || sheetInBottom ? null : (
-        <div className="dock-anchor">
+        <div className="dock-anchor" data-tour="game-dock">
           <PieceFooter
             flashPiece={hud.flashPiece}
             colors={colors}
@@ -1101,7 +1201,7 @@ function LaneRail({
           onEnableAll={onEnableAll}
         />
       ) : null}
-      <div className="lane-rail" data-lanes={column.length}>
+      <div className="lane-rail" data-lanes={column.length} data-tour="game-dock">
         <PieceFooter
           flashPiece={flashPiece}
           colors={colors}

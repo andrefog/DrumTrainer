@@ -5,6 +5,7 @@ import {
   resolveStepCopy,
   type PopoverLayout,
   type RectLike,
+  type TourRectResolver,
   type TourStep,
 } from "./types";
 import "./tour.css";
@@ -14,6 +15,8 @@ type Props = {
   stepIndex: number;
   totalSteps: number;
   experienceMode: ExperienceMode;
+  /** Optional dynamic virtual viewport rect resolver (takes precedence over `[data-tour]`). */
+  resolveTargetRect?: TourRectResolver;
   onPrev: () => void;
   onNext: () => void;
   onClose: () => void;
@@ -36,11 +39,33 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/**
+ * Pure helper resolving a step's viewport rect (virtual resolver first, falling back to DOM lookup).
+ * Returns `null` when the target is unavailable so callers can skip cleanly.
+ */
+export function resolveStepViewportRect(
+  step: TourStep,
+  resolveVirtual?: TourRectResolver,
+  domLookup: (target: string) => RectLike | null = (target) => {
+    const el = findTarget(target);
+    return el ? el.getBoundingClientRect() : null;
+  },
+): RectLike | null {
+  const virtualFn = resolveVirtual ?? step.getTargetRect;
+  if (virtualFn) {
+    const rect = virtualFn();
+    return rect && rect.width > 0 && rect.height > 0 ? rect : null;
+  }
+  const rect = domLookup(step.target);
+  return rect && rect.width > 0 && rect.height > 0 ? rect : null;
+}
+
 export function TourOverlay({
   step,
   stepIndex,
   totalSteps,
   experienceMode,
+  resolveTargetRect,
   onPrev,
   onNext,
   onClose,
@@ -51,14 +76,25 @@ export function TourOverlay({
     width: typeof window !== "undefined" ? window.innerWidth : 1280,
     height: typeof window !== "undefined" ? window.innerHeight : 720,
   }));
-  const [cutout, setCutout] = useState<RectLike | null>(null);
+  const pad = step.padding ?? 8;
+  const effectiveVirtualResolver = resolveTargetRect ?? step.getTargetRect;
+
+  const [cutout, setCutout] = useState<RectLike | null>(() => {
+    if (!effectiveVirtualResolver) return null;
+    const r = resolveStepViewportRect(step, effectiveVirtualResolver);
+    if (!r) return null;
+    return {
+      left: Math.max(0, r.left - pad),
+      top: Math.max(0, r.top - pad),
+      width: r.width + pad * 2,
+      height: r.height + pad * 2,
+    };
+  });
   const [layout, setLayout] = useState<PopoverLayout>({
     left: 24,
     top: 24,
     placement: "bottom",
   });
-
-  const pad = step.padding ?? 8;
 
   const measure = useCallback(() => {
     if (typeof window === "undefined") return;
@@ -66,8 +102,13 @@ export function TourOverlay({
     const vh = window.innerHeight;
     setViewport({ width: vw, height: vh });
 
-    const el = findTarget(step.target);
-    if (!el) {
+    const r = resolveStepViewportRect(step, effectiveVirtualResolver);
+    if (!r) {
+      if (effectiveVirtualResolver) {
+        // Virtual resolver explicitly returned null (e.g. canvas collapsed/unavailable): safely skip step
+        onNext();
+        return;
+      }
       setCutout(null);
       setLayout({
         left: Math.max(12, Math.round((vw - DEFAULT_POPOVER_W) / 2)),
@@ -77,7 +118,6 @@ export function TourOverlay({
       return;
     }
 
-    const r = el.getBoundingClientRect();
     const rect: RectLike = {
       left: Math.max(0, r.left - pad),
       top: Math.max(0, r.top - pad),
@@ -91,26 +131,26 @@ export function TourOverlay({
       width: popRect && popRect.width > 0 ? popRect.width : DEFAULT_POPOVER_W,
       height: popRect && popRect.height > 0 ? popRect.height : DEFAULT_POPOVER_H,
     };
-    setLayout(computePopoverLayout(rect, popSize, { width: vw, height: vh }, step.placement ?? "auto"));
-  }, [pad, step.placement, step.target]);
+    setLayout(
+      computePopoverLayout(rect, popSize, { width: vw, height: vh }, step.placement ?? "auto"),
+    );
+  }, [effectiveVirtualResolver, onNext, pad, step]);
 
-  // Smoothly scroll off-screen targets into view (e.g. horizontal Roadmap) before locking Spotlight
+  // Smoothly scroll off-screen DOM targets into view & track resize/scroll for both DOM and virtual targets
   useEffect(() => {
-    const el = findTarget(step.target);
-    if (!el) {
-      measure();
-      return;
-    }
-    const r = el.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const outOfView = r.left < 16 || r.right > vw - 16 || r.top < 16 || r.bottom > vh - 16;
-    if (outOfView && typeof el.scrollIntoView === "function") {
-      el.scrollIntoView({
-        behavior: prefersReducedMotion() ? "auto" : "smooth",
-        block: "nearest",
-        inline: "center",
-      });
+    const el = effectiveVirtualResolver ? null : findTarget(step.target);
+    if (el) {
+      const r = el.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const outOfView = r.left < 16 || r.right > vw - 16 || r.top < 16 || r.bottom > vh - 16;
+      if (outOfView && typeof el.scrollIntoView === "function") {
+        el.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          block: "nearest",
+          inline: "center",
+        });
+      }
     }
 
     let rafId = 0;
@@ -123,12 +163,16 @@ export function TourOverlay({
     };
 
     scheduleMeasure();
-    // Follow smooth scroll completion cleanly
     const settleTimer = window.setTimeout(scheduleMeasure, 320);
 
     const ro =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleMeasure) : null;
-    ro?.observe(el);
+    if (el) ro?.observe(el);
+    else if (typeof document !== "undefined") {
+      // Also observe the game canvas/body for virtual canvas targets when split-screen changes
+      const canvas = document.querySelector<HTMLElement>(".game-canvas");
+      if (canvas) ro?.observe(canvas);
+    }
     if (popoverRef.current) ro?.observe(popoverRef.current);
 
     window.addEventListener("resize", scheduleMeasure);
@@ -140,7 +184,7 @@ export function TourOverlay({
       window.removeEventListener("resize", scheduleMeasure);
       window.removeEventListener("scroll", scheduleMeasure, true);
     };
-  }, [measure, step.target]);
+  }, [effectiveVirtualResolver, measure, step.target]);
 
   useLayoutEffect(() => {
     measure();

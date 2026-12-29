@@ -21,6 +21,7 @@ import { BpmStepper } from "./BpmStepper";
 import { DifficultyPicker } from "./DifficultyPicker";
 import { FavoriteStarIcon } from "./SongShelfPanel";
 import { ViewModeSwitch } from "./ViewModeSwitch";
+import { TourHelpButton } from "../tour/TourHelpButton";
 import type { ExperienceMode, ThemeId } from "../theme/themes";
 import type { VisualMode } from "../types/score";
 
@@ -197,7 +198,7 @@ export function PlayTopBar({
           </div>
         </div>
       </div>
-      <div className="top-center">
+      <div className="top-center" data-tour="game-transport">
         <div className="transport-group">
           <button
             type="button"
@@ -275,7 +276,7 @@ export function PlayTopBar({
           ) : null}
           {mixer}
         </div>
-        <div className="top-right-row">
+        <div className="top-right-row" data-tour="game-view-train">
           <ViewModeSwitch mode={mode} onMode={onMode} />
           {showScoreToggle ? (
             <button
@@ -302,6 +303,7 @@ export function PlayTopBar({
               {fs.isFullscreen ? <Minimize2Icon /> : <Maximize2Icon />}
             </button>
           ) : null}
+          <TourHelpButton tourId="game" className="round-btn" />
         </div>
       </div>
     </header>
