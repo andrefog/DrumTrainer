@@ -151,12 +151,6 @@
   filter: grayscale(0.35);
 }
 
-.sheet-bottom-dock-controls .sheet-train-btn,
-.sheet-bottom-dock-controls .sheet-mark-btn,
-.sheet-bottom-dock-controls .sheet-clear-sel-btn {
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
-}
-
 [data-color-scheme="dark"] .sheet-train-btn {
   background: linear-gradient(180deg, #9333ea 0%, #6d28d9 100%);
   border-color: #c4b5fd;

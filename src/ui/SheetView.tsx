@@ -114,6 +114,8 @@ type Props = {
   leanBottom?: boolean;
   /** Bottom-dock strip flow mode: continuous rolling vs. fixed paged-line. */
   bottomFlow?: BottomSheetFlow;
+  /** Optional horizontal anchor X (px) aligning the bottom rolling staff with the 2D Melodics hit line. */
+  bottomRollingAnchorX?: number | null;
   onForm: (form: SheetForm) => void;
   onSelect: (start: number, end: number) => void;
   onSeek?: (bar: number, keepSelection?: boolean, beatInBar?: number) => void;
@@ -198,6 +200,7 @@ export const SheetView = memo(function SheetView({
   onDockBottom,
   leanBottom = false,
   bottomFlow = "rolling",
+  bottomRollingAnchorX = null,
   onForm,
   onSelect,
   onSeek,
@@ -370,6 +373,7 @@ export const SheetView = memo(function SheetView({
           measureW: bottomGeom.measureW,
           measuresPerPage: bottomGeom.measuresPerPage,
           viewportW,
+          rollingAnchorX: bottomRollingAnchorX,
         });
         const beatChanged = !Number.isFinite(lastBeat) || Math.abs(beat - lastBeat) > 1e-4 || lastMode !== bottomFlow;
         const userDragging =
@@ -455,6 +459,7 @@ export const SheetView = memo(function SheetView({
     bottomGeom.measuresPerPage,
     bottomGeom.scale,
     bottomGeom.systemH,
+    bottomRollingAnchorX,
     clock,
     layout,
     leanBottom,

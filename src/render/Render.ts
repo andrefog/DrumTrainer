@@ -200,6 +200,13 @@ export class Render {
     this._lastSoftScore = null;
   }
 
+  /** Force a clean canvas re-measure when switching between 3D, 2D, and Sheet modes or toggling dock splits. */
+  requestResize() {
+    this._cssW = 0;
+    this._cssH = 0;
+    this._resize();
+  }
+
   detach() {
     this._ro?.disconnect();
     this._ro = null;

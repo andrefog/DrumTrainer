@@ -1145,6 +1145,7 @@ export class GameEngine {
 
   setMode(mode: VisualMode) {
     this.render.mode = mode;
+    this.render.requestResize();
     if (mode !== "staff" && this.clock.playing && !this.clock.paused && !this.countIn.counting) {
       this.sessionUsedNonStaffMode = true;
     }

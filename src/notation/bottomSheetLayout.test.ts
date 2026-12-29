@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { melodicsHitX } from "../render/missedNote";
 import {
+  BOTTOM_ROLLING_ALIGNED_MAX_RATIO,
   BOTTOM_ROLLING_ANCHOR_RATIO,
+  computeAligned2DBottomAnchorX,
   computeBottomStripGeometry,
   computeBottomStripPlayhead,
 } from "./bottomSheetLayout";
@@ -87,5 +90,39 @@ describe("bottomSheetLayout (horizontal strip Rolling vs. Paged)", () => {
     expect(nextPage.pageIndex).toBe(1);
     expect(nextPage.trackTranslateX).toBeCloseTo(-1000, 3);
     expect(nextPage.playheadX).toBeCloseTo(bar0.playheadX, 3);
+  });
+
+  it("aligns the bottom rolling playhead vertically with the 2D Melodics hit line and clamps safely on narrow viewports", () => {
+    const laneRailOffsetPx = 112;
+    const stageWidth = 1140;
+    const stripViewportW = 1200;
+    const expected2DHitX = laneRailOffsetPx + melodicsHitX(stageWidth);
+
+    const anchor = computeAligned2DBottomAnchorX({
+      stageWidth,
+      laneRailOffsetPx,
+      stripViewportW,
+    });
+    expect(anchor).toBe(expected2DHitX);
+
+    const alignedPos = computeBottomStripPlayhead({
+      mode: "rolling",
+      measureIndex: 2,
+      noteOffsetX: 40,
+      measureW: 220,
+      measuresPerPage: 5,
+      viewportW: stripViewportW,
+      rollingAnchorX: anchor,
+    });
+    expect(alignedPos.playheadX).toBe(expected2DHitX);
+    expect(alignedPos.trackTranslateX).toBe(expected2DHitX - (2 * 220 + 40));
+
+    // Narrow viewport (300px strip): safely clamps anchor to <= 45% so upcoming notation stays legible
+    const narrowAnchor = computeAligned2DBottomAnchorX({
+      stageWidth: 230,
+      laneRailOffsetPx: 112,
+      stripViewportW: 300,
+    });
+    expect(narrowAnchor).toBe(Math.round(300 * BOTTOM_ROLLING_ALIGNED_MAX_RATIO));
   });
 });
