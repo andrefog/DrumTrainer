@@ -60,6 +60,18 @@ import { EditScopeModal, type EditScopeChoice } from "../studio/EditScopeModal";
 import { decideEditInStudioEntry } from "../studio/sliceChart";
 import { WaitModeScreen } from "./wait/WaitModeScreen";
 import type { Trainer } from "./useTrainer";
+import { useTour } from "../tour/TourContext";
+import {
+  createGameTourDemo,
+  projectGameTourDemoRects,
+  type GameTourDemoState,
+} from "../tour/gameTourDemo";
+import {
+  createTourMenuLifecycleState,
+  endTourMenuLifecycle,
+  stepTourMenuLifecycle,
+  type TourMenuLifecycleState,
+} from "../tour/tours/menuTour";
 
 export type EditInStudioRequest = {
   scope: EditScopeChoice;
@@ -82,6 +94,8 @@ export function GameScreen({
   onBottomSheetFlow,
   colors,
   covered,
+  menuOpen = false,
+  onSetMenuOpen,
   onMenu,
   canForkCopy = false,
   onForkCopy,
@@ -135,6 +149,8 @@ export function GameScreen({
   onBottomSheetFlow?: (flow: BottomSheetFlow) => void;
   colors: PieceColors;
   covered: boolean;
+  menuOpen?: boolean;
+  onSetMenuOpen?: (open: boolean) => void;
   onMenu: () => void;
   canForkCopy?: boolean;
   onForkCopy?: () => void;
@@ -265,6 +281,7 @@ export function GameScreen({
   const skyRef = useRef<HTMLCanvasElement>(null);
   const fgRef = useRef<HTMLCanvasElement>(null);
   const stageWrapRef = useRef<HTMLDivElement>(null);
+  const stageSplitRef = useRef<HTMLDivElement>(null);
   const padRefsMap = useRef<Partial<Record<PieceId, PadSvgRefs>>>({});
   const pressedStateRef = useRef<Partial<Record<PieceId, boolean>>>({});
   const [stageSize, setStageSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
@@ -395,10 +412,142 @@ export function GameScreen({
   const beats = engine.loop.score?.timeSignature[0] ?? 4;
   const separating = trainer.separatePhase === "download" || trainer.separatePhase === "separate";
 
-  const latestRef = useRef({ onMode, budget, trainer, activePieces });
-  useLayoutEffect(() => {
-    latestRef.current = { onMode, budget, trainer, activePieces };
+  const latestRef = useRef({
+    onMode,
+    budget,
+    trainer,
+    activePieces,
+    foldedLanes,
+    experienceMode,
+    timingTolerance,
+    menuOpen,
+    onSetMenuOpen,
   });
+  useLayoutEffect(() => {
+    latestRef.current = {
+      onMode,
+      budget,
+      trainer,
+      activePieces,
+      foldedLanes,
+      experienceMode,
+      timingTolerance,
+      menuOpen,
+      onSetMenuOpen,
+    };
+  });
+
+  // Contextual Spotlight Guided Tour (Phase 2): isolated canvas demo mode + virtual target projection + AppMenu closing sequence
+  const tour = useTour();
+  const registerScreenBinding = tour?.registerScreenBinding;
+  const activeTourId = tour?.activeTourId ?? null;
+  const closeTour = tour?.closeTour;
+  const tourDemoRef = useRef<GameTourDemoState | null>(null);
+  const tourPrevModeRef = useRef<VisualMode | null>(null);
+  const tourDemoModeRef = useRef<"rockband" | "melodics">("rockband");
+  const tourMenuLifecycleRef = useRef<TourMenuLifecycleState>(createTourMenuLifecycleState(false));
+
+  useEffect(() => {
+    if (!registerScreenBinding) return;
+    const resolveDemoRegion = (region: "incoming" | "hitLine" | "goodNote" | "missNote") => {
+      const demo = tourDemoRef.current;
+      if (!demo) return null;
+      const canvasRect = gameRef.current?.getBoundingClientRect();
+      // Fall back to the visible stage wrapper / split container if React has not committed a
+      // temporary switch out of "staff" mode yet; TourOverlay re-measures onto the exact canvas on rAF.
+      const wrapRect = stageWrapRef.current?.getBoundingClientRect();
+      const splitRect = stageSplitRef.current?.getBoundingClientRect();
+      const effectiveRect =
+        canvasRect && canvasRect.width >= 40 && canvasRect.height >= 40
+          ? canvasRect
+          : wrapRect && wrapRect.width >= 40 && wrapRect.height >= 40
+            ? wrapRect
+            : splitRect && splitRect.width >= 40 && splitRect.height >= 40
+              ? splitRect
+              : null;
+      if (!effectiveRect) return null;
+      const lanesNow = latestRef.current.foldedLanes;
+      const rects = projectGameTourDemoRects({
+        mode: tourDemoModeRef.current,
+        canvasRect: effectiveRect,
+        lanes: lanesNow.length > 0 ? lanesNow : demo.lanes,
+        visibleBeats: engine.render.visibleBeats(),
+        demo,
+      });
+      // Safe fallback to the canvas DOMRect if sub-region projection ever fails
+      return rects ? rects[region] : effectiveRect;
+    };
+
+    return registerScreenBinding("game", {
+      onStart: () => {
+        const cur = latestRef.current;
+        engine.clock.pause();
+        engine.stems.stop();
+        tourMenuLifecycleRef.current = createTourMenuLifecycleState(cur.menuOpen);
+        tourPrevModeRef.current = cur.trainer.mode;
+        let demoMode: "rockband" | "melodics" =
+          cur.trainer.mode === "melodics" ? "melodics" : "rockband";
+        if (cur.trainer.mode === "staff") {
+          demoMode = highwayMode.current === "melodics" ? "melodics" : "rockband";
+          // Temporary visual switch WITHOUT persisting to profile preferences
+          cur.trainer.setMode(demoMode);
+          engine.setMode(demoMode);
+        }
+        tourDemoModeRef.current = demoMode;
+        const resolvedTolerance: TimingToleranceId =
+          cur.timingTolerance ?? (cur.experienceMode === "kids" ? "relaxed" : "normal");
+        const demo = createGameTourDemo({
+          timingTolerance: resolvedTolerance,
+          experienceMode: cur.experienceMode,
+          activeLanes: cur.foldedLanes,
+        });
+        tourDemoRef.current = demo;
+        engine.render.setTourDemo(demo);
+      },
+      onStepChange: (nextStep, prevStep) => {
+        const cur = latestRef.current;
+        const transition = stepTourMenuLifecycle(tourMenuLifecycleRef.current, {
+          prevTarget: prevStep?.target ?? null,
+          nextTarget: nextStep?.target ?? null,
+          menuCurrentlyOpen: cur.menuOpen,
+        });
+        tourMenuLifecycleRef.current = transition.state;
+        if (transition.menuAction === "open") {
+          cur.onSetMenuOpen?.(true);
+        } else if (transition.menuAction === "close") {
+          cur.onSetMenuOpen?.(false);
+        }
+      },
+      onEnd: () => {
+        engine.render.setTourDemo(null);
+        tourDemoRef.current = null;
+        if (tourPrevModeRef.current === "staff") {
+          const cur = latestRef.current;
+          cur.trainer.setMode("staff");
+          engine.setMode("staff");
+        }
+        tourPrevModeRef.current = null;
+        const teardown = endTourMenuLifecycle(tourMenuLifecycleRef.current);
+        tourMenuLifecycleRef.current = teardown.state;
+        if (teardown.menuAction === "close") {
+          latestRef.current.onSetMenuOpen?.(false);
+        }
+      },
+      resolvers: {
+        "game-incoming": () => resolveDemoRegion("incoming"),
+        "game-hit-line": () => resolveDemoRegion("hitLine"),
+        "game-good-note": () => resolveDemoRegion("goodNote"),
+        "game-miss-note": () => resolveDemoRegion("missNote"),
+      },
+    });
+  }, [engine, gameRef, registerScreenBinding]);
+
+  // Close the game tour immediately if navigating away or opening Wait Mode
+  useEffect(() => {
+    if ((covered || waitPassage != null) && activeTourId === "game") {
+      closeTour?.();
+    }
+  }, [activeTourId, closeTour, covered, waitPassage]);
 
   const applyMode = useCallback((id: VisualMode) => {
     const { trainer: t, onMode: notifyMode } = latestRef.current;
@@ -812,6 +961,7 @@ export function GameScreen({
         }
       />
       <div
+        ref={stageSplitRef}
         className="stage-split"
         data-pane={visible}
         data-axis={sheetInBottom ? "column" : "row"}
@@ -895,7 +1045,11 @@ export function GameScreen({
             />
           ) : null}
         </section>
-        <section className={`sheet-pane${sheetInBottom ? " is-bottom" : ""}`} aria-label="Partitura">
+        <section
+          className={`sheet-pane${sheetInBottom ? " is-bottom" : ""}`}
+          data-tour={visible === "both" ? "game-aux-sheet" : undefined}
+          aria-label="Partitura"
+        >
           {sheetInBottom ? (
             <div className="sheet-bottom-dock-controls" role="group" aria-label="Controles da partitura inferior">
               <button
@@ -1002,7 +1156,7 @@ export function GameScreen({
       </div>
 
       {trainer.mode === "melodics" || sheetInBottom ? null : (
-        <div className="dock-anchor">
+        <div className="dock-anchor" data-tour="game-dock">
           <PieceFooter
             flashPiece={hud.flashPiece}
             colors={colors}
@@ -1101,7 +1255,7 @@ function LaneRail({
           onEnableAll={onEnableAll}
         />
       ) : null}
-      <div className="lane-rail" data-lanes={column.length}>
+      <div className="lane-rail" data-lanes={column.length} data-tour="game-dock">
         <PieceFooter
           flashPiece={flashPiece}
           colors={colors}

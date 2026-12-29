@@ -325,7 +325,7 @@ export function WaitModeScreen({
     return ctx ? ctx.currentTime - engine.clock.latencyMs / 1000 : undefined;
   }, [engine.clock]);
 
-  const nowSec = useCallback(() => engine.clock.ensure().currentTime, [engine.clock]);
+  const nowSec = useCallback(() => engine.clock.ctx?.currentTime ?? 0, [engine.clock]);
 
   const triggerFlash = useCallback((pieceId: PieceId) => {
     dualStageRef.current?.flashHit(pieceId);
@@ -337,8 +337,8 @@ export function WaitModeScreen({
   const handlePieceInput = useCallback(
     (pieceId: PieceId, velocity: number, source: InputSource = "pointer", callbackLagMs = 0) => {
       const ctx = engine.clock.ensure();
-      if (ctx.state === "suspended") {
-        void ctx.resume();
+      if (ctx.state === "suspended" && (source === "pointer" || source === "keyboard")) {
+        void engine.clock.resumeFromGesture();
       }
       const t = ctx.currentTime;
       const muteInternalPads =
@@ -819,7 +819,7 @@ export function WaitModeScreen({
       />
 
       {/* P0: Untouchable Core — Dual Synchronized 2D Rolling Lanes (Top) + 5-Line Staff (Bottom) */}
-      <main className="wm-main wm-dual-main" aria-label="Pista 2D e partitura rolante sincronizadas">
+      <main className="wm-main wm-dual-main" data-tour="train-stage" aria-label="Pista 2D e partitura rolante sincronizadas">
         <WaitDualRollingStage
           ref={dualStageRef}
           wait={wait}

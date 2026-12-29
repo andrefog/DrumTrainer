@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { COPY } from "../../copy";
 import type { SessionSnapshot } from "../../session";
 import { DEFAULT_THEME_ID, type ThemeId } from "../../../theme/themes";
+import { TourHelpButton } from "../../../tour/TourHelpButton";
 import { FinalBossCard } from "../../../ui/FinalBossCard";
 import { playMascotArt, playMascotName } from "../../../ui/mascot/art";
 import {
@@ -334,7 +335,7 @@ export function KidsRoadmapView({
             <ArrowLeftIcon size={18} />
           </button>
 
-          <div className="kids-rm-profile">
+          <div className="kids-rm-profile" data-tour="learn-header-profile">
             <div
               className={`kids-rm-avatar-ring${headerMascotSrc ? " has-profile-mascot" : ""}`}
               data-header-avatar={headerMascotSrc && headerMascotId ? headerMascotId : "fallback"}
@@ -409,6 +410,8 @@ export function KidsRoadmapView({
             <MoonIcon size={14} />
             <span>{COPY.trail.rest}</span>
           </button>
+
+          {tab === "path" ? <TourHelpButton tourId="learn" /> : null}
         </div>
       </header>
 
@@ -417,7 +420,7 @@ export function KidsRoadmapView({
         <main className="kids-rm-main">
           {/* Chapter Quick-Jump Strip */}
           <div className="kids-rm-jumpbar">
-            <div className="kids-rm-jump-pills">
+            <div className="kids-rm-jump-pills" data-tour="learn-chapter-filters">
               <span className="kids-rm-jump-label">Trilha de Aventura:</span>
               <button
                 type="button"
@@ -658,6 +661,10 @@ export function KidsRoadmapView({
               {/* Lesson & Milestone Nodes — icon center strictly locked to (anchor.x, anchor.y) */}
               {model.boardItems.map((item, idx) => {
                 const isActive = idx === model.activeBoardIndex && item.kind === "lesson" && !item.passed;
+                const isTourActiveStation =
+                  idx === model.activeBoardIndex ||
+                  (!model.activeLessonId && idx === 0 && item.kind === "lesson");
+                const isTourRewardMilestone = item.kind === "checkpoint" && item.unitIndex === 0;
 
                 if (item.kind === "checkpoint") {
                   return (
@@ -675,6 +682,7 @@ export function KidsRoadmapView({
                         className="kids-rm-node-btn"
                         data-checkpoint={item.id}
                         data-status={item.status}
+                        data-tour={isTourRewardMilestone ? "learn-reward-milestone" : undefined}
                         aria-label={`${item.kidsTitle}. ${item.kidsSubtitle}`}
                         onClick={() => handleCheckpointClick(item)}
                       >
@@ -735,6 +743,7 @@ export function KidsRoadmapView({
                       className={`kids-rm-node-btn${isActive ? " is-active" : ""}`}
                       data-lesson={item.id}
                       data-lesson-state={lessonVisual.state}
+                      data-tour={isTourActiveStation ? "learn-active-station" : undefined}
                       data-unlocked={item.unlocked ? "1" : "0"}
                       data-earned={item.passed ? "1" : "0"}
                       aria-label={lessonAriaLabel}
@@ -802,7 +811,7 @@ export function KidsRoadmapView({
           </div>
 
           {/* Floating Bottom Cards: Session Goal + Next Challenge */}
-          <div className="kids-rm-dock">
+          <div className="kids-rm-dock" data-tour="learn-footer-next">
             <div className="kids-rm-dock-card is-session">
               <div className="kids-rm-dock-row">
                 <span className="kids-rm-dock-heading">Sessão de Hoje ⏱️</span>

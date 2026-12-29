@@ -14,6 +14,7 @@ import { drawHighwayBackdrop } from "./skyDecor";
 import { drawUpperStaff } from "./staffDraw";
 import { stagePalette } from "./stageLook";
 import type { RenderSoftHud } from "./soft";
+import { drawGameTourDemoOverlay, type GameTourDemoState } from "../tour/gameTourDemo";
 
 export type { RenderSoftHud } from "./soft";
 
@@ -95,6 +96,22 @@ export class Render {
   private _staticSkySig = "";
   private _lastSoftBar = -1;
   private _lastSoftScore: object | null = null;
+  private _tourDemo: GameTourDemoState | null = null;
+
+  get tourDemo(): GameTourDemoState | null {
+    return this._tourDemo;
+  }
+
+  /**
+   * Activates or clears an isolated visual tour demonstration snapshot without
+   * mutating `AudioClock`, `ScoreLoop`, `HitJudge`, or any persisted state.
+   */
+  setTourDemo(demo: GameTourDemoState | null) {
+    this._tourDemo = demo;
+    if (demo) {
+      this._magic.clear();
+    }
+  }
 
   constructor(
     private clock: AudioClock,
@@ -253,12 +270,52 @@ export class Render {
     if ((this._cssW < 2 || this._cssH < 2) && this.canvas?.offsetParent) this._resize();
     const dtSec = Math.min(0.05, Math.max(0.001, dt || 1 / 60));
     const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+
+    if (this._tourDemo) {
+      this.drawStageSky(nowMs * 0.001);
+      if (this.mode === "staff" || this._cssW < 2 || this._cssH < 2) return;
+      const fgActive = this.isFgActive();
+      if (fgActive && this.fgCtx) {
+        this.fgCtx.clearRect(0, 0, this._cssW, this._cssH);
+      }
+      const demo = this._tourDemo;
+      const demoLoop = Object.assign(
+        Object.create(Object.getPrototypeOf(this.loop)),
+        this.loop,
+        { active: demo.notes },
+      ) as ScoreLoop;
+      const demoLanes = this.lanes.length > 0 ? this.lanes : demo.lanes;
+      const basePaint = this.paint(demo.beat, dtSec, nowMs, fgActive);
+      const demoPaint: Paint = {
+        ...basePaint,
+        playing: false,
+        loop: demoLoop,
+        lanes: demoLanes,
+        enabled: null,
+        noteParticles: false,
+        visualEffects: false,
+      };
+      if (this.mode === "rockband") drawRockBand(demoPaint);
+      else drawMelodics(demoPaint);
+
+      drawGameTourDemoOverlay({
+        ctx: demoPaint.fgCtx,
+        mode: this.mode,
+        width: this._cssW,
+        height: this._cssH,
+        lanes: demoLanes,
+        visibleBeats: demoPaint.visibleBeats,
+        demo,
+      });
+      return;
+    }
+
     const beat = this.clock.effectiveBeat();
     this.loop.ensureFuture(Math.max(this.clock.currentBeat(), beat));
     if (this.clock.playing && !this.clock.paused) this.judge.scanMisses();
     this.judge.updateVisuals(dtSec);
     this.refreshSoft(beat);
-    this.drawStageSky();
+    this.drawStageSky(nowMs * 0.001);
     if (this.mode === "staff" || this._cssW < 2 || this._cssH < 2) return;
 
     const fgActive = this.isFgActive();
@@ -326,7 +383,7 @@ export class Render {
   }
 
   /** One shared sky behind the highway on animated themes (never behind dedicated Sheet mode). */
-  private drawStageSky() {
+  private drawStageSky(tSec: number) {
     if (!themeHasAnimations(this._stageTheme) || this.mode === "staff" || !this.sky || !this.skyCtx || !this.skyLive()) return;
     const w = this._skyW;
     const h = this._skyH;
@@ -357,7 +414,7 @@ export class Render {
       road.at,
       road.topY,
       road.bottomY,
-      this.clock.now(),
+      tSec,
     );
   }
 

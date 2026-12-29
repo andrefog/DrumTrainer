@@ -1,6 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ThemeBackdrop } from "../theme/ThemeBackdrop";
 import { useTheme } from "../theme/useTheme";
+import { useTour } from "../tour/TourContext";
+import { TourHelpButton } from "../tour/TourHelpButton";
 import {
   BackIcon,
   CopyEditIcon,
@@ -78,6 +80,17 @@ export function MySongsLibrary({
   const [pendingImage, setPendingImage] = useState<File | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const isKids = experienceMode === "kids";
+  const tour = useTour();
+  const tourRef = useRef(tour);
+  tourRef.current = tour;
+
+  useEffect(() => {
+    return () => {
+      if (tourRef.current?.activeTourId === "studio-library") {
+        tourRef.current.closeTour();
+      }
+    };
+  }, []);
 
   const visible = useMemo(() => songs, [songs]);
   const selectedSongs = useMemo(
@@ -122,10 +135,20 @@ export function MySongsLibrary({
           <BackIcon />
         </button>
         <h1>{isKids ? "Minhas Músicas" : "Estúdio · Minhas Músicas"}</h1>
+        <div className="studio-top-help">
+          <TourHelpButton tourId="studio-library" />
+        </div>
       </header>
 
       <div className="studio-actions">
-        <button type="button" className="studio-btn studio-icon-btn is-primary" aria-label="Adicionar música" title="Adicionar música" onClick={onCreate}>
+        <button
+          type="button"
+          className="studio-btn studio-icon-btn is-primary"
+          data-tour="studio-lib-create"
+          aria-label="Adicionar música"
+          title="Adicionar música"
+          onClick={onCreate}
+        >
           <PlusIcon />
         </button>
         <button
@@ -138,22 +161,24 @@ export function MySongsLibrary({
         >
           <PencilIcon />
         </button>
-        <button type="button" className="studio-btn studio-icon-btn" aria-label="Importar" title="Importar" onClick={() => fileRef.current?.click()}>
-          <ImportIcon />
-        </button>
-        <button type="button" className="studio-btn" onClick={openImageImport}>
-          Importar imagem de partitura
-        </button>
-        <button type="button" className="studio-btn" onClick={() => setKeyModalOpen(true)}>
-          Configurar chave
-        </button>
-        <label className="studio-inline studio-import-visibility">
-          <span>Importar como</span>
-          <select value={importVisibility} onChange={(event) => setImportVisibility(event.target.value as SongVisibility)}>
-            <option value="private">Privada</option>
-            <option value="public">Pública</option>
-          </select>
-        </label>
+        <div className="studio-import-group" data-tour="studio-lib-import">
+          <button type="button" className="studio-btn studio-icon-btn" aria-label="Importar" title="Importar" onClick={() => fileRef.current?.click()}>
+            <ImportIcon />
+          </button>
+          <button type="button" className="studio-btn" onClick={openImageImport}>
+            Importar imagem de partitura
+          </button>
+          <button type="button" className="studio-btn" onClick={() => setKeyModalOpen(true)}>
+            Configurar chave
+          </button>
+          <label className="studio-inline studio-import-visibility">
+            <span>Importar como</span>
+            <select value={importVisibility} onChange={(event) => setImportVisibility(event.target.value as SongVisibility)}>
+              <option value="private">Privada</option>
+              <option value="public">Pública</option>
+            </select>
+          </label>
+        </div>
         <input
           ref={fileRef}
           type="file"
@@ -178,7 +203,7 @@ export function MySongsLibrary({
         />
       </div>
 
-      <div className="studio-filters" role="tablist" aria-label="Filtros de Minhas Músicas">
+      <div className="studio-filters" role="tablist" aria-label="Filtros de Minhas Músicas" data-tour="studio-lib-filters">
         {FILTERS.map((item) => (
           <button
             key={item.id}
@@ -199,7 +224,7 @@ export function MySongsLibrary({
         </p>
       ) : null}
 
-      <div className="studio-cards">
+      <div className="studio-cards" data-tour={visible.length > 0 ? "studio-lib-list" : undefined}>
         {visible.length === 0 ? (
           filter === "public-others" ? (
             <div className="studio-empty-state is-public-empty" role="status">

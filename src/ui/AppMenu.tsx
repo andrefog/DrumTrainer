@@ -10,7 +10,9 @@ import type { MenuCardIconId } from "./menuCardIcons";
 import { SongSearch } from "./SongSearch";
 import { FavoriteStarIcon, SongShelfPanel, type ShelfTab } from "./SongShelfPanel";
 import { ThemePickerButton } from "./ThemePickerButton";
-import { BackIcon } from "./toolIcons";
+import { BackIcon, CloseIcon } from "./toolIcons";
+import { useTour } from "../tour/TourContext";
+import { TourHelpButton } from "../tour/TourHelpButton";
 
 const CHART_ACCEPT = ".sng,.chart,.mid,.midi,.zip,.json,.ini";
 
@@ -25,7 +27,6 @@ export function AppMenu({
   onDrills,
   onMapping,
   onSettings,
-  onHelp,
   onTheme,
   onProfiles,
   onLearn,
@@ -53,7 +54,6 @@ export function AppMenu({
   onDrills: () => void;
   onMapping: () => void;
   onSettings: () => void;
-  onHelp: () => void;
   onTheme: (theme: ThemeId) => void;
   onProfiles: () => void;
   onLearn: () => void;
@@ -83,54 +83,86 @@ export function AppMenu({
   const isKidsMode = experienceMode === "kids";
   const subview = subviewState.theme === theme && isKidsMode ? subviewState.view : "root";
   const setSubview = (view: "root" | "settings") => setSubviewState({ theme, view });
+  const tour = useTour();
+  const tourRef = useRef(tour);
+  tourRef.current = tour;
+
+  useEffect(() => {
+    return () => {
+      if (tourRef.current?.activeTourId === "menu") {
+        tourRef.current.closeTour();
+      }
+    };
+  }, []);
 
   const kidsHeroCards: ReadonlyArray<{
     icon: MenuCardIconId;
+    tourId: string;
     label: string;
     color: string;
     onClick: () => void;
   }> = [
-    { icon: "learn", label: learnLabel, color: "#F59E0B", onClick: onLearn },
-    { icon: "drills", label: "Treinos", color: "#EC4899", onClick: onDrills },
+    { icon: "learn", tourId: "menu-learn", label: learnLabel, color: "#F59E0B", onClick: onLearn },
+    { icon: "drills", tourId: "menu-drills", label: "Treinos", color: "#EC4899", onClick: onDrills },
   ];
 
   const kidsCompactCards: ReadonlyArray<{
     icon: MenuCardIconId;
+    tourId: string;
     label: string;
     color: string;
     onClick: () => void;
   }> = [
-    { icon: "studio", label: "Estúdio", color: "#2563EB", onClick: onStudio },
+    { icon: "studio", tourId: "menu-studio", label: "Estúdio", color: "#2563EB", onClick: onStudio },
     {
       icon: "achievements",
+      tourId: "menu-achievements",
       label: "Conquistas",
       color: "#FBBF24",
       onClick: () => onAchievements?.(),
     },
-    { icon: "help", label: "Ajuda", color: "#0EA5E9", onClick: onHelp },
-    { icon: "switch-profile", label: "Trocar perfil", color: "#8B5CF6", onClick: onProfiles },
-    { icon: "settings", label: "Ajustes", color: "#64748B", onClick: () => setSubview("settings") },
+    {
+      icon: "switch-profile",
+      tourId: "menu-switch-profile",
+      label: "Trocar perfil",
+      color: "#8B5CF6",
+      onClick: onProfiles,
+    },
+    {
+      icon: "settings",
+      tourId: "menu-settings",
+      label: "Ajustes",
+      color: "#64748B",
+      onClick: () => setSubview("settings"),
+    },
   ];
 
   const adultCards: ReadonlyArray<{
     icon: MenuCardIconId;
+    tourId: string;
     label: string;
     color: string;
     onClick: () => void;
   }> = [
-    { icon: "learn", label: learnLabel, color: "#F59E0B", onClick: onLearn },
-    { icon: "drills", label: "Treinos", color: "#EC4899", onClick: onDrills },
-    { icon: "studio", label: "Estúdio", color: "#2563EB", onClick: onStudio },
+    { icon: "learn", tourId: "menu-learn", label: learnLabel, color: "#F59E0B", onClick: onLearn },
+    { icon: "drills", tourId: "menu-drills", label: "Treinos", color: "#EC4899", onClick: onDrills },
+    { icon: "studio", tourId: "menu-studio", label: "Estúdio", color: "#2563EB", onClick: onStudio },
     {
       icon: "achievements",
+      tourId: "menu-achievements",
       label: "Conquistas",
       color: "#FBBF24",
       onClick: () => onAchievements?.(),
     },
-    { icon: "device", label: "Dispositivo", color: "#38BDF8", onClick: onMapping },
-    { icon: "settings", label: "Configurações", color: "#94A3B8", onClick: onSettings },
-    { icon: "help", label: "Ajuda", color: "#0EA5E9", onClick: onHelp },
-    { icon: "switch-profile", label: "Trocar perfil", color: "#8B5CF6", onClick: onProfiles },
+    { icon: "device", tourId: "menu-device", label: "Dispositivo", color: "#38BDF8", onClick: onMapping },
+    { icon: "settings", tourId: "menu-settings", label: "Configurações", color: "#94A3B8", onClick: onSettings },
+    {
+      icon: "switch-profile",
+      tourId: "menu-switch-profile",
+      label: "Trocar perfil",
+      color: "#8B5CF6",
+      onClick: onProfiles,
+    },
   ];
 
   useEffect(() => {
@@ -154,6 +186,21 @@ export function AppMenu({
       >
         {subview === "root" || !isKidsMode ? (
           <>
+            <div className="menu-drawer-head">
+              <span className="menu-drawer-title">Menu</span>
+              <div className="menu-drawer-actions">
+                <TourHelpButton tourId="menu" />
+                <button
+                  type="button"
+                  className="menu-close-btn icon-action-btn"
+                  aria-label="Fechar menu"
+                  title="Fechar menu"
+                  onClick={onClose}
+                >
+                  <CloseIcon />
+                </button>
+              </div>
+            </div>
             <SongSearch
               disabled={busy}
               experienceMode={experienceMode}
@@ -173,6 +220,7 @@ export function AppMenu({
                   <button
                     type="button"
                     className={`menu-file-btn${isKidsMode ? " candy-pill-white" : ""}`}
+                    data-tour="menu-file"
                     aria-label="Abrir arquivo"
                     title="Abrir arquivo"
                     onClick={() => fileRef.current?.click()}
@@ -200,6 +248,7 @@ export function AppMenu({
               <button
                 type="button"
                 className={`menu-shelf-tab${shelfTab === "history" && !searchActive ? " is-on" : ""}${isKidsMode ? " candy-pill-white" : ""}`}
+                data-tour="menu-history"
                 aria-pressed={shelfTab === "history" && !searchActive}
                 onClick={() => setShelfTab((cur) => (cur === "history" ? null : "history"))}
               >
@@ -210,6 +259,7 @@ export function AppMenu({
               <button
                 type="button"
                 className={`menu-shelf-tab${shelfTab === "favorites" && !searchActive ? " is-on" : ""}${isKidsMode ? " candy-pill-white" : ""}`}
+                data-tour="menu-favorites"
                 aria-pressed={shelfTab === "favorites" && !searchActive}
                 onClick={() => setShelfTab((cur) => (cur === "favorites" ? null : "favorites"))}
               >
@@ -220,6 +270,7 @@ export function AppMenu({
               <button
                 type="button"
                 className={`menu-shelf-tab${isKidsMode ? " candy-pill-white" : ""}`}
+                data-tour="menu-my-songs"
                 onClick={onStudio}
               >
                 <span>Minhas Músicas</span>
@@ -234,6 +285,7 @@ export function AppMenu({
                       key={card.icon}
                       type="button"
                       className="menu-card-infantil is-hero"
+                      data-tour={card.tourId}
                       style={{ "--menu-color": card.color } as CSSProperties}
                       onClick={card.onClick}
                     >
@@ -249,6 +301,7 @@ export function AppMenu({
                       key={card.icon}
                       type="button"
                       className="menu-card-infantil is-compact"
+                      data-tour={card.tourId}
                       style={{ "--menu-color": card.color } as CSSProperties}
                       onClick={card.onClick}
                     >
@@ -266,6 +319,7 @@ export function AppMenu({
                       key={card.icon}
                       type="button"
                       className="menu-card-dark"
+                      data-tour={card.tourId}
                       style={{ "--menu-color": card.color } as CSSProperties}
                       onClick={card.onClick}
                     >
@@ -275,7 +329,7 @@ export function AppMenu({
                   ))}
                 </div>
 
-                <div className="menu-theme" role="group" aria-label="Tema">
+                <div className="menu-theme" role="group" aria-label="Tema" data-tour="menu-theme">
                   <span className="menu-theme-label">Tema</span>
                   <ThemePickerButton
                     value={theme}

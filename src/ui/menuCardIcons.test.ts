@@ -11,7 +11,6 @@ const EXPECTED_CARD_ICON_IDS: readonly MenuCardIconId[] = [
   "achievements",
   "device",
   "settings",
-  "help",
   "switch-profile",
 ];
 

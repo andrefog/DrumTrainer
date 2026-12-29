@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { formatStickingSequence } from "../../notation/sticking";
 import type { PieceColors } from "../../pieces/colors";
+import { TourHelpButton } from "../../tour/TourHelpButton";
 import type { ExerciseCategory, ExerciseLevel } from "../../train/library";
 import { PlatinumStar } from "../PlatinumStar";
 import { DrillStaffPreview } from "./DrillStaffPreview";
@@ -38,6 +39,7 @@ export function AdultDrillsView({
   onStartWarmup,
   navContext,
   onNavContextChange,
+  onStopPreview,
   onBack,
 }: {
   catalog: readonly DrillItem[];
@@ -52,6 +54,7 @@ export function AdultDrillsView({
   onStartWarmup: (drills: readonly DrillItem[]) => void;
   navContext?: DrillsNavContext;
   onNavContextChange?: (patch: Partial<DrillsNavContext>) => void;
+  onStopPreview?: () => void;
   onBack: () => void;
 }) {
   const [localCategory, setLocalCategory] = useState<ExerciseCategory>(navContext?.category ?? "grooves");
@@ -157,12 +160,14 @@ export function AdultDrillsView({
               <span aria-hidden="true">⚡</span>
               <span>Aquecimento Rápido</span>
             </button>
+
+            <TourHelpButton tourId="train" onBeforeStart={onStopPreview} />
           </div>
         </div>
 
         {/* Compact Touch-First Horizontal Filter Strip */}
         <div className="adult-filter-strip" aria-label="Filtros de treinos">
-          <div className="adult-cat-tabs" role="tablist" aria-label="Categorias técnicas">
+          <div className="adult-cat-tabs" data-tour="train-categories" role="tablist" aria-label="Categorias técnicas">
             {DRILL_CATEGORY_ORDER.map((catId) => {
               const meta = DRILL_CATEGORIES_META[catId];
               const active = category === catId;
@@ -259,7 +264,7 @@ export function AdultDrillsView({
               </button>
             </div>
           ) : (
-            <div className="adult-groups">
+            <div className="adult-groups" data-tour="train-exercise-list">
               {grouped.map((group) => (
                 <section key={group.subFamily} className="adult-group">
                   <div className="adult-group-header">

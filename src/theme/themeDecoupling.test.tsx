@@ -19,7 +19,6 @@ describe("strict decoupling of experienceMode (layout/icons) vs themeId (colors)
         onDrills={() => {}}
         onMapping={() => {}}
         onSettings={() => {}}
-        onHelp={() => {}}
         onTheme={() => {}}
         onProfiles={() => {}}
         onLearn={() => {}}
@@ -43,10 +42,11 @@ describe("strict decoupling of experienceMode (layout/icons) vs themeId (colors)
     expect(html).toContain("menu-grid-adult");
     expect(html).not.toContain("menu-card-infantil");
     const adultCards = html.match(/class="menu-card-dark"/g) ?? [];
-    expect(adultCards).toHaveLength(8);
+    expect(adultCards).toHaveLength(7);
     expect(html).toContain("Estúdio");
     expect(html).toContain("Conquistas");
     expect(html).toContain("Dispositivo");
+    expect(html).not.toContain("Ajuda");
     expect(html).toContain("Configurações");
     expect(html).toContain("Trocar perfil");
 
