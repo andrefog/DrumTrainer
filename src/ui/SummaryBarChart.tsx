@@ -24,7 +24,7 @@ const BUCKET_META: readonly {
   { key: "perfect", cssClass: "is-perfect", labelAdult: "Perfeito", labelKids: "Incrível" },
   { key: "good", cssClass: "is-good", labelAdult: "Bom", labelKids: "Bom" },
   { key: "bad", cssClass: "is-poor", labelAdult: "Ruim", labelKids: "Quase" },
-  { key: "miss", cssClass: "is-miss", labelAdult: "Errou", labelKids: "Escapou" },
+  { key: "miss", cssClass: "is-miss", labelAdult: "Passou", labelKids: "Escapou" },
 ];
 
 const MIN_NONZERO_BAR_PCT = 4;

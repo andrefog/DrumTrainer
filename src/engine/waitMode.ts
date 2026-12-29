@@ -305,6 +305,7 @@ export function waitPassToSessionSummary(
     good: report.good,
     poor: report.poor,
     miss: report.miss,
+    extraHits: Math.max(0, Math.round(report.wrongHits || 0)),
     maxCombo,
     averageMs,
     tendency: averageMs === null ? "sem batidas" : tendencyLabel(averageMs),

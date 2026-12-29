@@ -21,8 +21,8 @@ function ProTelemetryBlock({ hud }: { hud: HudSnapshot }) {
         <span className="pro-stat is-good" title="Bom">
           <small>B</small> {hud.good}
         </span>
-        <span className="pro-stat is-miss" title="Errou">
-          <small>E</small> {hud.miss}
+        <span className="pro-stat is-miss" title="Passou" aria-label={`Passou: ${hud.miss}`}>
+          <small aria-hidden="true">✕</small> {hud.miss}
         </span>
         <span>{hud.msText}</span>
         {hud.nextSection.current ? <span className="pro-section">{hud.nextSection.current}</span> : null}

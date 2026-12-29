@@ -19,6 +19,7 @@ export type HudSnapshot = {
   good: number;
   poor?: number;
   miss: number;
+  extraHits?: number;
   maxCombo: number;
   judgment: string;
   judgmentClass: string;
@@ -104,6 +105,7 @@ export function buildHudSnapshot(input: HudInput): HudSnapshot {
     good: input.judge.good,
     poor: input.judge.poor,
     miss: input.judge.miss,
+    extraHits: input.judge.extraHits,
     maxCombo: input.judge.maxCombo,
     judgment,
     judgmentClass,

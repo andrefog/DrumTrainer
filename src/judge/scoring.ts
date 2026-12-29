@@ -21,6 +21,10 @@ export type SessionSummary = {
   good: number;
   poor?: number;
   miss: number;
+  /** Extra / wrong-pad strikes outside valid notes (tracked separately from missed notes). */
+  extraHits?: number;
+  /** Subset of `extraHits` that penalized combo & accuracy (e.g. El Estepario Siberiano). */
+  penalizedExtraHits?: number;
   maxCombo: number;
   /** Average timing offset in ms across real matched hits; `null` when no real hits occurred. */
   averageMs: number | null;
@@ -98,6 +102,8 @@ export class Scoreboard {
   good = 0;
   poor = 0;
   miss = 0;
+  extraHits = 0;
+  penalizedExtraHits = 0;
   samples: number[] = [];
   allHitDeltasMs: number[] = [];
   pieceStats: Partial<Record<PieceId, PieceHitStats>> = {};
@@ -112,6 +118,8 @@ export class Scoreboard {
     this.good = 0;
     this.poor = 0;
     this.miss = 0;
+    this.extraHits = 0;
+    this.penalizedExtraHits = 0;
     this.samples = [];
     this.allHitDeltasMs = [];
     this.pieceStats = {};
@@ -125,7 +133,7 @@ export class Scoreboard {
   }
 
   accuracy(): number {
-    const total = this.perfect + this.good + this.poor + this.miss;
+    const total = this.perfect + this.good + this.poor + this.miss + this.penalizedExtraHits;
     if (!total) return 100;
     return Math.round((100 * (this.perfect + this.good * 0.5 + this.poor * 0.25)) / total);
   }
@@ -178,6 +186,20 @@ export class Scoreboard {
     }
   }
 
+  /**
+   * Records an extra or wrong-piece hit separately from overdue missed notes (`miss`).
+   * Never increments `miss` or `pieceStats[piece].total`, keeping `perfect + good + poor + miss <= totalNotes`.
+   * When `penalize === true` (El Estepario Siberiano), breaks combo and adds to `accuracy()` denominator.
+   */
+  markExtraHit(_piece?: PieceId, penalize = false) {
+    this.extraHits += 1;
+    if (penalize) {
+      this.penalizedExtraHits += 1;
+      this.combo = 0;
+      this.perfectStreak = 0;
+    }
+  }
+
   averageMs(): number | null {
     if (this.samples.length === 0) return null;
     return averageTiming(this.samples);
@@ -206,6 +228,8 @@ export class Scoreboard {
       good: this.good,
       poor: this.poor,
       miss: this.miss,
+      extraHits: this.extraHits,
+      penalizedExtraHits: this.penalizedExtraHits,
       maxCombo: this.maxCombo,
       averageMs,
       tendency,

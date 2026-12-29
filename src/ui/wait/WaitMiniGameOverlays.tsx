@@ -558,7 +558,7 @@ export function WaitResultCard({
         <div className="wm-result-grid">
           <div className="wm-result-stat is-perfect">
             <strong>{result.perfect}</strong>
-            <span>Perfeito</span>
+            <span>{isKids ? "Incrível" : "Perfeito"}</span>
           </div>
           <div className="wm-result-stat is-good">
             <strong>{result.good}</strong>
@@ -566,13 +566,19 @@ export function WaitResultCard({
           </div>
           <div className="wm-result-stat is-poor">
             <strong>{result.poor}</strong>
-            <span>Ruim</span>
+            <span>{isKids ? "Quase" : "Ruim"}</span>
           </div>
           <div className="wm-result-stat is-miss">
             <strong>{result.miss}</strong>
-            <span>Errou</span>
+            <span>{isKids ? "Escapou" : "Passou"}</span>
           </div>
         </div>
+
+        {result.wrongHits > 0 ? (
+          <p className="wm-result-meta is-extra-hits" data-extra-hits={result.wrongHits}>
+            Peça errada / extras: <strong>{result.wrongHits}</strong>
+          </p>
+        ) : null}
 
         <p className="wm-result-meta">
           Voltas: {result.completedCycles}

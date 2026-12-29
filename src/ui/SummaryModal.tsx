@@ -81,6 +81,8 @@ export function SummaryModal({
       ? bestRunStatusCopy(comparison.status, experienceMode)
       : null;
   const visibleAchievements = validity.isValidPlay ? unlockedAchievements : [];
+  const extraHits = Math.max(0, Math.round(summary.extraHits ?? 0));
+  const penalizedExtraHits = Math.max(0, Math.round(summary.penalizedExtraHits ?? 0));
   const totalNotes =
     currentCounts.perfect + currentCounts.good + currentCounts.bad + currentCounts.miss;
 
@@ -147,10 +149,15 @@ export function SummaryModal({
                   </span>
                 </div>
                 <div className="summary-kids-counts-row">
-                  <span>Perfeito: <strong>{currentCounts.perfect}</strong></span>
+                  <span>Incrível: <strong>{currentCounts.perfect}</strong></span>
                   <span>Bom: <strong>{currentCounts.good}</strong></span>
-                  <span>Ruim: <strong>{currentCounts.bad}</strong></span>
-                  <span>Errou: <strong>{currentCounts.miss}</strong></span>
+                  <span>Quase: <strong>{currentCounts.bad}</strong></span>
+                  <span>Escapou: <strong>{currentCounts.miss}</strong></span>
+                  {extraHits > 0 ? (
+                    <span data-extra-hits={extraHits}>
+                      Batidas extras: <strong>{extraHits}</strong>
+                    </span>
+                  ) : null}
                 </div>
               </div>
             </details>
@@ -190,6 +197,14 @@ export function SummaryModal({
               <p className="summary-detail">
                 Tendência: <strong>{tendency}</strong>
               </p>
+              {extraHits > 0 ? (
+                <p className="summary-detail is-extra-hits" data-extra-hits={extraHits}>
+                  Batidas extras: <strong>{extraHits}</strong>
+                  {penalizedExtraHits > 0 ? (
+                    <small className="summary-extra-note"> (descontou combo/precisão)</small>
+                  ) : null}
+                </p>
+              ) : null}
             </div>
           </>
         )}

@@ -8,6 +8,8 @@ export type BestRunCounts = {
   good: number;
   bad: number;
   miss: number;
+  /** Optional extra / wrong-piece hits recorded separately from missed notes. */
+  extra?: number;
 };
 
 export type BestRun = {
@@ -54,6 +56,7 @@ export function bestRunKey(input: {
 }
 
 export function summaryToBestRun(summary: SessionSummary, playedAt = Date.now()): BestRun {
+  const extra = clampInt(summary.extraHits ?? 0, 0, 100_000);
   return {
     score: clampInt(summary.score, 0, 100_000_000),
     accuracy: clampInt(summary.accuracy, 0, 100),
@@ -63,6 +66,7 @@ export function summaryToBestRun(summary: SessionSummary, playedAt = Date.now())
       good: clampInt(summary.good, 0, 100_000),
       bad: clampInt(summary.poor ?? 0, 0, 100_000),
       miss: clampInt(summary.miss, 0, 100_000),
+      ...(extra > 0 ? { extra } : {}),
     },
     playedAt: Number.isFinite(playedAt) && playedAt > 0 ? Math.round(playedAt) : Date.now(),
   };
@@ -197,6 +201,7 @@ export function sanitizeBestRun(value: unknown): BestRun | null {
   if (!isRecord(value)) return null;
   const rawCounts = isRecord(value.counts) ? value.counts : null;
   if (!rawCounts) return null;
+  const extra = clampInt(rawCounts.extra, 0, 100_000);
   return {
     score: clampInt(value.score, 0, 100_000_000),
     accuracy: clampInt(value.accuracy, 0, 100),
@@ -206,6 +211,7 @@ export function sanitizeBestRun(value: unknown): BestRun | null {
       good: clampInt(rawCounts.good, 0, 100_000),
       bad: clampInt(rawCounts.bad, 0, 100_000),
       miss: clampInt(rawCounts.miss, 0, 100_000),
+      ...(extra > 0 ? { extra } : {}),
     },
     playedAt: clampInt(value.playedAt, 0, 9_999_999_999_999),
   };

@@ -95,23 +95,37 @@ describe("4-level judging difficulty", () => {
     expect(judge.miss).toBe(0);
   });
 
-  it("Level 3 (Baqueta Quebrada): exact piece required, extra/wrong hits are ignored", () => {
+  it("Level 3 (Baqueta Quebrada): exact piece required, extra/wrong hits track extraHits without breaking combo/accuracy/miss and respect silentBeforeBeat", () => {
     const { loop, judge } = setup("baqueta", [{ t: 0, piece: "kick" }]);
 
+    // Wrong piece records extraHits passively (no miss, no combo/accuracy penalty)
     judge.registerInput("snare", 100);
     expect(loop.active[0].hit).toBe(false);
     expect(judge.miss).toBe(0);
+    expect(judge.extraHits).toBe(1);
+    expect(judge.penalizedExtraHits).toBe(0);
 
     judge.registerInput("kick", 100);
     expect(loop.active[0].hit).toBe(true);
     expect(judge.perfect).toBe(1);
+    expect(judge.combo).toBe(1);
+    expect(judge.accuracy()).toBe(100);
 
-    // Extra hit after clearing is ignored
+    // Extra hit after clearing increments extraHits without breaking combo, accuracy, or miss
     judge.registerInput("crash", 100);
     expect(judge.miss).toBe(0);
+    expect(judge.extraHits).toBe(2);
+    expect(judge.combo).toBe(1);
+    expect(judge.accuracy()).toBe(100);
+
+    // Warm-up tap before silentBeforeBeat is ignored (never dirties extraHits)
+    const warmup = setup("baqueta", [{ t: 0, piece: "kick" }], -1.5, 0);
+    warmup.judge.registerInput("snare", 100);
+    expect(warmup.judge.extraHits).toBe(0);
+    expect(warmup.judge.miss).toBe(0);
   });
 
-  it("Level 4 (El Estepario Siberiano): exact piece required and extra/wrong hits count as miss & break combo", () => {
+  it("Level 4 (El Estepario Siberiano): extra/wrong hits increment extraHits, break combo, and reduce accuracy without inflating miss", () => {
     const { loop, judge } = setup("estepario", [{ t: 0, piece: "kick" }]);
 
     // Exact hit scores and builds combo
@@ -119,18 +133,29 @@ describe("4-level judging difficulty", () => {
     expect(loop.active[0].hit).toBe(true);
     expect(judge.perfect).toBe(1);
     expect(judge.combo).toBe(1);
+    expect(judge.accuracy()).toBe(100);
 
-    // Extra hit immediately penalizes and resets combo
+    // Extra hit immediately penalizes combo & accuracy via extraHits WITHOUT inflating miss!
     judge.registerInput("snare", 100);
-    expect(judge.miss).toBe(1);
+    expect(judge.extraHits).toBe(1);
+    expect(judge.penalizedExtraHits).toBe(1);
+    expect(judge.miss).toBe(0);
     expect(judge.combo).toBe(0);
+    expect(judge.accuracy()).toBe(50);
     expect(judge.lastJudgment).toBe("miss");
+
+    // Invariant: perfect + good + poor + miss === totalNotes (1), never inflated by extra hits!
+    const summary = judge.summary();
+    expect(summary.perfect + summary.good + (summary.poor ?? 0) + summary.miss).toBe(1);
+    expect(summary.extraHits).toBe(1);
+    expect(summary.penalizedExtraHits).toBe(1);
   });
 
   it("Level 4 does not penalize warm-up taps during count-in before downbeat", () => {
     const { judge } = setup("estepario", [{ t: 0, piece: "kick" }], -1.5, 0);
     judge.registerInput("snare", 100);
     expect(judge.miss).toBe(0);
+    expect(judge.extraHits).toBe(0);
   });
 
   it("Level 4 ignores accidental hihat_pedal chicks on charts without hihat_pedal notes when crosstalk filter is on", () => {
@@ -141,12 +166,15 @@ describe("4-level judging difficulty", () => {
     // Resting/closing foot triggers hihat_pedal on a song that has no hihat_pedal notes
     judge.registerInput("hihat_pedal", 70);
     expect(judge.miss).toBe(0);
+    expect(judge.extraHits).toBe(0);
     expect(judge.combo).toBe(1);
 
     // Turning off accidental pedal protection restores strict Level 4 penalty
     judge.ignoreAccidentalPedal = false;
     judge.registerInput("hihat_pedal", 70);
-    expect(judge.miss).toBe(1);
+    expect(judge.extraHits).toBe(1);
+    expect(judge.penalizedExtraHits).toBe(1);
+    expect(judge.miss).toBe(0);
     expect(judge.combo).toBe(0);
   });
 
@@ -157,9 +185,11 @@ describe("4-level judging difficulty", () => {
     expect(judge.perfect).toBe(1);
     expect(judge.miss).toBe(0);
 
-    // Extra off-chart pedal stomp after clearing is penalized on Level 4
+    // Extra off-chart pedal stomp after clearing is penalized on Level 4 via extraHits
     judge.registerInput("hihat_pedal", 90);
-    expect(judge.miss).toBe(1);
+    expect(judge.extraHits).toBe(1);
+    expect(judge.penalizedExtraHits).toBe(1);
+    expect(judge.miss).toBe(0);
     expect(judge.combo).toBe(0);
   });
 

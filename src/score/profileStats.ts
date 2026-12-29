@@ -74,6 +74,7 @@ export function createEmptyProfileStats(): ProfileStats {
     totalNotesHit: 0,
     totalNotesPlayed: 0,
     hitCounts: { perfect: 0, good: 0, poor: 0, miss: 0 },
+    extraHitsCount: 0,
     totalSessions: 0,
     fullCombosCount: 0,
     platinasCount: 0,
@@ -224,6 +225,7 @@ export function sanitizeProfileStats(raw: unknown): ProfileStats | null {
     totalNotesHit: Math.max(derivedHit, clampInt(raw.totalNotesHit, 0, 1_000_000_000)),
     totalNotesPlayed: Math.max(derivedPlayed, clampInt(raw.totalNotesPlayed, 0, 1_000_000_000)),
     hitCounts: { perfect, good, poor, miss },
+    extraHitsCount: clampInt(raw.extraHitsCount, 0, 1_000_000_000),
     totalSessions: clampInt(raw.totalSessions, 0, 10_000_000),
     fullCombosCount: clampInt(raw.fullCombosCount, 0, 10_000_000),
     platinasCount: clampInt(raw.platinasCount, 0, 10_000_000),
@@ -531,6 +533,7 @@ export function mergeSessionIntoProfileStats(
   next.hitCounts.good += good;
   next.hitCounts.poor += poor;
   next.hitCounts.miss += miss;
+  next.extraHitsCount = (next.extraHitsCount ?? 0) + Math.max(0, Math.round(summary.extraHits ?? 0));
   next.totalNotesHit += hits;
   next.totalNotesPlayed += total;
 
