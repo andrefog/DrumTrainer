@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { STARTER_CURRICULUM } from "../../content";
 import { unitCards } from "../../curriculum";
 import type { LessonProgress } from "../../progress";
-import { KIDS_ROADMAP_BIOME_PROPS, KIDS_ROADMAP_CHEST_ASSETS } from "./kidsRoadmapAssets";
+import {
+  KIDS_ROADMAP_BIOME_PROPS,
+  KIDS_ROADMAP_CHEST_ASSETS,
+  buildKidsRoadmapRoadProps,
+} from "./kidsRoadmapAssets";
 import { KidsRoadmapView } from "./KidsRoadmapView";
 import { buildRoadmapModel } from "./roadmapModel";
 
@@ -80,5 +84,26 @@ describe("KidsRoadmapView illustrated WebP props & treasure chest", () => {
     expect(html).toContain('data-chest-state="open"');
     expect(html).toContain(KIDS_ROADMAP_CHEST_ASSETS.open);
     expect(html).toContain("kids-rm-chest-glow");
+  });
+
+  it("anchors road props right along the S-curve band (39..63% vertical) rather than outer viewport edges", () => {
+    const model = buildRoadmapModel({
+      catalog: STARTER_CURRICULUM,
+      cards: unitCards(STARTER_CURRICULUM, {}, "kids"),
+      lessonProgress: {},
+      profileName: "Liz",
+      streak: { streak: 0, practicedToday: false, totalDays: 0 },
+      practiceDays: [],
+      ownedStickers: [],
+      todayIso: "2026-12-29",
+      experienceMode: "kids",
+    });
+
+    const props = buildKidsRoadmapRoadProps(model.chapters, model.kidsStageHeight);
+    expect(props.length).toBeGreaterThanOrEqual(model.chapters.length);
+    for (const p of props) {
+      expect(p.yPct).toBeGreaterThanOrEqual(39);
+      expect(p.yPct).toBeLessThanOrEqual(63);
+    }
   });
 });
