@@ -86,7 +86,7 @@ describe("KidsRoadmapView illustrated WebP props & treasure chest", () => {
     expect(html).toContain("kids-rm-chest-glow");
   });
 
-  it("places road props inside the open S-curve hollows above valley nodes without overlapping road or active mascot", () => {
+  it("places road props organically across both top and bottom curve hollows, skipping 1-2 bends with occasional same-side repeats", () => {
     const model = buildRoadmapModel({
       catalog: STARTER_CURRICULUM,
       cards: unitCards(STARTER_CURRICULUM, {}, "kids"),
@@ -101,12 +101,32 @@ describe("KidsRoadmapView illustrated WebP props & treasure chest", () => {
 
     const props = buildKidsRoadmapRoadProps(model.chapters, model.kidsStageHeight, model.activeLessonId);
     expect(props.length).toBeGreaterThanOrEqual(model.chapters.length);
-    for (const p of props) {
+    // Must leave empty hollows (strictly fewer props than total lessons / 2)
+    expect(props.length).toBeLessThan(model.lessons.length / 2);
+
+    const topProps = props.filter((p) => p.side === "top");
+    const bottomProps = props.filter((p) => p.side === "bottom");
+    expect(topProps.length).toBeGreaterThan(0);
+    expect(bottomProps.length).toBeGreaterThan(0);
+
+    for (const p of topProps) {
       expect(p.yPct).toBeGreaterThanOrEqual(36);
-      expect(p.yPct).toBeLessThanOrEqual(42);
+      expect(p.yPct).toBeLessThanOrEqual(41.5);
+    }
+    for (const p of bottomProps) {
+      expect(p.yPct).toBeGreaterThanOrEqual(74);
+      expect(p.yPct).toBeLessThanOrEqual(78.5);
     }
 
-    // If a valley lesson is active, its hollow is skipped so the mascot pin never collides with a prop
+    // Occasional same-side repeat happens naturally, and never repeats the exact same drum piece consecutively
+    let hasSameSideRepeat = false;
+    for (let i = 1; i < props.length; i++) {
+      expect(props[i].id).not.toBe(props[i - 1].id);
+      if (props[i].side === props[i - 1].side) hasSameSideRepeat = true;
+    }
+    expect(hasSameSideRepeat).toBe(true);
+
+    // If a valley lesson is active, no upper prop is placed over its mascot pin
     const firstValley = model.chapters[0].lessons.find((l) => l.kidsY >= model.kidsStageHeight * 0.58);
     expect(firstValley).toBeTruthy();
     if (firstValley) {
@@ -115,7 +135,11 @@ describe("KidsRoadmapView illustrated WebP props & treasure chest", () => {
         model.kidsStageHeight,
         firstValley.id,
       );
-      expect(propsWithActiveValley.some((p) => p.x === Math.round(firstValley.kidsX))).toBe(false);
+      expect(
+        propsWithActiveValley.some(
+          (p) => p.side === "top" && Math.abs(p.x - firstValley.kidsX) < 30,
+        ),
+      ).toBe(false);
     }
   });
 });

@@ -7,6 +7,7 @@ import snarePropUrl from "../../../assets/roadmap/snare.webp";
 import type { RoadmapChapter } from "./roadmapModel";
 
 export type KidsBiomePropId = "snare" | "kick" | "hihat" | "crash";
+export type KidsRoadPropSide = "top" | "bottom";
 
 export type KidsBiomePropAsset = {
   readonly id: KidsBiomePropId;
@@ -18,9 +19,10 @@ export type KidsRoadPropPlacement = {
   readonly key: string;
   readonly id: KidsBiomePropId;
   readonly src: string;
-  /** Absolute X coordinate centered directly inside an S-curve valley hollow. */
+  readonly side: KidsRoadPropSide;
+  /** Absolute X coordinate centered inside the chosen curve hollow (with subtle organic jitter). */
   readonly x: number;
-  /** Vertical percentage (`~39%`) centered inside the open U-bend above a valley node (zero road/node overlap). */
+  /** Vertical percentage: `~37..41%` for upper hollows (above valleys), `~74..78%` for lower hollows (below peaks). */
   readonly yPct: number;
   readonly tiltDeg: number;
 };
@@ -28,7 +30,7 @@ export type KidsRoadPropPlacement = {
 /**
  * Illustrated WebP assets for the Kids adventure roadmap:
  * - Closed & opened treasure chest rewards
- * - 4 rotating drum-kit illustrations placed inside the open S-curve bends (snare, kick, hi-hat, crash)
+ * - 4 rotating drum-kit illustrations placed organically inside the open S-curve bends
  */
 export const KIDS_ROADMAP_CHEST_ASSETS = {
   closed: chestClosedUrl,
@@ -47,15 +49,24 @@ export function biomePropForChapterIndex(index: number): KidsBiomePropAsset {
   return KIDS_ROADMAP_BIOME_PROPS[safe % KIDS_ROADMAP_BIOME_PROPS.length];
 }
 
+/** Deterministic integer hash in `[0, 1)` so layout feels organic without render flicker. */
+function stableRand(seed: number): number {
+  let x = (seed ^ 0x9e3779b9) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+  x = (x ^ (x >>> 16)) >>> 0;
+  return x / 0x100000000;
+}
+
 /**
- * Computes decorative drum-kit prop coordinates nestled directly inside the open U-bend hollows
- * ("vãos das curvas") of the S-curve road:
- * - Centered horizontally at each valley node (`kidsY >= 290`, framed between its left/right peak nodes
- *   ~248px away on both sides).
- * - Positioned vertically inside the open bowl right above the valley curve (`~39%` of stage height),
- *   so the illustration is fully unobstructed (never hidden behind the road, never overlapping pads,
- *   labels, chapter badges, or the bottom dock).
- * - Automatically skips the active lesson's valley so the "Você está aqui!" mascot pin has clear space.
+ * Computes organic, deterministic drum-kit prop placements inside the open hollows ("vãos")
+ * where the S-curve road bends:
+ * - Upper hollows (`side: "top"`, `~37..41%`): directly above a valley node (`kidsY >= 58%`).
+ * - Lower hollows (`side: "bottom"`, `~74..78%`): directly below a peak node's label pill (`kidsY < 58%`).
+ * - Leaves 1 or 2 empty bends between drawings (stride 2 or 3 nodes):
+ *   stride 3 naturally flips top <-> bottom, while stride 2 occasionally repeats the same side
+ *   for a natural, hand-placed adventure-map feel.
+ * - Avoids placing an upper prop over the active lesson's mascot pin and never repeats the same drum twice in a row.
  */
 export function buildKidsRoadmapRoadProps(
   chapters: readonly RoadmapChapter[],
@@ -63,45 +74,92 @@ export function buildKidsRoadmapRoadProps(
   activeLessonId: string | null = null,
 ): KidsRoadPropPlacement[] {
   const safeH = stageHeight > 0 ? stageHeight : 500;
-  const valleyThresholdY = safeH * 0.58; // Peaks sit at ~41-42% (206-212), valleys at ~67-68% (336-342)
+  const valleyThresholdY = safeH * 0.58;
   const props: KidsRoadPropPlacement[] = [];
+  let prevAssetIdx = -1;
 
   for (let chapterIdx = 0; chapterIdx < chapters.length; chapterIdx++) {
     const chapter = chapters[chapterIdx];
-    const valleys = chapter.lessons.filter(
-      (lesson) => lesson.kidsY >= valleyThresholdY && lesson.id !== activeLessonId,
-    );
+    const lessons = chapter.lessons;
+    if (lessons.length === 0) continue;
 
-    if (valleys.length === 0) {
-      // Fallback for very short chapters without a free valley node: tuck cleanly beside the chapter midpoint
-      const anchorX = Math.round((chapter.kidsXStart + chapter.kidsXEnd) / 2);
-      const asset = biomePropForChapterIndex(chapterIdx);
-      props.push({
-        key: `${chapter.id}-prop-0`,
-        id: asset.id,
-        src: asset.src,
-        x: anchorX,
-        yPct: 39,
-        tiltDeg: asset.baseTiltDeg,
-      });
-      continue;
-    }
+    // Start at index 0 or 1 per chapter (seeded) so every chapter opens at a different rhythm
+    const startOffset = stableRand(chapterIdx * 31 + 7) < 0.5 ? 1 : 0;
+    let cursor = Math.min(startOffset, lessons.length - 1);
+    let slot = 0;
+    let lastSide: KidsRoadPropSide | null = null;
+    let sameSideRun = 0;
 
-    for (let slot = 0; slot < valleys.length; slot++) {
-      const valley = valleys[slot];
-      const asset = biomePropForChapterIndex(chapterIdx + slot);
-      // Place directly in the open bowl above the valley node (~142px above valley center on a 500px stage -> ~39%)
-      const hollowY = valley.kidsY - 142;
-      const yPct = clampPct((hollowY / safeH) * 100, 36, 42);
+    while (cursor < lessons.length) {
+      let node = lessons[cursor];
+      let isValley = node.kidsY >= valleyThresholdY;
+
+      // Never crowd the "Você está aqui!" mascot pin sitting above the active valley node
+      if (isValley && node.id === activeLessonId) {
+        if (cursor + 1 < lessons.length) {
+          cursor += 1;
+          node = lessons[cursor];
+          isValley = node.kidsY >= valleyThresholdY;
+        } else {
+          break;
+        }
+      }
+
+      const side: KidsRoadPropSide = isValley ? "top" : "bottom";
+      const r1 = stableRand(chapterIdx * 97 + cursor * 17 + slot * 13 + 3);
+      const r2 = stableRand(chapterIdx * 53 + cursor * 29 + slot * 11 + 19);
+      const r3 = stableRand(chapterIdx * 71 + cursor * 23 + slot * 7 + 41);
+
+      // Pick a drum piece organically, never repeating the exact same instrument twice in a row
+      let assetIdx = Math.floor(r1 * KIDS_ROADMAP_BIOME_PROPS.length);
+      if (assetIdx === prevAssetIdx) {
+        assetIdx = (assetIdx + 1 + Math.floor(r2 * 2)) % KIDS_ROADMAP_BIOME_PROPS.length;
+      }
+      prevAssetIdx = assetIdx;
+      const asset = KIDS_ROADMAP_BIOME_PROPS[assetIdx];
+
+      const jitterX = Math.round((r2 - 0.5) * 26); // subtle ±13px organic offset inside the hollow
+      const x = Math.min(
+        chapter.kidsXEnd - 72,
+        Math.max(chapter.kidsXStart + 72, Math.round(node.kidsX + jitterX)),
+      );
+
+      let yPct: number;
+      if (side === "top") {
+        const hollowY = node.kidsY - 144 + (r3 - 0.5) * 16;
+        yPct = clampPct((hollowY / safeH) * 100, 36, 41.5);
+      } else {
+        const extraPillClearance = node.pegada ? 10 : 0;
+        const hollowY = node.kidsY + 168 + extraPillClearance + (r3 - 0.5) * 14;
+        yPct = clampPct((hollowY / safeH) * 100, 74, 78.5);
+      }
+
+      const tiltSign = r3 < 0.5 ? 1 : -1;
+      const tiltDeg = Math.round(asset.baseTiltDeg * tiltSign * (0.75 + r1 * 0.5));
 
       props.push({
         key: `${chapter.id}-prop-${slot}`,
         id: asset.id,
         src: asset.src,
-        x: Math.round(valley.kidsX),
+        side,
+        x,
         yPct: Math.round(yPct * 10) / 10,
-        tiltDeg: slot % 2 === 0 ? asset.baseTiltDeg : -asset.baseTiltDeg,
+        tiltDeg,
       });
+
+      if (side === lastSide) {
+        sameSideRun += 1;
+      } else {
+        lastSide = side;
+        sameSideRun = 1;
+      }
+
+      // Advance 2 nodes (1 empty bend -> repeats same side) or 3 nodes (2 empty bends -> switches top/bottom).
+      // Cap consecutive same-side runs at 2 so the trail stays balanced while still feeling spontaneous.
+      const stepSeed = stableRand(chapterIdx * 131 + cursor * 37 + slot * 19 + 5);
+      const stride = sameSideRun >= 2 ? 3 : stepSeed < 0.36 ? 2 : 3;
+      cursor += stride;
+      slot += 1;
     }
   }
 

@@ -506,8 +506,9 @@ export function KidsRoadmapView({
                     draggable={false}
                     loading="lazy"
                     decoding="async"
-                    className={`kids-rm-biome-prop is-${prop.id}`}
+                    className={`kids-rm-biome-prop is-${prop.id} is-side-${prop.side}`}
                     data-biome-prop={prop.id}
+                    data-prop-side={prop.side}
                     style={{
                       left: prop.x,
                       top: `${prop.yPct}%`,
