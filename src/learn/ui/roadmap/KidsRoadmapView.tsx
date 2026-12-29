@@ -14,7 +14,10 @@ import { PlatinumStar } from "../../../ui/PlatinumStar";
 import { Badge } from "../Badge";
 import {
   KIDS_ROADMAP_CHEST_ASSETS,
+  KIDS_ROADMAP_REWARD_ASSETS,
   buildKidsRoadmapRoadProps,
+  resolveKidsLessonVisualState,
+  type KidsLessonVisualState,
 } from "./kidsRoadmapAssets";
 import { MascotAvatar, type MascotAvatarAssets, type MascotAvatarMood } from "./MascotAvatar";
 import {
@@ -654,7 +657,6 @@ export function KidsRoadmapView({
 
               {/* Lesson & Milestone Nodes — icon center strictly locked to (anchor.x, anchor.y) */}
               {model.boardItems.map((item, idx) => {
-                const biome = BIOME_PALETTE[item.unitIndex % BIOME_PALETTE.length];
                 const isActive = idx === model.activeBoardIndex && item.kind === "lesson" && !item.passed;
 
                 if (item.kind === "checkpoint") {
@@ -676,7 +678,7 @@ export function KidsRoadmapView({
                         aria-label={`${item.kidsTitle}. ${item.kidsSubtitle}`}
                         onClick={() => handleCheckpointClick(item)}
                       >
-                        <RewardNodeSvg
+                        <RewardNodeArt
                           type={item.rewardKind}
                           claimed={item.completed}
                           unlocked={item.unlocked}
@@ -689,7 +691,7 @@ export function KidsRoadmapView({
                       </button>
 
                       <div className="kids-rm-node-meta">
-                        <div className="kids-rm-label-pill">
+                        <div className="kids-rm-label-pill is-checkpoint">
                           <div className="kids-rm-label-title">{item.kidsTitle}</div>
                           <div className="kids-rm-label-sub">
                             {item.completed ? "Conquistado! 🎉" : item.kidsSubtitle}
@@ -699,6 +701,17 @@ export function KidsRoadmapView({
                     </div>
                   );
                 }
+
+                const lessonVisual = resolveKidsLessonVisualState(item, isActive);
+                const lessonAriaLabel = !item.unlocked
+                  ? `${item.title}. ${COPY.trail.locked}`
+                  : item.sharp || item.platinum
+                    ? `${item.title}. Platina — Afiado, maestria comprovada`
+                    : item.stars > 0
+                      ? `${item.title}. ${COPY.debug.stars(item.stars)}`
+                      : isActive
+                        ? `${item.title}. Próxima lição`
+                        : item.title;
 
                 return (
                   <div
@@ -721,17 +734,15 @@ export function KidsRoadmapView({
                       type="button"
                       className={`kids-rm-node-btn${isActive ? " is-active" : ""}`}
                       data-lesson={item.id}
+                      data-lesson-state={lessonVisual.state}
                       data-unlocked={item.unlocked ? "1" : "0"}
                       data-earned={item.passed ? "1" : "0"}
-                      aria-label={item.unlocked ? item.title : `${item.title}. ${COPY.trail.locked}`}
+                      aria-label={lessonAriaLabel}
                       onClick={() => handleLessonClick(item)}
                     >
                       {isActive ? <span className="kids-rm-pulse-ring" aria-hidden="true" /> : null}
-                      <DrumPadNodeSvg
-                        state={item.passed ? "completed" : item.unlocked ? "active" : "locked"}
-                        accent={biome.accent}
-                      />
-                      {!item.unlocked ? (
+                      <KidsLessonNodeArt state={lessonVisual.state} src={lessonVisual.src} />
+                      {!item.unlocked && !lessonVisual.hideExternalLock ? (
                         <span className="kids-rm-lock-badge" aria-hidden="true">
                           <LockIcon size={13} />
                         </span>
@@ -739,26 +750,6 @@ export function KidsRoadmapView({
                     </button>
 
                     <div className="kids-rm-node-meta">
-                      <div
-                        className={`kids-rm-stars-arc${item.sharp ? " is-platinum" : ""}`}
-                        aria-label={item.sharp ? "Afiado — Maestria comprovada" : COPY.debug.stars(item.stars)}
-                      >
-                        {item.sharp ? (
-                          <PlatinumStar size={28} label="Afiado — Maestria comprovada" />
-                        ) : (
-                          [1, 2, 3].map((s) => (
-                            <StarIcon
-                              key={s}
-                              size={16}
-                              filled
-                              className={`kids-rm-arc-star${s === 2 ? " is-mid" : ""}${
-                                s <= item.stars ? " is-earned" : " is-empty"
-                              }`}
-                            />
-                          ))
-                        )}
-                      </div>
-
                       <div className={`kids-rm-label-pill${pathFilter === "pegada" && !item.pegada ? " is-dimmed" : ""}`}>
                         <div className="kids-rm-label-title">{item.title}</div>
                         {item.pegada ? <div className="kids-rm-pegada-badge">{COPY.trail.pegada}</div> : null}
@@ -969,44 +960,28 @@ const STICKER_BGS = [
   "#FEF9C3",
 ] as const;
 
-function DrumPadNodeSvg({
+function KidsLessonNodeArt({
   state,
-  accent,
+  src,
 }: {
-  state: "completed" | "active" | "locked";
-  accent: string;
+  state: KidsLessonVisualState;
+  src: string;
 }) {
-  const shellFill = state === "locked" ? "#CBD5E1" : state === "active" ? "#FBBF24" : accent;
-  const strokeCol = state === "locked" ? "#64748B" : "#291512";
-
   return (
-    <svg viewBox="0 0 96 82" className="kids-rm-pad-svg" aria-hidden="true">
-      <ellipse cx="48" cy="70" rx="36" ry="9" fill="rgba(15,23,42,0.16)" />
-      <path d="M14 28 V56 A34 12 0 0 0 82 56 V28 Z" fill={shellFill} stroke={strokeCol} strokeWidth="3" />
-      <path d="M21 34 V53 L29 56 V34 Z" fill="rgba(255,255,255,0.32)" />
-      <rect x="20" y="40" width="5" height="10" rx="2.5" fill="#FEF08A" stroke={strokeCol} strokeWidth="1.5" />
-      <rect x="71" y="40" width="5" height="10" rx="2.5" fill="#FEF08A" stroke={strokeCol} strokeWidth="1.5" />
-      <ellipse cx="48" cy="28" rx="36" ry="13" fill="#FFF7D6" stroke={strokeCol} strokeWidth="3" />
-      <ellipse
-        cx="48"
-        cy="27"
-        rx="29"
-        ry="9"
-        fill={state === "locked" ? "#E2E8F0" : "#FFFFFF"}
-        stroke="#CBD5E1"
-        strokeWidth="1.4"
+    <span className={`kids-rm-lesson-art is-${state}`} aria-hidden="true">
+      {state === "platinum" ? <span className="kids-rm-platinum-halo" aria-hidden="true" /> : null}
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        decoding="async"
+        className="kids-rm-lesson-img"
       />
-      {state !== "locked" ? (
-        <g stroke="#92400E" strokeWidth="2.8" strokeLinecap="round">
-          <line x1="29" y1="21" x2="65" y2="33" />
-          <line x1="67" y1="21" x2="31" y2="33" />
-        </g>
-      ) : null}
-    </svg>
+    </span>
   );
 }
 
-function RewardNodeSvg({
+function RewardNodeArt({
   type,
   claimed,
   unlocked,
@@ -1015,9 +990,8 @@ function RewardNodeSvg({
   claimed: boolean;
   unlocked: boolean;
 }) {
-  const opacity = unlocked || claimed ? 1 : 0.55;
-
   if (type === "chest") {
+    const opacity = unlocked || claimed ? 1 : 0.55;
     return (
       <span
         className={`kids-rm-chest-wrap${claimed ? " is-open" : " is-closed"}`}
@@ -1037,35 +1011,29 @@ function RewardNodeSvg({
     );
   }
 
-  if (type === "medal") {
-    return (
-      <svg viewBox="0 0 92 88" className="kids-rm-reward-svg" style={{ opacity }} aria-hidden="true">
-        <path d="M30 8 L44 38 L26 44 L16 14 Z" fill="#EF4444" stroke="#7F1D1D" strokeWidth="2.5" />
-        <path d="M62 8 L48 38 L66 44 L76 14 Z" fill="#F97316" stroke="#7C2D12" strokeWidth="2.5" />
-        <circle cx="46" cy="54" r="25" fill="#FBBF24" stroke="#92400E" strokeWidth="3" />
-        <circle cx="46" cy="54" r="18" fill="#FEF08A" stroke="#D97706" strokeWidth="2" />
-        <path
-          d="M46 41 L49.5 49 L58 50 L51.8 55.8 L53.5 64 L46 59.8 L38.5 64 L40.2 55.8 L34 50 L42.5 49 Z"
-          fill="#F59E0B"
-        />
-      </svg>
-    );
-  }
+  const isLocked = !unlocked && !claimed;
+  const rewardClass = `kids-rm-reward-wrap is-${type} ${
+    isLocked ? "is-locked" : claimed ? "is-claimed" : "is-unlocked"
+  }`;
+  const src =
+    type === "medal" ? KIDS_ROADMAP_REWARD_ASSETS.medal : KIDS_ROADMAP_REWARD_ASSETS.trophy;
 
   return (
-    <svg viewBox="0 0 92 88" className="kids-rm-reward-svg" style={{ opacity }} aria-hidden="true">
-      <ellipse cx="46" cy="78" rx="30" ry="6" fill="rgba(15,23,42,0.16)" />
-      <path d="M22 20 C8 20, 8 44, 26 46" fill="none" stroke="#D97706" strokeWidth="5" strokeLinecap="round" />
-      <path d="M70 20 C84 20, 84 44, 66 46" fill="none" stroke="#D97706" strokeWidth="5" strokeLinecap="round" />
-      <path
-        d="M24 14 H68 V36 C68 51, 58 60, 46 60 C34 60, 24 51, 24 36 Z"
-        fill="#FACC15"
-        stroke="#854D0E"
-        strokeWidth="3"
+    <span
+      className={rewardClass}
+      data-reward-kind={type}
+      data-reward-visual={isLocked ? "locked" : claimed ? "claimed" : "unlocked"}
+      aria-hidden="true"
+    >
+      <span className="kids-rm-reward-backdrop" aria-hidden="true" />
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        decoding="async"
+        className={`kids-rm-reward-img is-${type}`}
       />
-      <rect x="40" y="60" width="12" height="10" fill="#EAB308" stroke="#854D0E" strokeWidth="2.5" />
-      <rect x="28" y="68" width="36" height="9" rx="4.5" fill="#CA8A04" stroke="#713F12" strokeWidth="2.5" />
-    </svg>
+    </span>
   );
 }
 

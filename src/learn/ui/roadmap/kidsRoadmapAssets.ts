@@ -4,10 +4,102 @@ import crashPropUrl from "../../../assets/roadmap/crash.webp";
 import hihatPropUrl from "../../../assets/roadmap/hihat.webp";
 import kickPropUrl from "../../../assets/roadmap/kick.webp";
 import snarePropUrl from "../../../assets/roadmap/snare.webp";
-import type { RoadmapChapter } from "./roadmapModel";
+import type { RoadmapChapter, RoadmapLessonNode } from "./roadmapModel";
 
 export type KidsBiomePropId = "snare" | "kick" | "hihat" | "crash";
 export type KidsRoadPropSide = "top" | "bottom";
+export type KidsLessonVisualState =
+  | "locked"
+  | "current"
+  | "unlocked"
+  | "star-1"
+  | "star-2"
+  | "star-3"
+  | "platinum";
+
+function roadmapPublicAssetUrl(fileName: string): string {
+  const base = import.meta.env.BASE_URL || "/";
+  return `${base.endsWith("/") ? base : `${base}/`}assets/roadmap/${fileName}`;
+}
+
+/** Public PNG assets for Kids roadmap lesson nodes (resolved against Vite BASE_URL). */
+export const KIDS_ROADMAP_LESSON_ASSETS = {
+  locked: roadmapPublicAssetUrl("lesson-locked.png"),
+  current: roadmapPublicAssetUrl("lesson-current.png"),
+  star1: roadmapPublicAssetUrl("lesson-star-1.png"),
+  star2: roadmapPublicAssetUrl("lesson-star-2.png"),
+  star3: roadmapPublicAssetUrl("lesson-star-3.png"),
+} as const;
+
+/** Public PNG assets for Kids roadmap chapter medals and final trophy. */
+export const KIDS_ROADMAP_REWARD_ASSETS = {
+  medal: roadmapPublicAssetUrl("medal.png"),
+  trophy: roadmapPublicAssetUrl("trophy.png"),
+} as const;
+
+export type KidsLessonVisualResolution = {
+  readonly state: KidsLessonVisualState;
+  readonly src: string;
+  /** True when the PNG already includes a baked-in padlock (suppresses duplicate HTML lock badge). */
+  readonly hideExternalLock: boolean;
+};
+
+/**
+ * Resolves the exact visual state and PNG asset for a Kids roadmap lesson node.
+ * Preserves star/platinum priority while avoiding duplicate padlocks on locked lessons.
+ */
+export function resolveKidsLessonVisualState(
+  lesson: Pick<RoadmapLessonNode, "unlocked" | "passed" | "stars" | "platinum" | "sharp">,
+  isCurrent: boolean,
+): KidsLessonVisualResolution {
+  if (!lesson.unlocked) {
+    return {
+      state: "locked",
+      src: KIDS_ROADMAP_LESSON_ASSETS.locked,
+      hideExternalLock: true,
+    };
+  }
+  if ((lesson.platinum || lesson.sharp) && (lesson.passed || lesson.stars >= 3)) {
+    return {
+      state: "platinum",
+      src: KIDS_ROADMAP_LESSON_ASSETS.star3,
+      hideExternalLock: false,
+    };
+  }
+  if (lesson.stars >= 3) {
+    return {
+      state: "star-3",
+      src: KIDS_ROADMAP_LESSON_ASSETS.star3,
+      hideExternalLock: false,
+    };
+  }
+  if (lesson.stars === 2) {
+    return {
+      state: "star-2",
+      src: KIDS_ROADMAP_LESSON_ASSETS.star2,
+      hideExternalLock: false,
+    };
+  }
+  if (lesson.stars === 1) {
+    return {
+      state: "star-1",
+      src: KIDS_ROADMAP_LESSON_ASSETS.star1,
+      hideExternalLock: false,
+    };
+  }
+  if (isCurrent) {
+    return {
+      state: "current",
+      src: KIDS_ROADMAP_LESSON_ASSETS.current,
+      hideExternalLock: false,
+    };
+  }
+  return {
+    state: "unlocked",
+    src: KIDS_ROADMAP_LESSON_ASSETS.current,
+    hideExternalLock: false,
+  };
+}
 
 export type KidsBiomePropAsset = {
   readonly id: KidsBiomePropId;

@@ -28,10 +28,29 @@ describe("MENU_CARD_ICONS and MENU_ARCHIVE_ICON assets", () => {
     // Legacy studio.png must be replaced by studio.webp
     expect(existsSync(path.join(iconsDir, "studio.png"))).toBe(false);
 
-    // Public achievement icons must be valid PNGs on disk
+    // Public achievement & kids roadmap icons must be valid PNGs on disk
     for (const fileName of ["menu-achievements-stats.png", "achievement-badge.png"] as const) {
       const target = path.join(publicIconsDir, fileName);
       expect(existsSync(target), `missing public icon asset ${fileName}`).toBe(true);
+      const header = readFileSync(target).subarray(0, 8);
+      expect(header.equals(pngSignature)).toBe(true);
+    }
+
+    const publicRoadmapDir = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "../../public/assets/roadmap",
+    );
+    for (const fileName of [
+      "lesson-locked.png",
+      "lesson-current.png",
+      "lesson-star-1.png",
+      "lesson-star-2.png",
+      "lesson-star-3.png",
+      "medal.png",
+      "trophy.png",
+    ] as const) {
+      const target = path.join(publicRoadmapDir, fileName);
+      expect(existsSync(target), `missing public roadmap asset ${fileName}`).toBe(true);
       const header = readFileSync(target).subarray(0, 8);
       expect(header.equals(pngSignature)).toBe(true);
     }
