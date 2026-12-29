@@ -337,14 +337,29 @@ export class StartScreenAudioPlayer {
   }
 
   private async startPlayback(fromUserGesture: boolean): Promise<boolean> {
+    // Never construct or resume AudioContext before a user gesture in browsers exposing userActivation
+    if (!fromUserGesture && typeof navigator !== "undefined") {
+      const ua = (
+        navigator as Navigator & {
+          userActivation?: { isActive?: boolean; hasBeenActive?: boolean };
+        }
+      ).userActivation;
+      if (ua && !ua.isActive && !ua.hasBeenActive) {
+        return false;
+      }
+    }
+
     const audio = this.ensureGraph();
     if (!audio) return false;
 
     if (this.ctx && this.ctx.state === "suspended") {
+      if (!fromUserGesture) {
+        return false;
+      }
       try {
         await this.ctx.resume();
       } catch {
-        if (!fromUserGesture) return false;
+        return false;
       }
     }
 

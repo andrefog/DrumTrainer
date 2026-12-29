@@ -69,6 +69,48 @@ function isValidRect(rect: RectLike | null | undefined): rect is RectLike {
   return Boolean(rect && rect.width > 0 && rect.height > 0);
 }
 
+/**
+ * Pure production orchestration for starting a screen tour:
+ * 1. Invokes `onBeforeStart` hooks and the screen binding's `onStart()` (e.g. activates canvas demo)
+ *    BEFORE resolving any virtual/DOM targets.
+ * 2. Resolves visible steps using virtual resolvers (`step.getTargetRect` / `binding.resolvers`)
+ *    and falls back to DOM lookup (`hasDomTarget`).
+ * 3. Cleans up via `binding.onEnd()` only if zero valid steps exist.
+ */
+export function executeStartTour(input: {
+  screenId: TourScreenId;
+  binding?: TourScreenBinding;
+  onBeforeStartGlobal?: () => void;
+  onBeforeStartLocal?: () => void;
+  hasDomTarget?: (target: string) => boolean;
+}): readonly TourStep[] | null {
+  const def = getTour(input.screenId);
+  if (!def) return null;
+
+  input.onBeforeStartGlobal?.();
+  input.onBeforeStartLocal?.();
+  input.binding?.onStart?.();
+
+  const domLookup = input.hasDomTarget ?? ((target: string) => queryTourElement(target) !== null);
+  const visibleSteps = resolveVisibleTourSteps(def.steps, (target) => {
+    const step = def.steps.find((item) => item.target === target);
+    if (step?.getTargetRect) {
+      return isValidRect(step.getTargetRect());
+    }
+    const boundResolver = input.binding?.resolvers?.[target];
+    if (boundResolver) {
+      return isValidRect(boundResolver());
+    }
+    return domLookup(target);
+  });
+
+  if (visibleSteps.length === 0) {
+    input.binding?.onEnd?.();
+    return null;
+  }
+  return visibleSteps;
+}
+
 export function TourProvider({
   experienceMode,
   onBeforeStart,
@@ -115,33 +157,17 @@ export function TourProvider({
 
   const startTour = useCallback(
     (screenId: TourScreenId, options?: StartTourOptions): boolean => {
-      const def = getTour(screenId);
-      if (!def) return false;
-
       // Cleanly end any previous tour before starting a new one
       finishActiveTour();
 
-      onBeforeStartRef.current?.();
-      options?.onBeforeStart?.();
-      const binding = bindingsRef.current[screenId];
-      binding?.onStart?.();
-
-      const visibleSteps = resolveVisibleTourSteps(def.steps, (target) => {
-        const step = def.steps.find((item) => item.target === target);
-        if (step?.getTargetRect) {
-          return isValidRect(step.getTargetRect());
-        }
-        const boundResolver = binding?.resolvers?.[target];
-        if (boundResolver) {
-          return isValidRect(boundResolver());
-        }
-        return queryTourElement(target) !== null;
+      const visibleSteps = executeStartTour({
+        screenId,
+        binding: bindingsRef.current[screenId],
+        onBeforeStartGlobal: onBeforeStartRef.current,
+        onBeforeStartLocal: options?.onBeforeStart,
       });
+      if (!visibleSteps) return false;
 
-      if (visibleSteps.length === 0) {
-        binding?.onEnd?.();
-        return false;
-      }
       activeTourRef.current = screenId;
       dispatch({ type: "start", tourId: screenId, steps: visibleSteps });
       return true;

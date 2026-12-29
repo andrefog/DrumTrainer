@@ -60,7 +60,7 @@ export function drawRockBand(paint: Paint) {
       },
       topY,
       bottomY,
-      clock.now(),
+      tSec,
     );
   }
 

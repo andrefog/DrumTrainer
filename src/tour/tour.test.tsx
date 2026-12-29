@@ -17,6 +17,7 @@ import {
   projectGameTourDemoRects,
 } from "./gameTourDemo";
 import { TourHelpButton } from "./TourHelpButton";
+import { executeStartTour, type TourScreenBinding } from "./TourContext";
 import { TourOverlay, resolveStepViewportRect } from "./TourOverlay";
 import { getTour, hasTour, registeredTourIds } from "./TourRegistry";
 import { GAME_TOUR } from "./tours/gameTour";
@@ -490,5 +491,91 @@ describe("Game Screen Spotlight Tour & Isolated Demo (Phase 2)", () => {
     expect(topBarHtml).toContain('data-tour-trigger="game"');
     expect(topBarHtml).toContain('data-tour="game-transport"');
     expect(topBarHtml).toContain('data-tour="game-view-train"');
+  });
+
+  it("regression: startTour('game') activates demo before measuring virtual rects, enters Step 1 active, and renders visible popover without auto-closing", () => {
+    let demoActive: ReturnType<typeof createGameTourDemo> | null = null;
+    const onEndSpy = vi.fn();
+    const canvasRect = { left: 24, top: 80, width: 920, height: 520 };
+    const resolveRegion = (region: "incoming" | "hitLine" | "goodNote" | "missNote") => {
+      if (!demoActive) return null;
+      const rects = projectGameTourDemoRects({
+        mode: "rockband",
+        canvasRect,
+        lanes: demoActive.lanes,
+        visibleBeats: 5.33,
+        demo: demoActive,
+      });
+      return rects ? rects[region] : canvasRect;
+    };
+
+    const binding: TourScreenBinding = {
+      onStart: () => {
+        demoActive = createGameTourDemo({
+          timingTolerance: "normal",
+          experienceMode: "adult",
+          activeLanes: ["hihat_closed", "snare", "kick", "crash"],
+        });
+      },
+      onEnd: onEndSpy,
+      resolvers: {
+        "game-incoming": () => resolveRegion("incoming"),
+        "game-hit-line": () => resolveRegion("hitLine"),
+        "game-good-note": () => resolveRegion("goodNote"),
+        "game-miss-note": () => resolveRegion("missNote"),
+      },
+    };
+
+    // Before startTour, demo is inactive (virtual resolvers would return null if queried too early)
+    expect(resolveRegion("incoming")).toBeNull();
+
+    const mountedDomTargets = new Set([
+      "game-transport",
+      "game-view-train",
+      "game-dock",
+      "game-combo-hud",
+    ]);
+
+    const visibleSteps = executeStartTour({
+      screenId: "game",
+      binding,
+      hasDomTarget: (target) => mountedDomTargets.has(target),
+    });
+
+    // onStart must have run BEFORE target resolution, keeping all 4 canvas demo steps + 4 DOM steps
+    expect(demoActive).not.toBeNull();
+    expect(onEndSpy).not.toHaveBeenCalled();
+    expect(visibleSteps).not.toBeNull();
+    expect(visibleSteps!.length).toBe(8);
+    expect(visibleSteps![0]!.target).toBe("game-incoming");
+
+    // Enter Step 1 in reducer state and render TourOverlay with the bound virtual resolver
+    const state = reduceTourState(INITIAL_TOUR_STATE, {
+      type: "start",
+      tourId: "game",
+      steps: visibleSteps!,
+    });
+    expect(state.activeTourId).toBe("game");
+    expect(state.stepIndex).toBe(0);
+
+    const step1 = state.steps[state.stepIndex]!;
+    const step1Html = renderToStaticMarkup(
+      <TourOverlay
+        step={step1}
+        stepIndex={state.stepIndex}
+        totalSteps={state.steps.length}
+        experienceMode="adult"
+        resolveTargetRect={binding.resolvers![step1.target]}
+        onPrev={() => {}}
+        onNext={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(step1Html).toContain('data-tour-overlay="1"');
+    expect(step1Html).toContain('role="dialog"');
+    expect(step1Html).toContain("dt-tour-popover");
+    expect(step1Html).toContain("dt-tour-spotlight-ring");
+    expect(step1Html).toContain("Passo 1 de 8");
+    expect(step1Html).toContain("A Pista de Notas");
   });
 });

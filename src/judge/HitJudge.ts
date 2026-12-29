@@ -139,10 +139,17 @@ export class HitJudge {
     this.flash(pieceId);
     const muteInternalPads = typeof this.synth.getMix === "function" ? this.synth.getMix().muteInternalPads : false;
     if (shouldPlayHitSound(source, this.clock.hitSound, muteInternalPads)) {
+      if (
+        (source === "pointer" || source === "keyboard") &&
+        typeof this.clock.resumeFromGesture === "function"
+      ) {
+        void this.clock.resumeFromGesture();
+      }
+      const hitAt = this.clock.ctx ? this.clock.ctx.currentTime : this.clock.now();
       if (typeof this.synth.padHit === "function") {
-        this.synth.padHit(pieceId, this.clock.now(), velocity);
+        this.synth.padHit(pieceId, hitAt, velocity);
       } else {
-        this.synth.hit(pieceId, this.clock.now(), velocity);
+        this.synth.hit(pieceId, hitAt, velocity);
       }
     }
     if (!this.allows(pieceId)) {
