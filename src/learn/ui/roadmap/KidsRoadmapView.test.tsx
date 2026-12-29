@@ -8,7 +8,10 @@ import type { LessonProgress } from "../../progress";
 import {
   KIDS_ROADMAP_BIOME_PROPS,
   KIDS_ROADMAP_CHEST_ASSETS,
+  KIDS_ROADMAP_LESSON_ASSETS,
+  KIDS_ROADMAP_REWARD_ASSETS,
   buildKidsRoadmapRoadProps,
+  resolveKidsLessonVisualState,
 } from "./kidsRoadmapAssets";
 import { KidsRoadmapView } from "./KidsRoadmapView";
 import {
@@ -308,5 +311,106 @@ describe("KidsRoadmapView illustrated WebP props & treasure chest", () => {
         expect(prop.y - anchor.y).toBeGreaterThanOrEqual(180);
       }
     }
+  });
+
+  it("maps all 7 lesson/reward PNG states cleanly and prevents duplicate padlocks/stars", () => {
+    // 1. Verify all 7 lesson visual states resolve to the expected PNG & lock rules
+    expect(
+      resolveKidsLessonVisualState(
+        { unlocked: false, passed: false, stars: 0, platinum: false, sharp: false },
+        false,
+      ),
+    ).toEqual({
+      state: "locked",
+      src: KIDS_ROADMAP_LESSON_ASSETS.locked,
+      hideExternalLock: true,
+    });
+    expect(
+      resolveKidsLessonVisualState(
+        { unlocked: true, passed: false, stars: 0, platinum: false, sharp: false },
+        true,
+      ),
+    ).toEqual({
+      state: "current",
+      src: KIDS_ROADMAP_LESSON_ASSETS.current,
+      hideExternalLock: false,
+    });
+    expect(
+      resolveKidsLessonVisualState(
+        { unlocked: true, passed: false, stars: 0, platinum: false, sharp: false },
+        false,
+      ),
+    ).toEqual({
+      state: "unlocked",
+      src: KIDS_ROADMAP_LESSON_ASSETS.current,
+      hideExternalLock: false,
+    });
+    expect(
+      resolveKidsLessonVisualState(
+        { unlocked: true, passed: true, stars: 1, platinum: false, sharp: false },
+        false,
+      ).src,
+    ).toBe(KIDS_ROADMAP_LESSON_ASSETS.star1);
+    expect(
+      resolveKidsLessonVisualState(
+        { unlocked: true, passed: true, stars: 2, platinum: false, sharp: false },
+        false,
+      ).src,
+    ).toBe(KIDS_ROADMAP_LESSON_ASSETS.star2);
+    expect(
+      resolveKidsLessonVisualState(
+        { unlocked: true, passed: true, stars: 3, platinum: false, sharp: false },
+        false,
+      ),
+    ).toEqual({
+      state: "star-3",
+      src: KIDS_ROADMAP_LESSON_ASSETS.star3,
+      hideExternalLock: false,
+    });
+    expect(
+      resolveKidsLessonVisualState(
+        { unlocked: true, passed: true, stars: 3, platinum: true, sharp: true },
+        false,
+      ),
+    ).toEqual({
+      state: "platinum",
+      src: KIDS_ROADMAP_LESSON_ASSETS.star3,
+      hideExternalLock: false,
+    });
+
+    // 3. Rendered trail uses lesson-current & lesson-locked PNGs without duplicate stars or lesson lock badges
+    const freshHtml = renderKidsPath(false);
+    expect(freshHtml).toContain(`src="${KIDS_ROADMAP_LESSON_ASSETS.current}"`);
+    expect(freshHtml).toContain(`src="${KIDS_ROADMAP_LESSON_ASSETS.locked}"`);
+    expect(freshHtml).toContain(`src="${KIDS_ROADMAP_REWARD_ASSETS.medal}"`);
+    expect(freshHtml).toContain(`src="${KIDS_ROADMAP_REWARD_ASSETS.trophy}"`);
+    expect(freshHtml).toContain('data-reward-kind="medal" data-reward-visual="locked"');
+    expect(freshHtml).toContain('data-reward-kind="trophy" data-reward-visual="locked"');
+    expect(freshHtml).toContain("kids-rm-label-pill is-checkpoint");
+    expect(freshHtml).not.toContain("kids-rm-stars-arc");
+
+    // Locked lesson buttons must NOT contain an overlaid lock badge (since lesson-locked.png has its own padlock)
+    const lockedLessonBtns =
+      freshHtml.match(/<button[^>]*data-lesson-state="locked"[^>]*>[\s\S]*?<\/button>/g) ?? [];
+    expect(lockedLessonBtns.length).toBeGreaterThan(0);
+    for (const btn of lockedLessonBtns) {
+      expect(btn).not.toContain("kids-rm-lock-badge");
+    }
+
+    // Locked checkpoint medals/trophies MUST keep the external lock badge + grayscale locked class
+    const lockedCheckpoints =
+      freshHtml.match(/<button[^>]*data-checkpoint="[^"]+"[^>]*data-status="locked"[^>]*>[\s\S]*?<\/button>/g) ?? [];
+    expect(lockedCheckpoints.length).toBeGreaterThan(0);
+    for (const cp of lockedCheckpoints) {
+      expect(cp).toContain("kids-rm-lock-badge");
+      expect(cp).toContain("is-locked");
+    }
+
+    // Completed Chapter 1 renders lesson-star-3.png and preserves stars info in aria-label
+    const completedCh1Html = renderKidsPath(true);
+    expect(completedCh1Html).toContain(`src="${KIDS_ROADMAP_LESSON_ASSETS.star3}"`);
+    expect(completedCh1Html).toContain("3 estrelas");
+    // Unlocked Chapter 2 medal transitions out of locked grayscale
+    expect(completedCh1Html).toContain('data-reward-kind="medal" data-reward-visual="unlocked"');
   });
 });
