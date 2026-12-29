@@ -16,7 +16,15 @@ import {
   type BestRun,
   type BestRunComparison,
 } from "../judge/bestRun";
-import { defaultPrefs, parsePrefs, sanitizeAvatar, type ProfileKind, type ProfilePrefs } from "../profiles/prefs";
+import {
+  defaultPrefs,
+  parsePrefs,
+  sanitizeAvatar,
+  viewModeToVisualMode,
+  visualModeToViewMode,
+  type ProfileKind,
+  type ProfilePrefs,
+} from "../profiles/prefs";
 import {
   defaultThemeForExperienceMode,
   migrateLegacyProfileTheme,
@@ -309,7 +317,18 @@ export class ProgressStore {
   patchPrefs(id: string, patch: Partial<ProfilePrefs>): boolean {
     const player = this.state.players.find((item) => item.id === id);
     if (!player) return false;
-    player.prefs = parsePrefs({ ...player.prefs, ...patch }, player.kind);
+    const normalizedPatch: Partial<ProfilePrefs> = { ...patch };
+    if (patch.gameMetronomeEnabled !== undefined && patch.metronome === undefined) {
+      normalizedPatch.metronome = patch.gameMetronomeEnabled;
+    } else if (patch.metronome !== undefined && patch.gameMetronomeEnabled === undefined) {
+      normalizedPatch.gameMetronomeEnabled = patch.metronome;
+    }
+    if (patch.viewMode !== undefined && patch.visualMode === undefined) {
+      normalizedPatch.visualMode = viewModeToVisualMode(patch.viewMode);
+    } else if (patch.visualMode !== undefined && patch.viewMode === undefined) {
+      normalizedPatch.viewMode = visualModeToViewMode(patch.visualMode);
+    }
+    player.prefs = parsePrefs({ ...player.prefs, ...normalizedPatch }, player.kind);
     if (patch.theme !== undefined) {
       player.themeId = player.prefs.theme;
     }

@@ -4,6 +4,7 @@ import type { WaitPassReport } from "../engine/waitMode";
 import type { TimingToleranceId } from "../judge/hitWindows";
 import { isoDay, type LessonProgress } from "../learn/progress";
 import type { PieceColors } from "../pieces/colors";
+import type { ProfilePrefs } from "../profiles/prefs";
 import type { NoteStyle } from "../prefs/uiPrefs";
 import { getThemeById, type ExperienceMode, type ThemeId } from "../theme/themes";
 import { EXERCISES } from "../train/library";
@@ -36,6 +37,8 @@ type Props = {
   colored: boolean;
   initialEnabledPieces: readonly PieceId[];
   initialMetronome: boolean;
+  practicePrefs?: Partial<ProfilePrefs>;
+  onPatchPracticePrefs?: (patch: Partial<ProfilePrefs>) => void;
   noteStyle: NoteStyle;
   onNoteStyle: (next: NoteStyle) => void;
   useUniversalStickingNotation?: boolean;
@@ -72,6 +75,8 @@ export function TrainingPage({
   colored,
   initialEnabledPieces,
   initialMetronome,
+  practicePrefs,
+  onPatchPracticePrefs,
   noteStyle,
   onNoteStyle,
   useUniversalStickingNotation = true,
@@ -199,7 +204,9 @@ export function TrainingPage({
           colors={colors}
           colored={colored}
           initialEnabledPieces={initialEnabledPieces}
-          initialMetronome={initialMetronome}
+          initialMetronome={practicePrefs?.practiceMetronomeEnabled ?? initialMetronome}
+          practicePrefs={practicePrefs}
+          onPatchPracticePrefs={onPatchPracticePrefs}
           noteStyle={noteStyle}
           experienceMode={experienceMode ?? "adult"}
           timingTolerance={timingTolerance}

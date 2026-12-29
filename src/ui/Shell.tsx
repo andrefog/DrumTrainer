@@ -63,6 +63,7 @@ import type { PlayMascotId } from "./mascot/mood";
 import { filesToNamed } from "../import/ChartImport";
 import { clearAppCache, downloadBackupFile, exportAppBackup, parseAppBackup } from "../prefs/backup";
 import { useGlobalSettings } from "../prefs/globalSettings";
+import { visualModeToViewMode } from "../profiles/prefs";
 import { useProfiles } from "../profiles/useProfiles";
 import { REGION_LABEL } from "../region/region";
 import { activeFestivity } from "../seasonal/registry";
@@ -567,14 +568,16 @@ export function Shell() {
     }
     const prefs = player.prefs;
     trainer.engine.setCountInStyle(prefs.countIn);
-    trainer.setMetronome(prefs.metronome);
-    trainer.engine.clock.setMetronome(prefs.metronome);
+    trainer.setMetronome(prefs.gameMetronomeEnabled);
+    trainer.engine.clock.setMetronome(prefs.gameMetronomeEnabled);
     trainer.applyGuide(prefs.guide);
     trainer.setZoom(prefs.zoom);
     trainer.engine.setZoom(prefs.zoom);
     trainer.setMode(prefs.visualMode);
     trainer.engine.setMode(prefs.visualMode);
     trainer.adoptPieces(prefs.enabledPieces);
+    ui.setSheetDock(prefs.sheetDock);
+    ui.setBottomSheetFlow(prefs.bottomSheetFlow);
 
     // Restore this profile's own last song (or fall back to its preset when switching profiles)
     const profileShelf = readShelfState(player.id);
@@ -1053,10 +1056,16 @@ export function Shell() {
           noteStyle={ui.noteStyle}
           onNoteStyle={ui.setNoteStyle}
           sheetForm={ui.sheetForm}
-          sheetDock={ui.sheetDock}
-          onSheetDock={ui.setSheetDock}
-          bottomSheetFlow={ui.bottomSheetFlow}
-          onBottomSheetFlow={ui.setBottomSheetFlow}
+          sheetDock={player?.prefs.sheetDock ?? ui.sheetDock}
+          onSheetDock={(next) => {
+            ui.setSheetDock(next);
+            save({ sheetDock: next });
+          }}
+          bottomSheetFlow={player?.prefs.bottomSheetFlow ?? ui.bottomSheetFlow}
+          onBottomSheetFlow={(next) => {
+            ui.setBottomSheetFlow(next);
+            save({ bottomSheetFlow: next });
+          }}
           colors={colors}
           covered={topRoute.kind !== "game" && topRoute.kind !== "game-wait"}
           menuOpen={menu}
@@ -1112,13 +1121,17 @@ export function Shell() {
           onMetronome={(on) => {
             trainer.setMetronome(on);
             trainer.engine.clock.setMetronome(on);
-            save({ metronome: on });
+            save({ gameMetronomeEnabled: on, metronome: on });
           }}
           onGuide={(on) => {
             trainer.applyGuide(on, true);
             save({ guide: on });
           }}
-          onMode={(mode: VisualMode) => save({ visualMode: mode })}
+          onMode={(mode: VisualMode) =>
+            save({ visualMode: mode, viewMode: visualModeToViewMode(mode) })
+          }
+          practicePrefs={player?.prefs}
+          onPatchPracticePrefs={save}
           isFavorite={currentSongIsFavorite}
           onToggleFavorite={handleToggleCurrentFavorite}
         />
@@ -1205,7 +1218,9 @@ export function Shell() {
             colors={colors}
             colored={trainer.coloredNotes}
             initialEnabledPieces={trainer.activePieces}
-            initialMetronome={trainer.metronome}
+            initialMetronome={player?.prefs.practiceMetronomeEnabled ?? trainer.metronome}
+            practicePrefs={player?.prefs}
+            onPatchPracticePrefs={save}
             noteStyle={ui.noteStyle}
             onNoteStyle={ui.setNoteStyle}
             useUniversalStickingNotation={player?.prefs.useUniversalStickingNotation ?? true}
@@ -1426,7 +1441,9 @@ export function Shell() {
             colors={colors}
             colored={trainer.coloredNotes}
             initialEnabledPieces={trainer.activePieces}
-            initialMetronome={trainer.metronome}
+            initialMetronome={player.prefs.practiceMetronomeEnabled}
+            practicePrefs={player.prefs}
+            onPatchPracticePrefs={save}
             noteStyle={ui.noteStyle}
             onNoteStyle={ui.setNoteStyle}
             useUniversalStickingNotation={player.prefs.useUniversalStickingNotation}

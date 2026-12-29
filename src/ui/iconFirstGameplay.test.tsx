@@ -4,6 +4,8 @@ import { DEFAULT_COLORS } from "../pieces/colors";
 import { DEFAULT_JUDGE_DIFFICULTY } from "../judge/difficulty";
 import { emptyLoop } from "../train/loop";
 import { PlayTopBar } from "./PlayTopBar";
+import { PlayStageHud } from "./play/PlayStageHud";
+import { resolvePlayStageCapabilities } from "./play/types";
 import { SheetView } from "./SheetView";
 import { ViewModeSwitch } from "./ViewModeSwitch";
 
@@ -98,7 +100,31 @@ describe("icon-first gameplay controls", () => {
     expect(editButtons).toHaveLength(1);
     expect(html).toContain('aria-label="Editar no Estúdio"');
     expect(html).toContain('title="Editar no Estúdio"');
-    expect(html).toContain('aria-label="Ocultar partitura"');
-    expect(html).toContain('title="Ocultar partitura"');
+
+    // Auxiliary sheet toggle now lives inside the unified PlayStageHud
+    const hudHtml = renderToStaticMarkup(
+      <PlayStageHud
+        context="game"
+        capabilities={resolvePlayStageCapabilities("game", "side", "rockband")}
+        experienceMode="adult"
+        theme="studio-dark"
+        viewControls={{
+          mode: "rockband",
+          onMode: () => {},
+          noteStyle: "instruments",
+          onNoteStyle: () => {},
+          sheetDock: "side",
+          bottomSheetFlow: "rolling",
+          sheetForm: "compact",
+          onSheetForm: () => {},
+          auxSheetOpen: true,
+          showAuxSheetToggle: true,
+          auxSheetLabel: "Ocultar partitura",
+          onToggleAuxSheet: () => {},
+        }}
+      />,
+    );
+    expect(hudHtml).toContain('aria-label="Ocultar partitura"');
+    expect(hudHtml).toContain('title="Ocultar partitura"');
   });
 });
