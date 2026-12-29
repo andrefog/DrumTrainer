@@ -6,6 +6,7 @@ import {
   waitPassToSessionSummary,
   type WaitChallengeProgress,
 } from "../../engine/waitMode";
+import type { TimingToleranceId } from "../../judge/hitWindows";
 import type { PieceColors } from "../../pieces/colors";
 import type { NoteStyle } from "../../prefs/uiPrefs";
 import { getThemeById, type ExperienceMode, type ThemeId } from "../../theme/themes";
@@ -45,6 +46,7 @@ export function LearnScreen({
   leftHanded = false,
   mascotChoice,
   experienceMode,
+  timingTolerance,
   theme,
   onTheme,
   onFinalBoss,
@@ -74,6 +76,7 @@ export function LearnScreen({
   leftHanded?: boolean;
   mascotChoice?: MascotChoice;
   experienceMode?: ExperienceMode;
+  timingTolerance?: TimingToleranceId;
   theme: ThemeId;
   onTheme?: (next: ThemeId) => void;
   onFinalBoss?: () => void;
@@ -214,6 +217,7 @@ export function LearnScreen({
           useUniversalStickingNotation={useUniversalStickingNotation}
           leftHanded={leftHanded}
           experienceMode={activeMode}
+          timingTolerance={timingTolerance ?? activePlayer?.prefs.timingTolerance}
           theme={theme}
           mascotChoice={mascotChoice ?? activePlayer?.mascotId ?? "random"}
           onBack={() => (isLessonControlled ? onCloseLesson?.() : setLocalPane({ kind: "roadmap" }))}
@@ -295,6 +299,7 @@ function PlayLessonWaitMode({
   useUniversalStickingNotation,
   leftHanded,
   experienceMode,
+  timingTolerance,
   theme,
   mascotChoice,
   onBack,
@@ -314,6 +319,7 @@ function PlayLessonWaitMode({
   useUniversalStickingNotation: boolean;
   leftHanded: boolean;
   experienceMode: ExperienceMode;
+  timingTolerance?: TimingToleranceId;
   theme: ThemeId;
   mascotChoice?: MascotChoice;
   onBack: () => void;
@@ -411,6 +417,7 @@ function PlayLessonWaitMode({
       initialMetronome={initialMetronome}
       noteStyle={noteStyle}
       experienceMode={experienceMode}
+      timingTolerance={timingTolerance}
       theme={theme}
       targetCycles={targetCycles}
       tempoGoal={tempoGoal}

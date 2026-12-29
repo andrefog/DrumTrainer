@@ -23,7 +23,10 @@ import {
   type BestRunComparison,
 } from "../judge/bestRun";
 import { DEFAULT_JUDGE_DIFFICULTY, type JudgeDifficultyId } from "../judge/difficulty";
-import { hitWindowPresetForExperienceMode } from "../judge/hitWindows";
+import {
+  defaultTimingToleranceForExperienceMode,
+  type TimingToleranceId,
+} from "../judge/hitWindows";
 import { COPY } from "../learn/copy";
 import { progressProfile } from "../learn/profile";
 import { STAR_RULES } from "../learn/stars";
@@ -198,6 +201,8 @@ export function Shell() {
   const [hasMainSelection, setHasMainSelection] = useState(false);
   const [activeSessionMascot, setActiveSessionMascot] = useState<PlayMascotId>("liz");
   const judgeDifficulty: JudgeDifficultyId = player?.prefs.judgeDifficulty ?? DEFAULT_JUDGE_DIFFICULTY;
+  const timingTolerance: TimingToleranceId =
+    player?.prefs.timingTolerance ?? defaultTimingToleranceForExperienceMode(experienceMode);
   const bandFollowDrummer = player?.prefs.bandFollowDrummer ?? false;
   useEffect(() => {
     trainer.engine.setBandFollowDrummer(bandFollowDrummer);
@@ -214,8 +219,8 @@ export function Shell() {
     trainer.engine.setJudgeDifficulty(judgeDifficulty);
   }, [trainer.engine, judgeDifficulty]);
   useEffect(() => {
-    trainer.engine.setHitWindowPreset(hitWindowPresetForExperienceMode(experienceMode));
-  }, [trainer.engine, experienceMode]);
+    trainer.engine.setHitWindowPreset(timingTolerance);
+  }, [trainer.engine, timingTolerance]);
   useEffect(() => {
     trainer.engine.applyGlobalSettings(global.settings);
     trainer.engine.clock.setLatency(effectiveOutputLatencyMs);
@@ -636,7 +641,8 @@ export function Shell() {
 
   const handleSelectMidiDevice = useCallback(
     (id: string) => {
-      trainer.engine.input.selectDevice(id);
+      trainer.engine.input.setPreferredDeviceId(id);
+      void trainer.engine.input.selectDevice(id);
       global.patchMidi({ selectedDeviceId: id });
     },
     [global, trainer.engine.input],
@@ -1023,6 +1029,7 @@ export function Shell() {
           locale={global.settings.system.locale}
           judgeDifficulty={judgeDifficulty}
           onJudgeDifficulty={(next) => save({ judgeDifficulty: next })}
+          timingTolerance={timingTolerance}
           outputProfile={activeOutputProfile}
           outputLatencyMs={effectiveOutputLatencyMs}
           onToggleOutputProfile={handleToggleOutputProfile}
@@ -1134,6 +1141,7 @@ export function Shell() {
           <TrainingPage
             theme={theme}
             experienceMode={experienceMode}
+            timingTolerance={timingTolerance}
             engine={trainer.engine}
             colors={colors}
             colored={trainer.coloredNotes}
@@ -1238,6 +1246,7 @@ export function Shell() {
             festivity={player.prefs.festivity}
             visualEffects={player.prefs.visualEffects}
             judgeDifficulty={judgeDifficulty}
+            timingTolerance={timingTolerance}
             useUniversalStickingNotation={player.prefs.useUniversalStickingNotation}
             leftHanded={player.prefs.leftHanded}
             autoStickingDefault={player.prefs.autoStickingDefault}
@@ -1303,6 +1312,7 @@ export function Shell() {
             onFestivity={(choice) => save({ festivity: choice })}
             onVisualEffects={(on) => save({ visualEffects: on, noteParticles: on, themeAnimations: on })}
             onJudgeDifficulty={(next) => save({ judgeDifficulty: next })}
+            onTimingTolerance={(next) => save({ timingTolerance: next })}
             onUniversalStickingNotation={(on) => save({ useUniversalStickingNotation: on })}
             onLeftHanded={(on) => save({ leftHanded: on })}
             onAutoStickingDefault={(on) => save({ autoStickingDefault: on })}
@@ -1344,6 +1354,7 @@ export function Shell() {
             leftHanded={player.prefs.leftHanded}
             mascotChoice={player.mascotId}
             experienceMode={experienceMode}
+            timingTolerance={timingTolerance}
             theme={theme}
             onTheme={(next) => save({ theme: next })}
             onFinalBoss={() => void openFinalBoss()}

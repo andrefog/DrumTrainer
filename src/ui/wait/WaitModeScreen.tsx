@@ -24,7 +24,10 @@ import type { TempoState } from "../../learn/tempo";
 import { formatBarRangeLabel, type WaitPassage } from "../../engine/waitPassage";
 import { shouldPlayHitSound, type InputSource } from "../../input/hitAudio";
 import { sanitizeCallbackLagMs } from "../../input/InputHub";
-import { hitWindowPresetForExperienceMode } from "../../judge/hitWindows";
+import {
+  defaultTimingToleranceForExperienceMode,
+  type TimingToleranceId,
+} from "../../judge/hitWindows";
 import { inferAutoSticking, isFootPiece, type StickingOrigin } from "../../notation/sticking";
 import { WAIT_GUTTER_PX } from "../../notation/waitLayout";
 import type { PieceColors } from "../../pieces/colors";
@@ -60,6 +63,7 @@ type Props = {
   initialMetronome: boolean;
   noteStyle: NoteStyle;
   experienceMode?: ExperienceMode;
+  timingTolerance?: TimingToleranceId;
   theme: ThemeId;
   backLabel?: string;
   warmup?: WaitWarmupControls;
@@ -106,6 +110,7 @@ export function WaitModeScreen({
   initialMetronome,
   noteStyle,
   experienceMode = "adult",
+  timingTolerance,
   theme,
   backLabel = "← Partitura",
   warmup,
@@ -132,6 +137,9 @@ export function WaitModeScreen({
   );
   const audioSession = useAudioSession();
 
+  const activeHitWindowPreset =
+    timingTolerance ?? defaultTimingToleranceForExperienceMode(experienceMode);
+
   const [wait] = useState(
     () =>
       new WaitModeEngine(passage, {
@@ -139,15 +147,15 @@ export function WaitModeScreen({
         metronome: initialMetronome,
         startMode: readPracticeStartMode(browserPrefs),
         countInStyle: "classic",
-        hitWindowPreset: hitWindowPresetForExperienceMode(experienceMode),
+        hitWindowPreset: activeHitWindowPreset,
         initialBriefing: true,
         targetCycles,
       }),
   );
 
   useEffect(() => {
-    wait.setHitWindowPreset(hitWindowPresetForExperienceMode(experienceMode));
-  }, [experienceMode, wait]);
+    wait.setHitWindowPreset(activeHitWindowPreset);
+  }, [activeHitWindowPreset, wait]);
 
   const [snap, setSnap] = useState<WaitSnapshot>(() => wait.snapshot());
   const trainingWakeLockActive =

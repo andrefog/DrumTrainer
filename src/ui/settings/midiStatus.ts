@@ -10,7 +10,7 @@ export function midiStatusSummary(
   deviceName: string;
   label: string;
 } {
-  const selected = devices.find((d) => d.id === selectedId) ?? devices[0] ?? null;
+  const selected = selectedId ? devices.find((d) => d.id === selectedId) ?? null : null;
   if (status === "connected" && selected) {
     return {
       connected: true,

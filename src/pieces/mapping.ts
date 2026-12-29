@@ -50,8 +50,8 @@ for (const p of Object.values(PIECES)) {
 export const PERFECT_MS = 45;
 /** Adult Bom window (unified with `HIT_WINDOWS.adult.goodMs`). */
 export const GOOD_MS = 100;
-/** Adult Ruim window (unified with `HIT_WINDOWS.adult.poorMs`). */
-export const POOR_MS = 160;
+/** Adult Ruim window (unified with `HIT_WINDOWS.normal.poorMs`). */
+export const POOR_MS = 200;
 export const DEBOUNCE_MS = 28;
 export const LOOKAHEAD_S = 0.12;
 export const SCHEDULE_HZ = 40;

@@ -5,6 +5,10 @@ import { DEFAULT_THEME_ID, type ThemeId } from "../../../theme/themes";
 import { FinalBossCard } from "../../../ui/FinalBossCard";
 import { PlatinumStar } from "../../../ui/PlatinumStar";
 import { Badge } from "../Badge";
+import {
+  KIDS_ROADMAP_CHEST_ASSETS,
+  buildKidsRoadmapRoadProps,
+} from "./kidsRoadmapAssets";
 import { MascotAvatar, type MascotAvatarAssets, type MascotAvatarMood } from "./MascotAvatar";
 import {
   ArrowLeftIcon,
@@ -18,7 +22,6 @@ import {
 } from "./RoadmapIcons";
 import {
   buildSmoothSCurve,
-  type RoadmapChapter,
   type RoadmapCheckpointNode,
   type RoadmapLessonNode,
   type RoadmapModel,
@@ -218,6 +221,10 @@ export function KidsRoadmapView({
   const completedPathD = useMemo(
     () => buildSmoothSCurve(curvePoints.slice(0, model.activeBoardIndex + 1)),
     [curvePoints, model.activeBoardIndex],
+  );
+  const roadProps = useMemo(
+    () => buildKidsRoadmapRoadProps(model.chapters, model.kidsStageHeight, model.activeLessonId),
+    [model.chapters, model.kidsStageHeight, model.activeLessonId],
   );
 
   const handleLessonClick = (lesson: RoadmapLessonNode) => {
@@ -489,7 +496,29 @@ export function KidsRoadmapView({
                 );
               })}
 
-              {/* SVG Biome Props + S-Curve Road */}
+              {/* Illustrated Drum Props tucked right behind the S-curve road */}
+              <div className="kids-rm-props-layer" aria-hidden="true">
+                {roadProps.map((prop) => (
+                  <img
+                    key={prop.key}
+                    src={prop.src}
+                    alt=""
+                    draggable={false}
+                    loading="lazy"
+                    decoding="async"
+                    className={`kids-rm-biome-prop is-${prop.id} is-side-${prop.side}`}
+                    data-biome-prop={prop.id}
+                    data-prop-side={prop.side}
+                    style={{
+                      left: prop.x,
+                      top: `${prop.yPct}%`,
+                      transform: `translate(-50%, -50%) rotate(${prop.tiltDeg}deg)`,
+                    }}
+                  />
+                ))}
+              </div>
+
+              {/* S-Curve Road */}
               <svg
                 width={model.kidsStageWidth}
                 height={model.kidsStageHeight}
@@ -498,9 +527,6 @@ export function KidsRoadmapView({
                 preserveAspectRatio="none"
                 aria-hidden="true"
               >
-                {model.chapters.map((chapter, idx) => (
-                  <BiomePropSvg key={chapter.id} chapter={chapter} variant={idx % 4} />
-                ))}
                 {fullPathD ? (
                   <>
                     <path d={fullPathD} fill="none" stroke="#FFFFFF" strokeWidth="38" strokeLinecap="round" />
@@ -880,28 +906,21 @@ function RewardNodeSvg({
 
   if (type === "chest") {
     return (
-      <svg viewBox="0 0 96 86" className="kids-rm-reward-svg" style={{ opacity }} aria-hidden="true">
-        {claimed ? (
-          <g className="kids-anim-rays" stroke="#FACC15" strokeWidth="3" strokeLinecap="round">
-            <line x1="48" y1="4" x2="48" y2="16" />
-            <line x1="22" y1="12" x2="30" y2="21" />
-            <line x1="74" y1="12" x2="66" y2="21" />
-            <line x1="12" y1="28" x2="22" y2="30" />
-            <line x1="84" y1="28" x2="74" y2="30" />
-          </g>
-        ) : null}
-        <ellipse cx="48" cy="76" rx="34" ry="7" fill="rgba(15,23,42,0.16)" />
-        <rect x="16" y="36" width="64" height="36" rx="9" fill="#B45309" stroke="#451A03" strokeWidth="3" />
-        <path
-          d={claimed ? "M14 36 L24 14 H72 L82 36 Z" : "M16 38 C16 20, 80 20, 80 38 Z"}
-          fill="#F59E0B"
-          stroke="#451A03"
-          strokeWidth="3"
+      <span
+        className={`kids-rm-chest-wrap${claimed ? " is-open" : " is-closed"}`}
+        style={{ opacity }}
+        aria-hidden="true"
+      >
+        {claimed ? <span className="kids-rm-chest-glow" aria-hidden="true" /> : null}
+        <img
+          src={claimed ? KIDS_ROADMAP_CHEST_ASSETS.open : KIDS_ROADMAP_CHEST_ASSETS.closed}
+          alt=""
+          draggable={false}
+          decoding="async"
+          className="kids-rm-reward-img is-chest"
+          data-chest-state={claimed ? "open" : "closed"}
         />
-        {claimed ? <ellipse cx="48" cy="36" rx="24" ry="7" fill="#FDE047" /> : null}
-        <rect x="42" y="24" width="12" height="48" fill="#FB7185" stroke="#881337" strokeWidth="2" />
-        <rect x="39" y="40" width="18" height="13" rx="3.5" fill="#FDE047" stroke="#854D0E" strokeWidth="2.2" />
-      </svg>
+      </span>
     );
   }
 
@@ -934,75 +953,6 @@ function RewardNodeSvg({
       <rect x="40" y="60" width="12" height="10" fill="#EAB308" stroke="#854D0E" strokeWidth="2.5" />
       <rect x="28" y="68" width="36" height="9" rx="4.5" fill="#CA8A04" stroke="#713F12" strokeWidth="2.5" />
     </svg>
-  );
-}
-
-function BiomePropSvg({ chapter, variant }: { chapter: RoadmapChapter; variant: number }) {
-  const anchorX = chapter.kidsXStart + 90;
-  if (variant === 0) {
-    return (
-      <g>
-        <g transform={`translate(${anchorX + 160}, 360) rotate(-12)`}>
-          <ellipse cx="42" cy="54" rx="32" ry="9" fill="rgba(180,60,40,0.16)" />
-          <path d="M12 22 V46 A30 10 0 0 0 72 46 V22 Z" fill="#FF7A66" stroke="#7C2D12" strokeWidth="2.4" />
-          <ellipse cx="42" cy="22" rx="31" ry="10.5" fill="#FFFBEB" stroke="#7C2D12" strokeWidth="2.4" />
-          <line x1="20" y1="15" x2="58" y2="26" stroke="#B45309" strokeWidth="3.2" strokeLinecap="round" />
-          <line x1="64" y1="15" x2="26" y2="26" stroke="#B45309" strokeWidth="3.2" strokeLinecap="round" />
-        </g>
-        <text x={anchorX + 460} y="130" fontSize="28" fill="#FF6B57" opacity="0.45">
-          ♫
-        </text>
-      </g>
-    );
-  }
-  if (variant === 1) {
-    return (
-      <g>
-        <g transform={`translate(${anchorX + 20}, 355)`}>
-          <ellipse cx="52" cy="78" rx="46" ry="9" fill="rgba(180,110,10,0.18)" />
-          <circle cx="52" cy="44" r="36" fill="#F59E0B" stroke="#78350F" strokeWidth="3" />
-          <circle cx="52" cy="44" r="29" fill="#FFFBEB" stroke="#D97706" strokeWidth="2.4" />
-          <circle cx="63" cy="52" r="7" fill="#78350F" />
-          <rect x="44" y="64" width="16" height="18" rx="4" fill="#94A3B8" stroke="#334155" strokeWidth="2" />
-          <line x1="52" y1="64" x2="52" y2="44" stroke="#334155" strokeWidth="3" />
-          <circle cx="52" cy="42" r="5" fill="#F8FAFC" stroke="#334155" strokeWidth="2" />
-        </g>
-      </g>
-    );
-  }
-  if (variant === 2) {
-    return (
-      <g>
-        <g transform={`translate(${anchorX + 20}, 125)`}>
-          <line x1="42" y1="14" x2="42" y2="112" stroke="#475569" strokeWidth="3.5" strokeLinecap="round" />
-          <line x1="42" y1="92" x2="24" y2="115" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
-          <line x1="42" y1="92" x2="60" y2="115" stroke="#475569" strokeWidth="3" strokeLinecap="round" />
-          <ellipse cx="42" cy="36" rx="28" ry="6.5" fill="#FBBF24" stroke="#92400E" strokeWidth="2" />
-          <ellipse cx="42" cy="29" rx="28" ry="6.5" fill="#FDE047" stroke="#92400E" strokeWidth="2" />
-        </g>
-      </g>
-    );
-  }
-  return (
-    <g>
-      <g transform={`translate(${anchorX + 180}, 355)`}>
-        <line x1="42" y1="22" x2="42" y2="90" stroke="#475569" strokeWidth="3.2" />
-        <ellipse
-          cx="42"
-          cy="24"
-          rx="34"
-          ry="8"
-          transform="rotate(-12 42 24)"
-          fill="#FACC15"
-          stroke="#92400E"
-          strokeWidth="2.2"
-        />
-        <circle cx="42" cy="23" r="6" fill="#FEF08A" stroke="#92400E" strokeWidth="1.6" />
-        <text x="72" y="16" fontSize="18" fill="#8B5CF6">
-          ✦
-        </text>
-      </g>
-    </g>
   );
 }
 
