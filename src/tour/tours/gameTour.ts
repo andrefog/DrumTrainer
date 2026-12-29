@@ -1,4 +1,5 @@
 import type { TourDefinition } from "../types";
+import { MENU_TOUR_STEPS } from "./menuTour";
 
 /**
  * Interactive Phase 2 tour for the main Game Screen (`game`), combining
@@ -111,5 +112,21 @@ export const GAME_TOUR: TourDefinition = {
         kidsBody: "Quanto mais notas você acertar seguidas, mais animado seu mascote fica até entrar no Modo Rock!",
       },
     },
+    {
+      id: "game-menu-button",
+      target: "game-menu-button",
+      placement: "bottom",
+      copy: {
+        title: "Menu Principal (☰)",
+        body: "Aqui ficam todos os outros modos do app, busca de músicas, histórico, favoritos e ajustes. Vamos abrir o menu no próximo passo para conhecer cada opção.",
+        kidsTitle: "Botão do Menu ☰",
+        kidsBody: "Aqui ficam as aulas, treinos, conquistas e troca de jogador! No próximo passo vamos abrir o menu juntos.",
+      },
+    },
+    ...MENU_TOUR_STEPS.map((step) => ({
+      ...step,
+      id: `game-${step.id}`,
+      deferredMount: true,
+    })),
   ],
 };

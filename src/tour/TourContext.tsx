@@ -31,6 +31,8 @@ export type TourScreenBinding = {
   readonly resolvers?: Readonly<Record<string, TourRectResolver>>;
   /** Invoked before resolving steps when starting this screen's tour (e.g. activate isolated demo mode). */
   readonly onStart?: () => void;
+  /** Invoked whenever the active step changes within this screen's tour (including moving back/forward). */
+  readonly onStepChange?: (nextStep: TourStep | null, prevStep: TourStep | null) => void;
   /** Invoked when this screen's tour closes via Concluir, Pular, Escape, route change, or unmount. */
   readonly onEnd?: () => void;
 };
@@ -80,6 +82,7 @@ function isValidRect(rect: RectLike | null | undefined): rect is RectLike {
 export function executeStartTour(input: {
   screenId: TourScreenId;
   binding?: TourScreenBinding;
+  experienceMode?: ExperienceMode;
   onBeforeStartGlobal?: () => void;
   onBeforeStartLocal?: () => void;
   hasDomTarget?: (target: string) => boolean;
@@ -92,17 +95,23 @@ export function executeStartTour(input: {
   input.binding?.onStart?.();
 
   const domLookup = input.hasDomTarget ?? ((target: string) => queryTourElement(target) !== null);
-  const visibleSteps = resolveVisibleTourSteps(def.steps, (target) => {
-    const step = def.steps.find((item) => item.target === target);
-    if (step?.getTargetRect) {
-      return isValidRect(step.getTargetRect());
-    }
-    const boundResolver = input.binding?.resolvers?.[target];
-    if (boundResolver) {
-      return isValidRect(boundResolver());
-    }
-    return domLookup(target);
-  });
+  const visibleSteps = resolveVisibleTourSteps(
+    def.steps,
+    (target, step) => {
+      if (step.deferredMount) {
+        return true;
+      }
+      if (step.getTargetRect) {
+        return isValidRect(step.getTargetRect());
+      }
+      const boundResolver = input.binding?.resolvers?.[target];
+      if (boundResolver) {
+        return isValidRect(boundResolver());
+      }
+      return domLookup(target);
+    },
+    input.experienceMode,
+  );
 
   if (visibleSteps.length === 0) {
     input.binding?.onEnd?.();
@@ -124,17 +133,22 @@ export function TourProvider({
   const [state, dispatch] = useReducer(reduceTourState, INITIAL_TOUR_STATE);
   const onBeforeStartRef = useRef(onBeforeStart);
   onBeforeStartRef.current = onBeforeStart;
+  const experienceModeRef = useRef(experienceMode);
+  experienceModeRef.current = experienceMode;
   const bindingsRef = useRef<Partial<Record<TourScreenId, TourScreenBinding>>>({});
   const activeTourRef = useRef<TourScreenId | null>(null);
   const activeStepRef = useRef<TourStep | null>(null);
 
   const finishActiveTour = useCallback(() => {
     const prevStep = activeStepRef.current;
+    const prevTourId = activeTourRef.current;
     if (prevStep) {
       activeStepRef.current = null;
       prevStep.onExit?.();
+      if (prevTourId) {
+        bindingsRef.current[prevTourId]?.onStepChange?.(null, prevStep);
+      }
     }
-    const prevTourId = activeTourRef.current;
     if (prevTourId) {
       activeTourRef.current = null;
       bindingsRef.current[prevTourId]?.onEnd?.();
@@ -163,6 +177,7 @@ export function TourProvider({
       const visibleSteps = executeStartTour({
         screenId,
         binding: bindingsRef.current[screenId],
+        experienceMode: experienceModeRef.current,
         onBeforeStartGlobal: onBeforeStartRef.current,
         onBeforeStartLocal: options?.onBeforeStart,
       });
@@ -209,9 +224,10 @@ export function TourProvider({
       ? state.steps[state.stepIndex]!
       : null;
 
-  // Fire per-step onEnter / onExit and screen onEnd when the tour finishes naturally via "next"
+  // Fire per-step onEnter / onExit, screen onStepChange, and screen onEnd when finishing via "next"
   useEffect(() => {
     const prevStep = activeStepRef.current;
+    const tourId = state.activeTourId ?? activeTourRef.current;
     if (prevStep && prevStep !== currentStep) {
       prevStep.onExit?.();
       activeStepRef.current = null;
@@ -219,6 +235,9 @@ export function TourProvider({
     if (currentStep && currentStep !== prevStep) {
       activeStepRef.current = currentStep;
       currentStep.onEnter?.();
+      if (tourId) {
+        bindingsRef.current[tourId]?.onStepChange?.(currentStep, prevStep);
+      }
     }
     if (!state.activeTourId && activeTourRef.current) {
       finishActiveTour();

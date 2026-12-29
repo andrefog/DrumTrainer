@@ -8,6 +8,7 @@ import { KidsRoadmapView } from "../learn/ui/roadmap/KidsRoadmapView";
 import { buildRoadmapModel } from "../learn/ui/roadmap/roadmapModel";
 import { Render } from "../render/Render";
 import { clearLoop } from "../train/loop";
+import { AppMenu } from "../ui/AppMenu";
 import { PlayTopBar } from "../ui/PlayTopBar";
 import type { VisualMode } from "../types/score";
 import {
@@ -22,6 +23,13 @@ import { TourOverlay, resolveStepViewportRect } from "./TourOverlay";
 import { getTour, hasTour, registeredTourIds } from "./TourRegistry";
 import { GAME_TOUR } from "./tours/gameTour";
 import { LEARN_TOUR } from "./tours/learnTour";
+import {
+  MENU_TOUR,
+  createTourMenuLifecycleState,
+  endTourMenuLifecycle,
+  isMenuTourTarget,
+  stepTourMenuLifecycle,
+} from "./tours/menuTour";
 import { TRAIN_TOUR } from "./tours/trainTour";
 import {
   INITIAL_TOUR_STATE,
@@ -33,25 +41,30 @@ import {
 } from "./types";
 
 describe("Contextual Spotlight Guided Tour engine (Phases 1 & 2)", () => {
-  it("registers game, learn, and train tours in TourRegistry while keeping unregistered screens hidden", () => {
+  it("registers game, learn, menu, and train tours in TourRegistry while keeping unregistered screens hidden", () => {
     expect(hasTour("game")).toBe(true);
     expect(hasTour("learn")).toBe(true);
+    expect(hasTour("menu")).toBe(true);
     expect(hasTour("train")).toBe(true);
     expect(getTour("game")).toBe(GAME_TOUR);
     expect(getTour("learn")).toBe(LEARN_TOUR);
+    expect(getTour("menu")).toBe(MENU_TOUR);
     expect(getTour("train")).toBe(TRAIN_TOUR);
 
     // Phase 3+ screens must not expose a dead "?" button yet
     expect(hasTour("studio")).toBe(false);
     expect(hasTour("stats")).toBe(false);
     expect(getTour("studio")).toBeNull();
-    expect(registeredTourIds().sort()).toEqual(["game", "learn", "train"]);
+    expect(registeredTourIds().sort()).toEqual(["game", "learn", "menu", "train"]);
 
     // TourHelpButton renders only for registered tours
     const gameBtn = renderToStaticMarkup(<TourHelpButton tourId="game" className="round-btn" />);
     expect(gameBtn).toContain('data-tour-trigger="game"');
     expect(gameBtn).toContain('aria-label="Tour guiado desta tela"');
     expect(gameBtn).toContain("?");
+
+    const menuBtn = renderToStaticMarkup(<TourHelpButton tourId="menu" />);
+    expect(menuBtn).toContain('data-tour-trigger="menu"');
 
     const learnBtn = renderToStaticMarkup(<TourHelpButton tourId="learn" />);
     expect(learnBtn).toContain('data-tour-trigger="learn"');
@@ -489,6 +502,7 @@ describe("Game Screen Spotlight Tour & Isolated Demo (Phase 2)", () => {
       />,
     );
     expect(topBarHtml).toContain('data-tour-trigger="game"');
+    expect(topBarHtml).toContain('data-tour="game-menu-button"');
     expect(topBarHtml).toContain('data-tour="game-transport"');
     expect(topBarHtml).toContain('data-tour="game-view-train"');
   });
@@ -534,19 +548,21 @@ describe("Game Screen Spotlight Tour & Isolated Demo (Phase 2)", () => {
       "game-view-train",
       "game-dock",
       "game-combo-hud",
+      "game-menu-button",
     ]);
 
     const visibleSteps = executeStartTour({
       screenId: "game",
       binding,
+      experienceMode: "adult",
       hasDomTarget: (target) => mountedDomTargets.has(target),
     });
 
-    // onStart must have run BEFORE target resolution, keeping all 4 canvas demo steps + 4 DOM steps
+    // onStart must have run BEFORE target resolution: 4 canvas demo + 5 DOM + 7 deferred Adult menu steps = 16
     expect(demoActive).not.toBeNull();
     expect(onEndSpy).not.toHaveBeenCalled();
     expect(visibleSteps).not.toBeNull();
-    expect(visibleSteps!.length).toBe(8);
+    expect(visibleSteps!.length).toBe(16);
     expect(visibleSteps![0]!.target).toBe("game-incoming");
 
     // Enter Step 1 in reducer state and render TourOverlay with the bound virtual resolver
@@ -575,7 +591,200 @@ describe("Game Screen Spotlight Tour & Isolated Demo (Phase 2)", () => {
     expect(step1Html).toContain('role="dialog"');
     expect(step1Html).toContain("dt-tour-popover");
     expect(step1Html).toContain("dt-tour-spotlight-ring");
-    expect(step1Html).toContain("Passo 1 de 8");
+    expect(step1Html).toContain("Passo 1 de 16");
     expect(step1Html).toContain("A Pista de Notas");
+  });
+});
+
+describe("AppMenu Spotlight Tour & Game Tour Closing Integration", () => {
+  const renderMenuHtml = (experienceMode: "kids" | "adult") =>
+    renderToStaticMarkup(
+      <AppMenu
+        busy={false}
+        experienceMode={experienceMode}
+        theme={experienceMode === "kids" ? "kids-sky" : "studio-dark"}
+        error=""
+        onClose={() => {}}
+        onFile={() => {}}
+        onPackage={() => {}}
+        onDrills={() => {}}
+        onMapping={() => {}}
+        onSettings={() => {}}
+        onTheme={() => {}}
+        onProfiles={() => {}}
+        onLearn={() => {}}
+        onStudio={() => {}}
+        onAchievements={() => {}}
+        learnLabel="Aprender"
+        localCharts={[]}
+        onOpenLocal={() => {}}
+        onRenameLocal={() => {}}
+        onRemoveLocal={() => {}}
+        historySongs={[]}
+        favoriteSongs={[]}
+        shelfBusyId={null}
+        isSongFavorite={() => false}
+        onOpenSavedSong={() => {}}
+        onToggleSavedFavorite={() => {}}
+      />,
+    );
+
+  it("advances gameTour into AppMenu (opening it), closes AppMenu when stepping Anterior back to game-menu-button, and restores closed menu on Skip/Escape/Finish", () => {
+    let menuOpen = false;
+    let lifecycle = createTourMenuLifecycleState(menuOpen);
+
+    // Build adult gameTour steps when AppMenu is initially closed (menu-* targets not in DOM yet)
+    const mountedGameDom = new Set(["game-menu-button"]);
+    const steps = executeStartTour({
+      screenId: "game",
+      experienceMode: "adult",
+      hasDomTarget: (target) => mountedGameDom.has(target),
+    });
+    expect(steps).not.toBeNull();
+    expect(steps!.map((s) => s.target)).toEqual([
+      "game-menu-button",
+      "menu-learn",
+      "menu-drills",
+      "menu-studio",
+      "menu-achievements",
+      "menu-device",
+      "menu-settings",
+      "menu-switch-profile",
+    ]);
+
+    let state = reduceTourState(INITIAL_TOUR_STATE, {
+      type: "start",
+      tourId: "game",
+      steps: steps!,
+    });
+    expect(state.steps[state.stepIndex]!.target).toBe("game-menu-button");
+    expect(menuOpen).toBe(false);
+
+    // Step forward from game-menu-button -> menu-learn: AppMenu opens automatically
+    const prev0 = state.steps[state.stepIndex]!.target;
+    state = reduceTourState(state, { type: "next" });
+    const next1 = state.steps[state.stepIndex]!.target;
+    expect(next1).toBe("menu-learn");
+    expect(isMenuTourTarget(next1)).toBe(true);
+    let stepRes = stepTourMenuLifecycle(lifecycle, {
+      prevTarget: prev0,
+      nextTarget: next1,
+      menuCurrentlyOpen: menuOpen,
+    });
+    lifecycle = stepRes.state;
+    expect(stepRes.menuAction).toBe("open");
+    menuOpen = true;
+
+    // Step forward menu-learn -> menu-drills: AppMenu stays open
+    const prev1 = next1;
+    state = reduceTourState(state, { type: "next" });
+    const next2 = state.steps[state.stepIndex]!.target;
+    expect(next2).toBe("menu-drills");
+    stepRes = stepTourMenuLifecycle(lifecycle, {
+      prevTarget: prev1,
+      nextTarget: next2,
+      menuCurrentlyOpen: menuOpen,
+    });
+    lifecycle = stepRes.state;
+    expect(stepRes.menuAction).toBe("none");
+    expect(menuOpen).toBe(true);
+
+    // Step backward (Anterior) menu-drills -> menu-learn -> game-menu-button: AppMenu closes automatically
+    state = reduceTourState(state, { type: "prev" });
+    expect(state.steps[state.stepIndex]!.target).toBe("menu-learn");
+    stepRes = stepTourMenuLifecycle(lifecycle, {
+      prevTarget: "menu-drills",
+      nextTarget: "menu-learn",
+      menuCurrentlyOpen: menuOpen,
+    });
+    lifecycle = stepRes.state;
+    expect(stepRes.menuAction).toBe("none");
+
+    state = reduceTourState(state, { type: "prev" });
+    expect(state.steps[state.stepIndex]!.target).toBe("game-menu-button");
+    stepRes = stepTourMenuLifecycle(lifecycle, {
+      prevTarget: "menu-learn",
+      nextTarget: "game-menu-button",
+      menuCurrentlyOpen: menuOpen,
+    });
+    lifecycle = stepRes.state;
+    expect(stepRes.menuAction).toBe("close");
+    menuOpen = false;
+
+    // Step back into menu-learn, then close via Escape / Pular -> restores AppMenu closed
+    state = reduceTourState(state, { type: "next" });
+    stepRes = stepTourMenuLifecycle(lifecycle, {
+      prevTarget: "game-menu-button",
+      nextTarget: "menu-learn",
+      menuCurrentlyOpen: menuOpen,
+    });
+    lifecycle = stepRes.state;
+    expect(stepRes.menuAction).toBe("open");
+    menuOpen = true;
+
+    state = reduceTourState(state, { type: "close" });
+    expect(state).toEqual(INITIAL_TOUR_STATE);
+    const teardown = endTourMenuLifecycle(lifecycle);
+    expect(teardown.menuAction).toBe("close");
+    menuOpen = false;
+    expect(menuOpen).toBe(false);
+  });
+
+  it("standalone 'menu' tour traverses only mounted cards per experienceMode (kids vs adult) and keeps AppMenu open when finished", () => {
+    const extractTargets = (html: string): Set<string> => {
+      const matches = [...html.matchAll(/data-tour="([^"]+)"/g)].map((m) => m[1]!);
+      return new Set(matches);
+    };
+
+    // Adult AppMenu mounts '?' trigger, close button, and all 7 cards + utility controls
+    const adultHtml = renderMenuHtml("adult");
+    expect(adultHtml).toContain('data-tour-trigger="menu"');
+    expect(adultHtml).toContain('aria-label="Fechar menu"');
+    const adultDomTargets = extractTargets(adultHtml);
+    expect(adultDomTargets.has("menu-file")).toBe(true);
+    expect(adultDomTargets.has("menu-history")).toBe(true);
+    expect(adultDomTargets.has("menu-favorites")).toBe(true);
+    expect(adultDomTargets.has("menu-my-songs")).toBe(true);
+    expect(adultDomTargets.has("menu-theme")).toBe(true);
+
+    const adultSteps = executeStartTour({
+      screenId: "menu",
+      experienceMode: "adult",
+      hasDomTarget: (target) => adultDomTargets.has(target),
+    });
+    expect(adultSteps?.map((s) => s.target)).toEqual([
+      "menu-learn",
+      "menu-drills",
+      "menu-studio",
+      "menu-achievements",
+      "menu-device",
+      "menu-settings",
+      "menu-switch-profile",
+    ]);
+
+    // Kids AppMenu mounts '?' trigger and only the 6 simplified root cards (no Dispositivo card)
+    const kidsHtml = renderMenuHtml("kids");
+    expect(kidsHtml).toContain('data-tour-trigger="menu"');
+    const kidsDomTargets = extractTargets(kidsHtml);
+    expect(kidsDomTargets.has("menu-device")).toBe(false);
+
+    const kidsSteps = executeStartTour({
+      screenId: "menu",
+      experienceMode: "kids",
+      hasDomTarget: (target) => kidsDomTargets.has(target),
+    });
+    expect(kidsSteps?.map((s) => s.target)).toEqual([
+      "menu-learn",
+      "menu-drills",
+      "menu-studio",
+      "menu-achievements",
+      "menu-settings",
+      "menu-switch-profile",
+    ]);
+
+    // Because AppMenu was already open before starting the standalone menu tour, finishing keeps it open
+    const userOpenedLifecycle = createTourMenuLifecycleState(true);
+    const teardown = endTourMenuLifecycle(userOpenedLifecycle);
+    expect(teardown.menuAction).toBe("none");
   });
 });

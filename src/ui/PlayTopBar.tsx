@@ -140,7 +140,15 @@ export function PlayTopBar({
       data-trace-mode={traceSnap.enabled ? "1" : "0"}
     >
       <div className="top-left">
-        <button type="button" className="round-btn" data-tone="blue" aria-label="Menu" title="Menu" onClick={onMenu}>
+        <button
+          type="button"
+          className="round-btn"
+          data-tone="blue"
+          data-tour="game-menu-button"
+          aria-label="Menu"
+          title="Menu"
+          onClick={onMenu}
+        >
           <MenuIcon />
         </button>
         {onReturnToEditor ? (

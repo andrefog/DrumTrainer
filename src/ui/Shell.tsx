@@ -1059,6 +1059,11 @@ export function Shell() {
           onBottomSheetFlow={ui.setBottomSheetFlow}
           colors={colors}
           covered={topRoute.kind !== "game" && topRoute.kind !== "game-wait"}
+          menuOpen={menu}
+          onSetMenuOpen={(open) => {
+            if (open) setMenuError("");
+            setMenu(open);
+          }}
           controlledWaitPassage={topRoute.kind === "game-wait" ? topRoute.passage : null}
           onOpenWaitPassage={(passage, selection) =>
             setNavStack((current) => pushNavigation(current, { kind: "game-wait", passage, selection }))
