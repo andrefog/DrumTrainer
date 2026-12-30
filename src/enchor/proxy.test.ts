@@ -13,7 +13,7 @@ import {
 
 describe("Enchor proxy path rewrite", () => {
   it("sends search and chart paths to the two allowed hosts only", () => {
-    expect(rewriteEnchorUrl("https://drumtrainner.pages.dev/enchor-api/search?page=1", "api")).toBe(
+    expect(rewriteEnchorUrl("https://drumtrainer.pages.dev/enchor-api/search?page=1", "api")).toBe(
       "https://api.enchor.us/search?page=1",
     );
     expect(
@@ -24,9 +24,9 @@ describe("Enchor proxy path rewrite", () => {
   });
 
   it("refuses another prefix, a protocol-relative path, and a bad URL", () => {
-    expect(rewriteEnchorUrl("https://drumtrainner.pages.dev/enchor-files/charts/a.sng", "api")).toBeNull();
-    expect(rewriteEnchorUrl("https://drumtrainner.pages.dev/enchor-api//evil.example/steal", "api")).toBeNull();
-    expect(rewriteEnchorUrl("https://drumtrainner.pages.dev/enchor-api/../../etc/passwd", "api")).toBeNull();
+    expect(rewriteEnchorUrl("https://drumtrainer.pages.dev/enchor-files/charts/a.sng", "api")).toBeNull();
+    expect(rewriteEnchorUrl("https://drumtrainer.pages.dev/enchor-api//evil.example/steal", "api")).toBeNull();
+    expect(rewriteEnchorUrl("https://drumtrainer.pages.dev/enchor-api/../../etc/passwd", "api")).toBeNull();
     expect(rewriteEnchorUrl("not a url", "api")).toBeNull();
   });
 
@@ -47,8 +47,8 @@ describe("Enchor proxy headers", () => {
     const headers = forwardRequestHeaders(
       new Headers({
         cookie: "session=secret",
-        host: "drumtrainner.pages.dev",
-        origin: "https://drumtrainner.pages.dev",
+        host: "drumtrainer.pages.dev",
+        origin: "https://drumtrainer.pages.dev",
         "content-type": "application/json",
         "accept-encoding": "gzip",
         range: "bytes=0-8191",
@@ -104,7 +104,7 @@ describe("Enchor proxy request", () => {
       });
     };
     const response = await proxyEnchor(
-      new Request("https://drumtrainner.pages.dev/enchor-api/search", {
+      new Request("https://drumtrainer.pages.dev/enchor-api/search", {
         method: "POST",
         headers: { "content-type": "application/json", cookie: "session=secret" },
         body: JSON.stringify({ instrument: "drums" }),
@@ -137,14 +137,14 @@ describe("Enchor proxy request", () => {
     }) as typeof fetch;
     try {
       const search = await onApi({
-        request: new Request("https://drumtrainner.pages.dev/enchor-api/search", {
+        request: new Request("https://drumtrainer.pages.dev/enchor-api/search", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: "{}",
         }),
       });
       const file = await onFiles({
-        request: new Request("https://drumtrainner.pages.dev/enchor-files/charts/v2/abc.sng"),
+        request: new Request("https://drumtrainer.pages.dev/enchor-files/charts/v2/abc.sng"),
       });
       expect(search.status).toBe(200);
       expect(file.headers.get("cache-control")).toBe("public, max-age=86400");
@@ -164,7 +164,7 @@ describe("Enchor proxy request", () => {
       return new Response(null, { status: 302, headers: { location: "https://evil.example/steal" } });
     };
     const response = await proxyEnchor(
-      new Request("https://drumtrainner.pages.dev/enchor-files/charts/a.sng"),
+      new Request("https://drumtrainer.pages.dev/enchor-files/charts/a.sng"),
       "files",
       fetchImpl,
     );

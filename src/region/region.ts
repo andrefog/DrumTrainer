@@ -17,7 +17,7 @@ export const REGION_LABEL: Record<RegionId, string> = {
   outro: "Outro",
 };
 
-export const GEO_STORAGE_KEY = "drumtrainner.geo.country";
+export const GEO_STORAGE_KEY = "drumtrainer.geo.country";
 
 export interface GeoLookup {
   country(): Promise<string | null>;

@@ -1,5 +1,5 @@
 /**
- * DrumTrainner song.json — version 1.
+ * DrumTrainer song.json — version 1.
  *
  * Musical position is a tick at `resolution` ticks per quarter note.
  * `note.time` is seconds in the audio file, including `offsetMs`

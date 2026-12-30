@@ -21,7 +21,7 @@ export const CALIBRATION_BPM = 100;
 export const CALIBRATION_CLICKS = 8;
 export const CALIBRATION_MIN_VALID_SAMPLES = 3;
 
-export const SESSION_SYNC_STORAGE_KEY = "drumtrainner.sessionSync.v1";
+export const SESSION_SYNC_STORAGE_KEY = "drumtrainer.sessionSync.v1";
 export const SESSION_SYNC_DEFAULT_BPM = 100;
 export const SESSION_SYNC_MIN_BPM = 80;
 export const SESSION_SYNC_MAX_BPM = 120;
@@ -437,7 +437,9 @@ export function readSessionSyncByProfile(
   const base = defaultSessionSyncByProfile();
   if (!storage) return base;
   try {
-    const raw = storage.getItem(SESSION_SYNC_STORAGE_KEY);
+    const raw =
+      storage.getItem(SESSION_SYNC_STORAGE_KEY) ??
+      storage.getItem("drumtrainner.sessionSync.v1");
     if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<SessionSyncByProfile>;
     for (const id of AUDIO_OUTPUT_PROFILES) {

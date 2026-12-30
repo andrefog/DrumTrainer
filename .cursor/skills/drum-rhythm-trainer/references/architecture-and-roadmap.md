@@ -1,8 +1,8 @@
-# DrumTrainner — Architecture & Roadmap
+# DrumTrainer — Architecture & Roadmap
 
 ## Vision
 
-DrumTrainner is a browser-first drum rhythm trainer aimed at electronic kits (primary target: **Alesis Nitro Pro** via Web MIDI), with keyboard fallback and three visual languages (Rock Band–style 3D highway, Melodics-style lanes, and scrolling staff / partitura).
+DrumTrainer is a browser-first drum rhythm trainer aimed at electronic kits (primary target: **Alesis Nitro Pro** via Web MIDI), with keyboard fallback and three visual languages (Rock Band–style 3D highway, Melodics-style lanes, and scrolling staff / partitura).
 
 ## Three-phase roadmap
 

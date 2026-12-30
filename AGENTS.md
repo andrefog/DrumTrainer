@@ -1,8 +1,8 @@
-# DrumTrainner — Engineering & Layout Guidelines
+# DrumTrainer — Engineering & Layout Guidelines
 
 ## Display Priority Budget (Layout Fluido por Prioridades de Exibição)
 
-Every screen in DrumTrainner MUST follow the **Display Priority Budget** architecture so the app stays playable and legible from portrait smartphones (`~360–412px`) to landscape phones, mounted 13" drum tablets, laptops, and ultrawide monitors (`2560px+`).
+Every screen in DrumTrainer MUST follow the **Display Priority Budget** architecture so the app stays playable and legible from portrait smartphones (`~360–412px`) to landscape phones, mounted 13" drum tablets, laptops, and ultrawide monitors (`2560px+`).
 
 ### Core Principles
 1. **100% Fluid & Scalable (Any Resolution / Orientation):**
@@ -75,6 +75,6 @@ Whenever the user asks to run git for pending changes, ALWAYS execute this exact
 - All overflow regions use those tokens (WebKit pill styling; Firefox `scrollbar-width` / `scrollbar-color` inside `@supports not selector(::-webkit-scrollbar)`). The staff scroller uses `overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable`.
 
 ### 3. Icon-First UI
-- DrumTrainner is kids-first: communicate with clear icons. Keep visible text only when an icon cannot carry the meaning (song title, artist/profile name, BPM/score/bar numbers, section/lesson titles, explanatory modal copy).
+- DrumTrainer is kids-first: communicate with clear icons. Keep visible text only when an icon cannot carry the meaning (song title, artist/profile name, BPM/score/bar numbers, section/lesson titles, explanatory modal copy).
 - Every icon-only button MUST expose a PT-BR `aria-label` and `title` tooltip and keep a touch target of at least `44px`.
 - Do not render two identical or ambiguous icons for different actions (for example two pencils, or two similar sheet/page glyphs). Distinct actions need distinct icons and distinct PT-BR labels.

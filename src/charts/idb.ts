@@ -1,6 +1,7 @@
+import { migrateLegacyIndexedDb } from "../prefs/legacyProductStorage";
 import { chartsFromJson, chartsToJson, type LocalChart } from "./library";
 
-const DB_NAME = "drumtrainner-charts";
+const DB_NAME = "drumtrainer-charts";
 const STORE = "versions";
 const KEY = "all";
 
@@ -13,7 +14,10 @@ function openDb(): Promise<IDBDatabase> {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "id" });
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      migrateLegacyIndexedDb(db).then(() => resolve(db), reject);
+    };
     request.onerror = () => reject(request.error ?? new Error("IndexedDB"));
   });
 }

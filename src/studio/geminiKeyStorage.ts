@@ -1,7 +1,7 @@
 import type { KeyValueStorage } from "../learn/storage";
 import { learnLocalStorage } from "../learn/storage";
 
-export const GEMINI_KEY_STORAGE_KEY = "drumtrainner.studio.geminiKey.v1";
+export const GEMINI_KEY_STORAGE_KEY = "drumtrainer.studio.geminiKey.v1";
 
 export function readGeminiApiKey(storage: KeyValueStorage = learnLocalStorage): string | null {
   const value = storage.get(GEMINI_KEY_STORAGE_KEY)?.trim() ?? "";

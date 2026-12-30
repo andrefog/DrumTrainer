@@ -2,7 +2,7 @@ import { ALESIS_NITRO_PRO_XL, GM_COMPAT_NOTES, type MidiStorage } from "./midiMa
 import { PIECES, PIECE_ORDER } from "../pieces/mapping";
 import type { PieceId } from "../types/score";
 
-export const BINDING_STORAGE_KEY = "drumtrainner.bindings.v1";
+export const BINDING_STORAGE_KEY = "drumtrainer.bindings.v1";
 
 export type InputKind = "keyboard" | "gamepad" | "midi";
 

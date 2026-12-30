@@ -14,7 +14,7 @@ import { learnLocalStorage, type KeyValueStorage } from "../learn/storage";
 import { PIECE_ORDER } from "../pieces/mapping";
 import type { PieceId } from "../types/score";
 
-export const GLOBAL_SETTINGS_STORAGE_KEY = "drumtrainner.global.v1";
+export const GLOBAL_SETTINGS_STORAGE_KEY = "drumtrainer.global.v1";
 
 export type {
   AudioOutputLatencyMap,

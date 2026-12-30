@@ -3,7 +3,7 @@ import { secondsAtTick } from "../song/time";
 import type { LaneId, NoteFlags, SongNote, TempoEvent, UnmappedNote } from "../song/types";
 
 /**
- * Lane mapping onto the 8 DrumTrainner lanes
+ * Lane mapping onto the 8 DrumTrainer lanes
  * (Kick/Bumbo, Caixa, Chimbal, Tom A, Ride, Tom M, Crash, Surdo).
  *
  * General MIDI (channel 10), importer `gm-midi`:

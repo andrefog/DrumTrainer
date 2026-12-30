@@ -1,3 +1,4 @@
+import { migrateLegacyIndexedDb } from "../prefs/legacyProductStorage";
 import type { Stereo } from "./audio";
 
 /**
@@ -31,7 +32,7 @@ export function separateButtonLabel(
   return "Separar trilhas";
 }
 
-const DB_NAME = "drumtrainner-separation-checkpoints";
+const DB_NAME = "drumtrainer-separation-checkpoints";
 const DB_VERSION = 1;
 const META_STORE = "meta";
 const CHUNK_STORE = "chunks";
@@ -501,7 +502,10 @@ function openCheckpointDb(): Promise<IDBDatabase> {
         chunks.createIndex(CHUNK_BY_HASH_INDEX, "hash", { unique: false });
       }
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      migrateLegacyIndexedDb(db).then(() => resolve(db), reject);
+    };
     request.onerror = () => reject(request.error ?? new Error("IndexedDB"));
   });
 }

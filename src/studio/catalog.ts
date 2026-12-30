@@ -14,7 +14,7 @@ import { scoreToChart, songToChart } from "./chartConvert";
 import { chartBarCount, type CustomSongRecord, type LibraryFilter, type LibrarySong, type StudioProfile } from "./types";
 import { canViewSong } from "./permissions";
 
-export const OFFICIAL_AUTHOR = "DrumTrainner";
+export const OFFICIAL_AUTHOR = "DrumTrainer";
 
 function officialSong(
   id: string,
