@@ -1,0 +1,280 @@
+/* Contextual Spotlight Guided Tour — 100% theme-token-driven & accessible */
+
+/* Circular "?" Trigger Button — matches the circular back arrow button in Learn & Stats headers */
+.dt-tour-help-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 2px solid var(--dt-ctrl-secondary-border, var(--dt-border, #cbd5e1));
+  background: var(--dt-ctrl-secondary-bg, var(--dt-card-bg, #ffffff));
+  color: var(--dt-ctrl-secondary-text, var(--dt-text-primary, #0f172a));
+  font-family: var(--dt-font-display, inherit);
+  font-size: 1.08rem;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  flex-shrink: 0;
+  transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 140ms ease, border-color 140ms ease;
+}
+
+.dt-tour-help-btn:not(.round-btn) {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-bottom-width: 4px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.dt-tour-help-btn:hover {
+  filter: brightness(1.04);
+  border-color: var(--dt-border-accent, var(--dt-brand-primary, #0284c7));
+}
+
+.dt-tour-help-btn:active {
+  transform: translateY(2px) scale(0.96);
+}
+
+.dt-tour-help-btn:focus-visible {
+  outline: 3px solid var(--dt-brand-primary, #0284c7);
+  outline-offset: 2px;
+}
+
+.dt-tour-help-glyph {
+  display: block;
+  transform: translateY(-0.5px);
+}
+
+/* Spotlight Overlay Layer */
+.dt-tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  pointer-events: auto;
+  overflow: hidden;
+  user-select: none;
+}
+
+.dt-tour-scrim-svg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: block;
+  pointer-events: auto;
+}
+
+.dt-tour-scrim-fill {
+  fill: rgba(2, 6, 23, 0.68);
+  pointer-events: all;
+}
+
+/* AppMenu compact header with circular "?" TourHelpButton + Close button */
+.menu-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.menu-drawer-title {
+  font-family: var(--dt-font-display, inherit);
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: var(--dt-text-primary, inherit);
+  letter-spacing: 0.01em;
+}
+
+.menu-drawer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.menu-close-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid var(--dt-ctrl-secondary-border, var(--dt-border, #cbd5e1));
+  border-bottom-width: 4px;
+  background: var(--dt-ctrl-secondary-bg, var(--dt-card-bg, #ffffff));
+  color: var(--dt-ctrl-secondary-text, var(--dt-text-primary, #0f172a));
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  flex-shrink: 0;
+  transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 140ms ease, border-color 140ms ease;
+}
+
+.menu-close-btn:hover {
+  filter: brightness(1.04);
+  border-color: var(--dt-border-accent, var(--dt-brand-primary, #0284c7));
+}
+
+.menu-close-btn:active {
+  transform: translateY(2px) scale(0.96);
+}
+
+.menu-close-btn:focus-visible {
+  outline: 3px solid var(--dt-brand-primary, #0284c7);
+  outline-offset: 2px;
+}
+
+.dt-tour-spotlight-ring {
+  position: fixed;
+  border-radius: 14px;
+  border: 3px solid var(--dt-brand-primary, #38bdf8);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--dt-brand-primary, #38bdf8) 28%, transparent),
+    0 12px 28px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transition: left 220ms ease, top 220ms ease, width 220ms ease, height 220ms ease;
+}
+
+.dt-tour-popover {
+  position: fixed;
+  z-index: 2;
+  width: min(352px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--dt-card-bg, #ffffff);
+  color: var(--dt-text-primary, #0f172a);
+  border: 2px solid var(--dt-border-accent, var(--dt-border, #cbd5e1));
+  box-shadow: var(--dt-shadow-card, 0 20px 44px rgba(2, 6, 23, 0.45));
+  font-family: var(--dt-font-body, inherit);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: left 220ms ease, top 220ms ease;
+}
+
+.dt-tour-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dt-tour-step-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--dt-elevated-bg, rgba(148, 163, 184, 0.16));
+  border: 1px solid var(--dt-border, rgba(148, 163, 184, 0.3));
+  color: var(--dt-text-secondary, var(--dt-text-muted, #475569));
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.dt-tour-skip-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--dt-ctrl-secondary-border, var(--dt-border, #cbd5e1));
+  background: var(--dt-ctrl-secondary-bg, transparent);
+  color: var(--dt-ctrl-secondary-text, var(--dt-text-primary, #0f172a));
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.dt-tour-skip-btn:active {
+  transform: scale(0.96);
+}
+
+.dt-tour-title {
+  margin: 0;
+  font-family: var(--dt-font-display, inherit);
+  font-size: 1.08rem;
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--dt-text-primary, #0f172a);
+}
+
+.dt-tour-body {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.42;
+  color: var(--dt-text-secondary, var(--dt-text-muted, #334155));
+}
+
+.dt-tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.dt-tour-btn {
+  appearance: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--dt-radius-pill, 999px);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 0.08s ease, opacity 0.15s ease;
+}
+
+.dt-tour-btn.is-secondary {
+  background: var(--dt-ctrl-secondary-bg, #ffffff);
+  color: var(--dt-ctrl-secondary-text, #0f172a);
+  border: 1.5px solid var(--dt-ctrl-secondary-border, var(--dt-border, #cbd5e1));
+}
+
+.dt-tour-btn.is-primary {
+  background: var(--dt-ctrl-primary-bg, #2563eb);
+  color: var(--dt-ctrl-primary-text, #ffffff);
+  border: 1.5px solid var(--dt-ctrl-primary-bg, #2563eb);
+}
+
+.dt-tour-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.dt-tour-btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.dt-tour-btn:focus-visible,
+.dt-tour-skip-btn:focus-visible {
+  outline: 3px solid var(--dt-brand-primary, #0284c7);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-tour-spotlight-ring,
+  .dt-tour-popover,
+  .dt-tour-help-btn {
+    transition: none !important;
+  }
+}
