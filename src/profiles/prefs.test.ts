@@ -47,7 +47,7 @@ describe("profile preferences", () => {
   it("migrates legacy profiles without timingTolerance (adult -> normal, kid -> relaxed) and persists custom tolerance", () => {
     const storage = new MemoryStorage();
     storage.set(
-      "drumtrainner.learn.v1",
+      "drumtrainer.learn.v1",
       JSON.stringify({
         version: 1,
         activePlayerId: "p-adult",

@@ -1,3 +1,4 @@
+import { migrateLegacyIndexedDb, readMigratedItem } from "../prefs/legacyProductStorage";
 import type { NamedBytes } from "../import/bytes";
 import type { Song } from "../song/types";
 import {
@@ -8,8 +9,8 @@ import {
   type SongShelfState,
 } from "./shelf";
 
-const SHELF_KEY_PREFIX = "drumtrainner.songShelf.v1:";
-const DB_NAME = "drumtrainner-song-shelf";
+const SHELF_KEY_PREFIX = "drumtrainer.songShelf.v1:";
+const DB_NAME = "drumtrainer-song-shelf";
 const STORE = "payloads";
 const DB_VERSION = 1;
 
@@ -29,7 +30,16 @@ export function shelfStorageKey(profileId: string): string {
 export function readShelfState(profileId: string | null): SongShelfState {
   if (!profileId) return emptySongShelf();
   try {
-    return parseSongShelf(globalThis.localStorage?.getItem(shelfStorageKey(profileId)) ?? null);
+    const storage = globalThis.localStorage;
+    if (!storage) return emptySongShelf();
+    return parseSongShelf(
+      readMigratedItem(
+        (key) => storage.getItem(key),
+        (key, value) => storage.setItem(key, value),
+        (key) => storage.removeItem(key),
+        shelfStorageKey(profileId),
+      ),
+    );
   } catch {
     return emptySongShelf();
   }
@@ -52,7 +62,7 @@ export function allProfilesReferencedSongIds(): Set<string> {
     if (!storage) return keep;
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
-      if (!key || !key.startsWith(SHELF_KEY_PREFIX)) continue;
+      if (!key || (!key.startsWith(SHELF_KEY_PREFIX) && !key.startsWith("drumtrainner.songShelf.v1:"))) continue;
       const shelf = parseSongShelf(storage.getItem(key));
       for (const id of referencedSongIds(shelf)) keep.add(id);
     }
@@ -69,7 +79,10 @@ function openDb(): Promise<IDBDatabase> {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "id" });
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      migrateLegacyIndexedDb(db).then(() => resolve(db), reject);
+    };
     req.onerror = () => reject(req.error ?? new Error("IndexedDB"));
   });
 }

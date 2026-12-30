@@ -1,13 +1,13 @@
 ---
 name: drum-rhythm-trainer
-description: Permanent project rules for DrumTrainner — 3-phase roadmap, AudioContext sync, JSON score contract, Web MIDI (Alesis Nitro Pro), PT-BR UI, modular audio/MIDI/judge/render architecture. Use when building, reviewing, or extending any DrumTrainner phase.
+description: Permanent project rules for DrumTrainer — 3-phase roadmap, AudioContext sync, JSON score contract, Web MIDI (Alesis Nitro Pro), PT-BR UI, modular audio/MIDI/judge/render architecture. Use when building, reviewing, or extending any DrumTrainer phase.
 ---
 
-# DrumTrainner — Project Skill
+# DrumTrainer — Project Skill
 
 ## When to use
 
-Apply these rules for **every** DrumTrainner change: Vite React+TS app, Cloudflare Pages Functions, scoring UI, chart import/editor, or training loops.
+Apply these rules for **every** DrumTrainer change: Vite React+TS app, Cloudflare Pages Functions, scoring UI, chart import/editor, or training loops.
 
 ## Permanent project rules
 

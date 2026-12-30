@@ -1,4 +1,4 @@
-# DrumTrainner — Especificação Técnica Completa
+# DrumTrainer — Especificação Técnica Completa
 
 Documentação de arquitetura e regras do jogo. Análise integral de módulos, contratos de dados, motor de áudio/MIDI, julgamento, renderização, IA de separação de stems, currículo pedagógico e estúdio de criação.
 
@@ -6,7 +6,7 @@ Este texto reconcilia a especificação de 28 de dezembro de 2026 com o código 
 
 | Atributo | Valor |
 | :--- | :--- |
-| Projeto | DrumTrainner (`drumtrainner` · v0.2.0) |
+| Projeto | DrumTrainer (`drumtrainer` · v0.2.0) |
 | Data da análise | 30 de dezembro de 2026 |
 | Revisão auditada | branch `dev` @ `faf0a86` |
 | Escopo auditado | `src/` (562 arquivos `.ts`/`.tsx`; 109.647 linhas incluindo testes; 83.679 linhas fora de `*.test.*`), `functions/` (Cloudflare Pages), `public/`, `vite.config.ts`, `wrangler.toml` e `package.json` |
@@ -35,13 +35,13 @@ Pastas TypeScript em `src/` além de `assets/` e `styles/`: `audio`, `charts`, `
 
 ## 1. Visão Geral, Stack e Infraestrutura de Deploy
 
-O DrumTrainner é um treinador de bateria em tempo real 100% browser-first (PWA), projetado para baterias eletrônicas via Web MIDI (alvo principal: Alesis Nitro Pro / XL), com suporte completo a teclado, gamepad e toque. O aplicativo combina pista 3D (Rock Band Pro), pista 2D (Melodics, com grade vertical de tempos), partitura de percussão de 5 linhas, separação de trilhas por IA executada diretamente no navegador e um estúdio completo de criação e edição de charts.
+O DrumTrainer é um treinador de bateria em tempo real 100% browser-first (PWA), projetado para baterias eletrônicas via Web MIDI (alvo principal: Alesis Nitro Pro / XL), com suporte completo a teclado, gamepad e toque. O aplicativo combina pista 3D (Rock Band Pro), pista 2D (Melodics, com grade vertical de tempos), partitura de percussão de 5 linhas, separação de trilhas por IA executada diretamente no navegador e um estúdio completo de criação e edição de charts.
 
 ### 1.1 Stack Tecnológica e Build
 
 - **Frontend:** React ^19.3.1, TypeScript ~7.0.2, Vite ^8.4.0, Vitest ^5.1.2 e Oxlint ^1.94.0 (`package.json`). O script `test` roda `tsc -p tsconfig.vitest.json --noEmit` e depois `vitest run`.
 - **Áudio e IA no Navegador:** Web Audio API, `signalsmith-stretch` (AudioWorklet para time-stretch sem alterar afinação), `demucs-web` + `onnxruntime-web` (HTDemucs em Web Worker), `@tonejs/midi` (leitura/escrita MIDI) e `fflate` (descompactação `.zip`).
-- **Deploy e PWA:** Cloudflare Pages + Cloudflare Pages Functions (`functions/`), manifesto PWA em modo fullscreen paisagem (`public/manifest.webmanifest`, `public/_redirects`). O nome e o `short_name` do manifesto são `DrumTrainer` (um “n”); o produto no código e nesta especificação permanece DrumTrainner. `wrangler.toml` usa `name = "drumtrainner"`, `pages_build_output_dir = "dist"` e `compatibility_date = "2026-12-15"`.
+- **Deploy e PWA:** Cloudflare Pages + Cloudflare Pages Functions (`functions/`), manifesto PWA em modo fullscreen paisagem (`public/manifest.webmanifest`, `public/_redirects`). O nome e o `short_name` do manifesto são `DrumTrainer`; o produto no código e nesta especificação também é DrumTrainer. `wrangler.toml` usa `name = "drumtrainer"`, `pages_build_output_dir = "dist"` e `compatibility_date = "2026-12-15"`.
 - **Isolamento de Origem (COOP/COEP):** `public/_headers` e `vite.config.ts` aplicam `Cross-Origin-Opener-Policy: same-origin` e `Cross-Origin-Embedder-Policy: require-corp` para habilitar `SharedArrayBuffer` e WASM multi-thread do ONNX Runtime.
 - **Plugin ONNX (`onnxRuntimeAssets` em `vite.config.ts`):** serve em dev sob `/ort` e copia para `dist/ort/` apenas os binários `ort-wasm-simd-threaded*.{wasm,mjs}` com tamanho ≤ 25 MiB (limite de arquivo único do Cloudflare Pages). O WASM JSEP/WebGPU ultrapassa esse limite e não é copiado: em runtime, `src/separate/ortWasm.ts` aponta para `https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/`, substituível por `VITE_ORT_WASM_URL`. Os pesos do HTDemucs também não entram no repositório nem no bundle.
 - **Metadados de Build (`src/buildInfo.ts`):** injeta `__APP_VERSION__`, `__APP_BUILD_COMMIT__` e `__APP_BUILD_TIME__`, formatados por `formatBuildStamp()` na aba Sistema (`v · commit · dd/mm hh:mm`).
@@ -55,7 +55,7 @@ O DrumTrainner é um treinador de bateria em tempo real 100% browser-first (PWA)
 | `/enchor-api/*` | `functions/enchor-api/[[path]].ts` | Proxy reverso para `https://api.enchor.us` via `proxyEnchor(request, "api")`. |
 | `/enchor-files/*` | `functions/enchor-files/[[path]].ts` | Proxy reverso para `https://files.enchor.us` via `proxyEnchor(request, "files")`. |
 
-**Segurança do Proxy (`src/enchor/proxy.ts`):** realiza reescrita protegida contra SSRF, remove cabeçalhos `Cookie`, `Host`, `Origin`, `Referer` e demais cabeçalhos de salto, adiciona `Cross-Origin-Resource-Policy: same-origin` (obrigatório sob COEP) e aplica cache público de 86400 s somente em respostas 200 de arquivos. Demais respostas usam `no-store`. Em desenvolvimento, o Vite encaminha os mesmos prefixos, salvo se `DRUMTRAINNER_ENCHOR_PROXY=0`.
+**Segurança do Proxy (`src/enchor/proxy.ts`):** realiza reescrita protegida contra SSRF, remove cabeçalhos `Cookie`, `Host`, `Origin`, `Referer` e demais cabeçalhos de salto, adiciona `Cross-Origin-Resource-Policy: same-origin` (obrigatório sob COEP) e aplica cache público de 86400 s somente em respostas 200 de arquivos. Demais respostas usam `no-store`. Em desenvolvimento, o Vite encaminha os mesmos prefixos, salvo se `DRUMTRAINER_ENCHOR_PROXY=0`.
 
 ---
 
@@ -92,7 +92,7 @@ A cor padrão da peça (`DEFAULT_COLORS`) é independente da cor da raia 3D (`LA
 | `crash` | Crash | 49, 57, 55, 52 | I | `#22c55e` | 3 (Verde) | `cymbal` |
 | `tom_floor` | Surdo | 43, 41, 58 | K | `#14b8a6` | 3 (Verde) | `pad` |
 
-\*Os três estados do chimbal (`hihat_closed`, `hihat_open` e `hihat_pedal`) compartilham a mesma raia do chimbal com diferenciação visual própria. Cores personalizadas são salvas por perfil de kit em `drumtrainner.pieceColors.v1`, com paleta de 12 opções (`STICKER_PALETTE`) e detecção de duplicatas (`duplicateColors`). Os ícones vetoriais 64×64 em `PIECE_ART` (`src/pieces/art.ts`) são compartilhados entre DOM React e Canvas.
+\*Os três estados do chimbal (`hihat_closed`, `hihat_open` e `hihat_pedal`) compartilham a mesma raia do chimbal com diferenciação visual própria. Cores personalizadas são salvas por perfil de kit em `drumtrainer.pieceColors.v1`, com paleta de 12 opções (`STICKER_PALETTE`) e detecção de duplicatas (`duplicateColors`). Os ícones vetoriais 64×64 em `PIECE_ART` (`src/pieces/art.ts`) são compartilhados entre DOM React e Canvas.
 
 ---
 
@@ -110,7 +110,7 @@ A cor padrão da peça (`DEFAULT_COLORS`) é independente da cor da raia 3D (`LA
 - **Loop Contínuo de Seção (`loopBeatSpan`):** `currentBeat()` avança de forma monotônica desenrolada enquanto `projectedBeat()` e `projectedAudioTimeForBeat()` dobram o tempo no intervalo `[startBeat, endBeat)`.
 - **Compensação de Latência:** `effectiveNow() = now() - latencyMs / 1000` e `effectiveBeat()` deslocam a referência usada por renderização e julgamento.
 - **Silenciamento em Contagem:** `silentBeforeBeat` suprime cliques do metrônomo antes da entrada real da frase e atrasa a âncora dos stems.
-- **Barramento Master:** `AudioClock.outputNode()` aplica volume padrão 0.85 (mudo → 0) com rampa suave `setTargetAtTime(..., 0.015)`. Stems, samples, metrônomo, pads e `InstrumentRack` convergem neste nó. O volume mestre configurável também parte de 0.85 (`masterVolume` em `drumtrainner.global.v1`).
+- **Barramento Master:** `AudioClock.outputNode()` aplica volume padrão 0.85 (mudo → 0) com rampa suave `setTargetAtTime(..., 0.015)`. Stems, samples, metrônomo, pads e `InstrumentRack` convergem neste nó. O volume mestre configurável também parte de 0.85 (`masterVolume` em `drumtrainer.global.v1`).
 - **Mix MIDI da bateria (`src/audio/midiMix.ts`):** grupos `kick`, `snare`, `hihat` (fechado, aberto e pedal), `toms` e `cymbals` (crash e ride), cada um com volume e mute próprios, persistidos nas configurações globais (`midiDrumVolumes`, `midiDrumMutes`, `midiDrumMasterVolume`).
 
 ### 3.2 Mixer de Stems e Time-Stretch (`StemMixer.ts`, `stretchPlayer.ts`, `stemSync.ts`)
@@ -128,7 +128,7 @@ A cor padrão da peça (`DEFAULT_COLORS`) é independente da cor da raia 3D (`LA
 | :--- | :--- | :--- |
 | Perfis de Latência | `outputLatency.ts` | Perfil de saída `wired` (padrão 0 ms) ou `bluetooth` (padrão 446 ms); clamp global `[-300, +1000]` ms. Cada perfil guarda a própria latência em `outputLatencyByProfile`. |
 | Calibrador por Toque | `outputLatency.ts` | 8 cliques a 100 BPM, mínimo de 3 toques válidos; filtro de outliers MAD com corte `max(55, mad * 2.5)` ms. |
-| Ressincronização em Sessão | `outputLatency.ts` | 4 tempos ouvindo + 4 tempos tocando (janela −100..700 ms); ignora ajuste se `|diff| <= 25` ms. Chave `drumtrainner.sessionSync.v1`. No perfil bluetooth, o padrão liga `muteInternalPads` e o pedido de ressincronização no primeiro Play; no perfil com fio, ambos ficam desligados. |
+| Ressincronização em Sessão | `outputLatency.ts` | 4 tempos ouvindo + 4 tempos tocando (janela −100..700 ms); ignora ajuste se `|diff| <= 25` ms. Chave `drumtrainer.sessionSync.v1`. No perfil bluetooth, o padrão liga `muteInternalPads` e o pedido de ressincronização no primeiro Play; no perfil com fio, ambos ficam desligados. |
 | Auto-Sync Chart↔Áudio | `sync.ts` | Analisa até 50 s (máx. 400 notas com espaçamento ≥ 20 ms); correlação grossa (hop 10 ms, lag mínimo 10 s e máximo 30 s) + refino (hop 1 ms, raio 40 ms); aceita se `support >= 0.45` e o pico for positivo, senão alinha ao 1º onset cujo envelope atinge 25% do pico (`firstOnset - notes[0]`). |
 | Modos de Início (Lead-In) | `leadIn.ts` | `beginning` (0 s), `drums` (`max(0, firstNoteSec + offsetSec - 2 s)`), ou `silence` (varredura RMS em janelas de 20 ms acima de −45 dBFS, preroll 0.25 s). |
 
@@ -150,10 +150,10 @@ A cor padrão da peça (`DEFAULT_COLORS`) é independente da cor da raia 3D (`LA
 Músicas importadas com áudio em faixa única podem ser separadas localmente em 4 stems (`drums`, `bass`, `other`, `vocals`) + reconstrução de `noDrums` (`bass + other + vocals`), sem upload para servidores:
 
 - **Verificação de Suporte (`support.ts`):** exige WebAssembly. Com `crossOriginIsolated`, executa WASM com até `min(4, hardwareConcurrency || 2)` threads; sem isolamento, cai para 1 thread. Havendo `navigator.gpu`, tenta `webgpu` primeiro e faz fallback automático para `wasm` em caso de falha na sessão ONNX (`separate.worker.ts`).
-- **Cache do Modelo (`modelCache.ts`):** baixa `htdemucs_embedded.onnx` de `https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx`, ou de `VITE_DEMUCS_MODEL_URL`, com streaming de progresso, e armazena na Cache API (`drumtrainner-htdemucs-v1`).
+- **Cache do Modelo (`modelCache.ts`):** baixa `htdemucs_embedded.onnx` de `https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx`, ou de `VITE_DEMUCS_MODEL_URL`, com streaming de progresso, e armazena na Cache API (`drumtrainer-htdemucs-v1`).
 - **Pré-processamento e Overlap-Add (`audio.ts`, `streamingSeparator.ts`):** converte o áudio para 44.1 kHz estéreo, preenche trechos curtos até a janela de 343.980 amostras e combina segmentos consecutivos via janela triangular (`halfStride = stride * 0.5`), liberando tensores ONNX em blocos `finally`.
-- **Checkpoints Retomáveis (`checkpoint.ts`):** grava segmentos concluídos como PCM Int16 planar (8 canais + escalas float) no IndexedDB (`drumtrainner-separation-checkpoints`, máx. 2 checkpoints abandonados). Em erro de cota, remove checkpoints antigos e continua em RAM com aviso ao usuário.
-- **Cache por SHA-256 (`hash.ts`, `idb.ts`, `cacheReuse.ts`):** persiste resultado em `drumtrainner-stems` sob a chave `stems:<sha256>`. O arquivo original só é guardado se tiver no máximo 80 MiB (`src/separate/run.ts`).
+- **Checkpoints Retomáveis (`checkpoint.ts`):** grava segmentos concluídos como PCM Int16 planar (8 canais + escalas float) no IndexedDB (`drumtrainer-separation-checkpoints`, máx. 2 checkpoints abandonados). Em erro de cota, remove checkpoints antigos e continua em RAM com aviso ao usuário.
+- **Cache por SHA-256 (`hash.ts`, `idb.ts`, `cacheReuse.ts`):** persiste resultado em `drumtrainer-stems` sob a chave `stems:<sha256>`. O arquivo original só é guardado se tiver no máximo 80 MiB (`src/separate/run.ts`).
 - **Política de Auto-Separação (`autoSeparate.ts`):** nunca separa automaticamente em modo treino nem em faixas inéditas de mix completo (exige ação explícita do usuário, inclusive para retomar checkpoint via “Continuar separação”); apenas restaura automaticamente quando o SHA-256 já existe no IndexedDB. Cancelar encerra o worker (`terminateSeparator()`).
 
 ---
@@ -166,7 +166,7 @@ Todas as entradas físicas (Web MIDI, teclado, gamepad e toque) passam por `Inpu
 
 - **Conexão Web MIDI e Parser:** solicita `navigator.requestMIDIAccess({ sysex: false })`, seleciona automaticamente a primeira porta conectada, detecta o perfil do kit (`alesis-nitro-pro`, `alesis-nitro-pro-xl` ou `generic`) pelo nome/fabricante e decodifica pacotes via `forEachMidiMessage` (suporte a running status, SysEx e mensagens real-time `0xF8`..`0xFF`).
 - **Descarte de Note-Off / Velocity 0:** ignora `cmd === 0x80` e `cmd === 0x90` com `velocity === 0`. Mensagens CC4 (`0xB0`, dado 4) são apenas anotadas no `hitTrace`.
-- **Mapeamento de Peça (`BindingStore`):** resolve nota/tecla/botão via `drumtrainner.bindings.v1` (migrando automaticamente `drumtrainner.midiMap.v1` com `bookFromLegacy`). Em modo Pad-Learn (`armLearn(piece)`), captura diretamente o controle físico garantindo exclusividade 1:1. Teclado e gamepad disparam com `velocity = 110`.
+- **Mapeamento de Peça (`BindingStore`):** resolve nota/tecla/botão via `drumtrainer.bindings.v1` (migrando automaticamente `drumtrainer.midiMap.v1` com `bookFromLegacy`). Em modo Pad-Learn (`armLearn(piece)`), captura diretamente o controle físico garantindo exclusividade 1:1. Teclado e gamepad disparam com `velocity = 110`.
 - **Gate de Velocidade Mínima:** descarta golpes MIDI com `velocity` abaixo do limiar efetivo da peça: `minVelocityByPiece[piece]`, senão o `minVelocity` global (padrão 4, configurável 0..127). O bumbo tem override padrão `DEFAULT_KICK_MIN_VELOCITY = 24`.
 - **Compensação de Lag de Callback:** mede `rawLag = now - event.timeStamp` (se a diferença for menor que 60 s) e aceita apenas `0 < lag <= 100` ms (`MAX_COMPENSABLE_CALLBACK_LAG_MS`), repassando ao juiz para subtrair o atraso do callback JS do instante de áudio.
 - **Filtro Anti-Crosstalk (`src/input/crosstalk.ts`):** protege contra vibração mecânica de rack e pé apoiado no chimbal (ver tabela abaixo), com bypass automático sempre que o juiz ou o Modo Espera confirmar que aquela peça é esperada na janela atual de acorde (`hasExpectedUnhitInWindow`).
@@ -350,15 +350,15 @@ O viewport de jogo permanece travado: `html`, `body`, `#root` e `.play-shell` us
 
 | Chave / Banco | Escopo | Conteúdo e Regras |
 | :--- | :--- | :--- |
-| `drumtrainner.learn.v1` (localStorage) | Perfis e Progresso | `ProgressSave` v1 (`activePlayerId`, `players[]`, `lessons`, `songs`, `bestRuns`, `practiceDays`, `stickers`, `extraStageUnlocked`, estatísticas de perfil). `seedStarterPlayers` cria os perfis iniciais **Liz** e **André** (`COPY.players.starter`) quando a lista está vazia. Perfil novo usa mascote `liz` no Kids e `daddy` no Adulto. |
-| `drumtrainner.global.v1` (localStorage) | Global do Dispositivo | MIDI (`deviceId`, `debounceMs=25`, `minVelocity=4`, `minVelocityByPiece` com bumbo 24, `crosstalkFilter`), Áudio (perfil `wired`/`bluetooth`, latência por perfil, volumes mestre 0.85 / acompanhamento 0.85 / metrônomo 0.8 / pads 0.85, volumes e mutes de faixa, mix MIDI por grupo, `drumKitMode`, `roomAmbience` 0.12, `startMusicEnabled`, mute de pads e pedido de ressincronização por perfil de saída), Sistema (`locale: pt-BR`, `backendUrl`). |
+| `drumtrainer.learn.v1` (localStorage) | Perfis e Progresso | `ProgressSave` v1 (`activePlayerId`, `players[]`, `lessons`, `songs`, `bestRuns`, `practiceDays`, `stickers`, `extraStageUnlocked`, estatísticas de perfil). `seedStarterPlayers` cria os perfis iniciais **Liz** e **André** (`COPY.players.starter`) quando a lista está vazia. Perfil novo usa mascote `liz` no Kids e `daddy` no Adulto. |
+| `drumtrainer.global.v1` (localStorage) | Global do Dispositivo | MIDI (`deviceId`, `debounceMs=25`, `minVelocity=4`, `minVelocityByPiece` com bumbo 24, `crosstalkFilter`), Áudio (perfil `wired`/`bluetooth`, latência por perfil, volumes mestre 0.85 / acompanhamento 0.85 / metrônomo 0.8 / pads 0.85, volumes e mutes de faixa, mix MIDI por grupo, `drumKitMode`, `roomAmbience` 0.12, `startMusicEnabled`, mute de pads e pedido de ressincronização por perfil de saída), Sistema (`locale: pt-BR`, `backendUrl`). |
 | Preferências de perfil (`src/profiles/prefs.ts`) | Por jogador | Inclui tema, modo pró, layout de raias, modo de vista, dock e fluxo da partitura, metrônomo de jogo e de prática, modos de prática, guia, som de acerto, volume, latência de perfil, contagem, região, efeitos, dificuldade do juiz, tolerância de tempo, crosstalk, manulação, zoom e `bandFollowDrummer`. |
-| `drumtrainner.<uiPref>` (localStorage) | Preferências de UI legadas | `dockEdge`, `noteStyle`, `proMode`, `sheetForm`, `sheetDock`, `bottomSheetFlow`, `laneLayout`, `practiceStartMode`. As preferências de jogo também são gravadas no perfil ativo. |
-| `drumtrainner.songShelf.v1:<id>` + IDB `drumtrainner-song-shelf` | Estante de Músicas | Histórico (máx. 10), favoritos, preferências por música e payloads binários com GC (`pruneSongPayloads`). |
-| IDB `drumtrainner-charts` | Charts Editados | `LocalChart` vinculados por `artist\|title` normalizado (tag `[editado]`). |
-| IDB `drumtrainner-studio` | Estúdio | `CustomSongRecord` indexados por `ownerProfileId` e `visibility`. |
-| `drumtrainner.geo.country` | Região | País em cache após `/api/geo`. |
-| `drumtrainner.studio.geminiKey.v1` | Chave Gemini | Somente `localStorage`, mínimo de 20 caracteres. |
+| `drumtrainer.<uiPref>` (localStorage) | Preferências de UI legadas | `dockEdge`, `noteStyle`, `proMode`, `sheetForm`, `sheetDock`, `bottomSheetFlow`, `laneLayout`, `practiceStartMode`. As preferências de jogo também são gravadas no perfil ativo. |
+| `drumtrainer.songShelf.v1:<id>` + IDB `drumtrainer-song-shelf` | Estante de Músicas | Histórico (máx. 10), favoritos, preferências por música e payloads binários com GC (`pruneSongPayloads`). |
+| IDB `drumtrainer-charts` | Charts Editados | `LocalChart` vinculados por `artist\|title` normalizado (tag `[editado]`). |
+| IDB `drumtrainer-studio` | Estúdio | `CustomSongRecord` indexados por `ownerProfileId` e `visibility`. |
+| `drumtrainer.geo.country` | Região | País em cache após `/api/geo`. |
+| `drumtrainer.studio.geminiKey.v1` | Chave Gemini | Somente `localStorage`, mínimo de 20 caracteres. |
 
 **Padrões por Perfil (`src/profiles/prefs.ts`):** Kids inicia com `kids-sky`, `pro: false`, metrônomo de jogo ligado, `judgeDifficulty: "mamae"`, `timingTolerance: "relaxed"` e efeitos, mascote e animação de contagem ligados. Adulto inicia com `studio-light`, `pro: true`, metrônomo de jogo desligado, `judgeDifficulty: "baqueta"`, `timingTolerance: "normal"` e efeitos decorativos desligados. O metrônomo de prática começa ligado nos dois modos. Vista padrão `3d`, dock da partitura `side`, fluxo inferior `rolling`, zoom 1.2.
 
@@ -392,7 +392,7 @@ A interface de Estúdio (`StudioScreen`, `MySongsLibrary`, `SongEditor`) opera s
 | Edição de Trecho (`sliceChart.ts`) | Ao abrir o Estúdio com compassos selecionados na partitura, `EditScopeModal` oferece editar o trecho ou a música inteira. `sliceChartByBars` reindexa a partir do compasso 0, recalcula `timeSec` e remove URLs de áudio por segurança de sincronia. |
 | Ferramentas do `SongEditor` | Fórmula de compasso, BPM (30–260) e subdivisão (`sixteenth`/`triplet`) configuráveis por compasso; ferramentas `note` (cicla velocity padrão 100 / forte 120 / ghost 60), `hand` e `flam`; `autoStickChart`; `StudioPreview` em `AudioClock` (loop `off`/`all`/`bar`); `UnsavedChangesModal`; fluxo Testar no jogo ↔ Voltar ao editor. |
 | Gravação MIDI ao Vivo (`recording.ts`) | Intercepta golpes do `InputHub` durante o preview com metrônomo/contagem, quantiza à grade do compasso e faz overdub mantendo a maior velocity em células já ocupadas. |
-| Importação & IA Gemini (`importFile.ts`, `geminiSheet.ts`) | Importa `.json` (máx. 2.000.000 bytes, anti-Prototype Pollution, bloqueia `data:`/`blob:`/`javascript:`), `.mid`, `.musicxml`/`.xml` e imagens de partitura (PNG/JPG/WEBP, máx. 4.000.000 bytes). Imagens usam `gemini-3.5-flash-lite` com saída estrita Chart JSON v1.0 e chave no cabeçalho `x-goog-api-key`, armazenada apenas no `localStorage` (`drumtrainner.studio.geminiKey.v1`, mín. 20 caracteres). |
+| Importação & IA Gemini (`importFile.ts`, `geminiSheet.ts`) | Importa `.json` (máx. 2.000.000 bytes, anti-Prototype Pollution, bloqueia `data:`/`blob:`/`javascript:`), `.mid`, `.musicxml`/`.xml` e imagens de partitura (PNG/JPG/WEBP, máx. 4.000.000 bytes). Imagens usam `gemini-3.5-flash-lite` com saída estrita Chart JSON v1.0 e chave no cabeçalho `x-goog-api-key`, armazenada apenas no `localStorage` (`drumtrainer.studio.geminiKey.v1`, mín. 20 caracteres). |
 
 ---
 

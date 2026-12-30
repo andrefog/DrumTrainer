@@ -1,3 +1,4 @@
+import { migrateLegacyIndexedDb } from "../prefs/legacyProductStorage";
 import { parseChartJson } from "./chartIo";
 import {
   isSongOrigin,
@@ -20,7 +21,7 @@ export interface CustomSongsRepository {
   clear(): Promise<void>;
 }
 
-const DB_NAME = "drumtrainner-studio";
+const DB_NAME = "drumtrainer-studio";
 const STORE = "custom-songs";
 const DB_VERSION = 1;
 
@@ -142,7 +143,10 @@ function openDb(): Promise<IDBDatabase> {
         store.createIndex("visibility", "visibility", { unique: false });
       }
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      migrateLegacyIndexedDb(db).then(() => resolve(db), reject);
+    };
     request.onerror = () => reject(request.error ?? new Error("IndexedDB"));
   });
 }

@@ -751,7 +751,7 @@ export class HitTraceRecorder {
         : "";
 
     const lines: string[] = [
-      "=== DrumTrainner MIDI Trace ===",
+      "=== DrumTrainer MIDI Trace ===",
       `Música: ${ctx.songTitle || "(sem música)"} | Modo: ${ctx.mode} | BPM: ${Math.round(ctx.bpm)} | Latência: ${ctx.outputLatencyMs} ms | Só tocando: ${this.recordOnlyWhilePlaying ? "ON" : "OFF"}`,
       `Filtros: crosstalk=${ctx.crosstalkEnabled ? "ON" : "OFF"} | minVel=${ctx.minVelocity} | debounce=${ctx.debounceMs} ms`,
       `Totais: inputs=${c.totalInputs} (passaram=${c.passedInputs}, ignoradosForaPlay=${c.skippedNotPlaying}) | bloqueados: minVel=${c.blockedMinVelocity}, crosstalk=${c.blockedCrosstalk}, debounce=${c.blockedDebounce}, unmapped=${c.blockedUnmapped}, disabled=${c.blockedDisabledPiece} | crosstalkBypass=${c.crosstalkBypassed}`,

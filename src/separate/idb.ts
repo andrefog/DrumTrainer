@@ -1,8 +1,9 @@
+import { migrateLegacyIndexedDb } from "../prefs/legacyProductStorage";
 import type { Stereo } from "./audio";
 import { stereoBytes } from "./audio";
 import { stemCacheKey } from "./hash";
 
-const DB_NAME = "drumtrainner-stems";
+const DB_NAME = "drumtrainer-stems";
 const STORE = "songs";
 const DB_VERSION = 1;
 
@@ -40,7 +41,10 @@ function openDb(): Promise<IDBDatabase> {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "key" });
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      migrateLegacyIndexedDb(db).then(() => resolve(db), reject);
+    };
     request.onerror = () => reject(request.error ?? new Error("IndexedDB"));
   });
 }

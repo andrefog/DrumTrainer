@@ -34,7 +34,7 @@ export const MENU_TOUR_STEPS: readonly TourStep[] = [
     placement: "right",
     copy: {
       title: "Estúdio",
-      body: "Crie, edite, grave via MIDI ou importe suas próprias partituras e charts para tocar no DrumTrainner.",
+      body: "Crie, edite, grave via MIDI ou importe suas próprias partituras e charts para tocar no DrumTrainer.",
       kidsTitle: "Estúdio de Músicas 🎹",
       kidsBody: "Crie suas próprias batidas e partituras ou abra músicas salvas do seu jeito!",
     },

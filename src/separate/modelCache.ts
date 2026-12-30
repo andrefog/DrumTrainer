@@ -4,10 +4,23 @@ const DEFAULT_MODEL_URL =
 
 /** Override with VITE_DEMUCS_MODEL_URL when the weights should not come from the default host. */
 export const MODEL_URL = (import.meta.env.VITE_DEMUCS_MODEL_URL as string | undefined)?.trim() || DEFAULT_MODEL_URL;
-export const MODEL_CACHE = "drumtrainner-htdemucs-v1";
+export const MODEL_CACHE = "drumtrainer-htdemucs-v1";
+const LEGACY_MODEL_CACHE = "drumtrainner-htdemucs-v1";
+
+async function migrateLegacyModelCache(): Promise<void> {
+  if (typeof caches === "undefined") return;
+  const next = await caches.open(MODEL_CACHE);
+  if (await next.match(MODEL_URL)) return;
+  const legacy = await caches.open(LEGACY_MODEL_CACHE);
+  const hit = await legacy.match(MODEL_URL);
+  if (!hit) return;
+  await next.put(MODEL_URL, hit.clone());
+  await caches.delete(LEGACY_MODEL_CACHE);
+}
 
 export async function cachedModelBytes(): Promise<number> {
   if (typeof caches === "undefined") return 0;
+  await migrateLegacyModelCache();
   const cache = await caches.open(MODEL_CACHE);
   const hit = await cache.match(MODEL_URL);
   if (!hit) return 0;
@@ -18,12 +31,14 @@ export async function cachedModelBytes(): Promise<number> {
 export async function clearModelCache(): Promise<void> {
   if (typeof caches === "undefined") return;
   await caches.delete(MODEL_CACHE);
+  await caches.delete(LEGACY_MODEL_CACHE);
 }
 
 /** Fetch the ONNX weights once and keep them in the Cache API. Not stored in the repo. */
 export async function loadCachedModel(
   onProgress: (loaded: number, total: number) => void,
 ): Promise<ArrayBuffer> {
+  await migrateLegacyModelCache();
   const cache = await caches.open(MODEL_CACHE);
   const hit = await cache.match(MODEL_URL);
   if (hit) {

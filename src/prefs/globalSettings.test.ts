@@ -275,11 +275,11 @@ describe("backup export and import validation", () => {
     expect(parseAppBackup("").ok).toBe(false);
     expect(parseAppBackup("{not-valid-json").ok).toBe(false);
     expect(parseAppBackup(JSON.stringify({ app: "other", version: 1 })).ok).toBe(false);
-    expect(parseAppBackup(JSON.stringify({ app: "drumtrainner", version: 99 })).ok).toBe(false);
+    expect(parseAppBackup(JSON.stringify({ app: "drumtrainer", version: 99 })).ok).toBe(false);
     expect(parseAppBackup("x".repeat(MAX_BACKUP_BYTES + 10)).ok).toBe(false);
 
     const malicious = JSON.stringify({
-      app: "drumtrainner",
+      app: "drumtrainer",
       version: 1,
       exportedAt: "2026-04-10T10:00:00.000Z",
       globalSettings: defaultGlobalSettings(),
