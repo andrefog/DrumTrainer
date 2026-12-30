@@ -4,7 +4,7 @@ Treinador de bateria 100% no navegador (Vite, React, TypeScript), compatível co
 
 Publicação estática + Pages Functions diretamente da raiz do repositório no Cloudflare Pages. A separação de stems (HTDemucs) roda inteiramente no navegador.
 
-Regras do projeto: [`.cursor/skills/drum-rhythm-trainer/`](.cursor/skills/drum-rhythm-trainer/SKILL.md) e [`AGENTS.md`](AGENTS.md).
+Regras do projeto: [`.cursor/skills/drum-rhythm-trainer/`](.cursor/skills/drum-rhythm-trainer/SKILL.md) e [`AGENTS.md`](AGENTS.md). Especificação técnica: [`docs/DrumTrainner-Especificacao-Tecnica.md`](docs/DrumTrainner-Especificacao-Tecnica.md). O pacote npm privado chama-se `drumtrainner`.
 
 ## Produção
 
