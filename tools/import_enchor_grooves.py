@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Automated Chorus Encore (enchor.us) Pro Drums groove importer for DrumTrainner.
+Automated Chorus Encore (enchor.us) Pro Drums groove importer for DrumTrainer.
 
 Searches https://api.enchor.us/search for the 21 unique songs covering the 23
 "Pegadas de Música" lessons in src/learn/modules/m0..m8.ts, downloads ONLY
@@ -37,7 +37,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 ENCHOR_API = "https://api.enchor.us/search"
 ENCHOR_FILES = "https://files.enchor.us"
-USER_AGENT = "DrumTrainner-EnchorGrooveImporter/1.0"
+USER_AGENT = "DrumTrainer-EnchorGrooveImporter/1.0"
 DEFAULT_CACHE_DIR = Path("/tmp/enchor_cache")
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_JSON = REPO_ROOT / "src/learn/data/enchorPegadas.json"

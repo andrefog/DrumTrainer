@@ -3,7 +3,8 @@ import { clearSeparations } from "../separate/idb";
 import { clearModelCache } from "../separate/modelCache";
 import { parseGlobalSettings, type GlobalSettings } from "./globalSettings";
 
-export const BACKUP_APP_ID = "drumtrainner";
+export const BACKUP_APP_ID = "drumtrainer";
+const LEGACY_BACKUP_APP_ID = "drumtrainner";
 export const BACKUP_VERSION = 1;
 /** Guard against accidentally loading oversized / non-backup files into JSON.parse. */
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
@@ -79,7 +80,7 @@ export function parseAppBackup(rawJson: string): BackupImportResult {
   if (!isRecord(parsed)) {
     return { ok: false, error: "Estrutura de backup inválida." };
   }
-  if (parsed.app !== BACKUP_APP_ID) {
+  if (parsed.app !== BACKUP_APP_ID && parsed.app !== LEGACY_BACKUP_APP_ID) {
     return { ok: false, error: "Este arquivo não pertence ao DrumTrainer." };
   }
   if (parsed.version !== BACKUP_VERSION) {

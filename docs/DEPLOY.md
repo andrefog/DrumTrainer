@@ -1,4 +1,4 @@
-# Publicar o DrumTrainner no Cloudflare Pages
+# Publicar o DrumTrainer no Cloudflare Pages
 
 O plano gratuito serve. O projeto inteiro é um app estático Vite + Pages Functions na raiz do repositório. A função `/api/geo` usa o país que a própria Cloudflare já conhece. Não há servidor próprio, conta de terceiros nem banco.
 

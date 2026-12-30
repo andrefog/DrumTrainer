@@ -297,6 +297,7 @@ export function waitPassToSessionSummary(
 ): SessionSummary {
   const hits = report.perfect + report.good + report.poor;
   const maxCombo = "maxCombo" in report ? report.maxCombo : hits;
+  const averageMs = hits > 0 ? report.averageMs : null;
   return {
     score: report.perfect * 100 + report.good * 50 + report.poor * 25,
     accuracy: report.accuracy,
@@ -304,10 +305,11 @@ export function waitPassToSessionSummary(
     good: report.good,
     poor: report.poor,
     miss: report.miss,
+    extraHits: Math.max(0, Math.round(report.wrongHits || 0)),
     maxCombo,
-    averageMs: report.averageMs,
-    tendency: tendencyLabel(report.averageMs),
-    jitterMs: report.jitterMs,
+    averageMs,
+    tendency: averageMs === null ? "sem batidas" : tendencyLabel(averageMs),
+    jitterMs: hits > 0 ? report.jitterMs : 0,
     hitDeltasMs: "hitDeltasMs" in report ? report.hitDeltasMs : undefined,
   };
 }

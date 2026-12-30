@@ -7,11 +7,11 @@ const pass: GoalCriteria = { minStars: 2, minAccuracy: STAR_RULES[2], passesAtTa
 const strict: GoalCriteria = { minStars: 3, minAccuracy: STAR_RULES[3], passesAtTarget: 1 };
 
 describe("training stars and platinum mapping", () => {
-  it("names Perfeito, Bom, Ruim, and Errou", () => {
+  it("names Perfeito, Bom, Ruim, and Passou", () => {
     expect(judgmentLabel("perfect")).toBe("Perfeito");
     expect(judgmentLabel("good")).toBe("Bom");
     expect(judgmentLabel("poor")).toBe("Ruim");
-    expect(judgmentLabel("miss")).toBe("Errou");
+    expect(judgmentLabel("miss")).toBe("Passou");
   });
 
   it("enforces exact star and platinum thresholds (29 -> 0, 30 -> 1, 60 -> 2, 90 -> 3, 100 -> platinum)", () => {

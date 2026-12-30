@@ -8,6 +8,7 @@ import {
   type LessonRunRecord,
 } from "../engine/consistency";
 import type { SessionSummary } from "../judge/scoring";
+import { evaluateSessionValidity } from "../judge/sessionValidity";
 import {
   cloneBestRun,
   evaluateBestRun,
@@ -355,16 +356,18 @@ export class ProgressStore {
   ): { stats: ProfileStats; newlyUnlocked: NewlyUnlockedAchievement[] } | null {
     const player = this.state.players.find((item) => item.id === playerId);
     if (!player) return null;
+    // Centralized AFK / zero-hit guard: playback without any real user hit never counts
+    // for streaks, play time, session counters, stats, or achievements (Game, Practice, Learn).
+    const validity = evaluateSessionValidity(payload.summary);
+    if (!validity.isValidPlay) {
+      return {
+        stats: cloneProfileStats(player.stats),
+        newlyUnlocked: [],
+      };
+    }
     const now = this.now();
     const today = isoDay(now);
-    const totalNotes =
-      (payload.summary.perfect || 0) +
-      (payload.summary.good || 0) +
-      (payload.summary.poor ?? 0) +
-      (payload.summary.miss || 0);
-    if (totalNotes > 0 || payload.playTimeSec >= 3) {
-      player.practiceDays = addDay(player.practiceDays, today);
-    }
+    player.practiceDays = addDay(player.practiceDays, today);
     const curriculumCounts = computeCurriculumProgressCounts({
       lessons: player.lessons,
       songs: player.songs,

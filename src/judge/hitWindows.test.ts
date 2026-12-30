@@ -92,6 +92,6 @@ describe("unified hit windows & configurable timing tolerance (Main Game + Apren
     expect(JUDGMENT_DISPLAY.perfect.label).toBe("Perfeito");
     expect(JUDGMENT_DISPLAY.good.label).toBe("Bom");
     expect(JUDGMENT_DISPLAY.poor.label).toBe("Ruim");
-    expect(JUDGMENT_DISPLAY.miss.label).toBe("Errou");
+    expect(JUDGMENT_DISPLAY.miss.label).toBe("Passou");
   });
 });

@@ -87,10 +87,10 @@ function onnxRuntimeAssets(): Plugin {
  * Pages Functions at `/enchor-api` and `/enchor-files` (same paths). The page sends
  * COEP `require-corp`, and api.enchor.us answers with
  * `Cross-Origin-Resource-Policy: same-origin`, which the browser rejects.
- * Set `DRUMTRAINNER_ENCHOR_PROXY=0` to leave the dev proxy off.
+ * Set `DRUMTRAINER_ENCHOR_PROXY=0` to leave the dev proxy off.
  */
 function enchorDevProxy(): Record<string, ProxyOptions> {
-  if (process.env.DRUMTRAINNER_ENCHOR_PROXY === "0") return {};
+  if (process.env.DRUMTRAINER_ENCHOR_PROXY === "0") return {};
   const rewrite = (prefix: string) => (path: string) => path.replace(new RegExp(`^${prefix}`), "") || "/";
   return {
     "/enchor-api": {

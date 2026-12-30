@@ -114,8 +114,8 @@ export const JUDGMENT_DISPLAY: Record<Judgment, JudgmentDisplayMeta> = {
     color: "#fb923c",
   },
   miss: {
-    label: "Errou",
-    floater: "ERROU",
+    label: "Passou",
+    floater: "PASSOU",
     color: "#f87171",
   },
 } as const;

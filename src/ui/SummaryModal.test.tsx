@@ -8,6 +8,7 @@ import { PlayTopBar } from "./PlayTopBar";
 import { computeSummaryBarScale } from "./SummaryBarChart";
 import { clampRainbowPosition } from "./SummaryKidsRainbowBar";
 import { SummaryModal } from "./SummaryModal";
+import { WaitResultCard } from "./wait/WaitMiniGameOverlays";
 
 const baseSummary: SessionSummary = {
   score: 1650,
@@ -58,7 +59,8 @@ describe("SummaryModal (left mascot, Kids rainbow bar, BestRun comparison & grou
     expect(html).toContain('data-mascot-side="left"');
     expect(html).toContain("Primeira jogada! Recorde inicial");
     expect(html).toContain("Perfeito");
-    expect(html).toContain("Errou");
+    expect(html).toContain("Passou");
+    expect(html).not.toContain("Batidas extras");
     expect(html).toContain('data-bar-role="current"');
     // Must NOT render duplicate pastel best bar on 1st run
     expect(html).not.toContain('data-bar-role="best"');
@@ -282,9 +284,142 @@ describe("SummaryModal (left mascot, Kids rainbow bar, BestRun comparison & grou
 
     expect(html).toContain('data-unlocked-achievements="2"');
     expect(html).toContain("2 novas conquistas desbloqueadas!");
+    // Achievements banner must render strictly ONCE (regression guard against duplicated banner in footer)
+    expect((html.match(/class="summary-achievements-banner"/g) ?? []).length).toBe(1);
+    expect((html.match(/2 novas conquistas desbloqueadas!/g) ?? []).length).toBe(1);
     expect(html).toContain("Primeiro Show");
     expect(html).toContain("Bronze");
     expect(html).toContain("Relógio Suíço");
     expect(html).toContain("Platina");
+    expect(html).toContain("Jogar novamente");
+    expect(html).toContain("Fechar");
+  });
+
+  it("shows no-hits notice, 'sem batidas' tendency, and hides achievements/record badge on AFK 0-hit summary", () => {
+    const afkSummary: SessionSummary = {
+      score: 0,
+      accuracy: 0,
+      perfect: 0,
+      good: 0,
+      poor: 0,
+      miss: 120,
+      maxCombo: 0,
+      averageMs: null,
+      tendency: "sem batidas",
+    };
+    const comparison = evaluateBestRun(summaryToBestRun(afkSummary), null, true);
+    expect(comparison.status).toBe("no-hits");
+    expect(comparison.didSave).toBe(false);
+
+    const html = renderToStaticMarkup(
+      <SummaryModal
+        summary={afkSummary}
+        experienceMode="adult"
+        comparison={comparison}
+        unlockedAchievements={[
+          {
+            id: "never_give_up",
+            title: "Não Desisto Nunca",
+            icon: "💪",
+            category: "extras",
+            level: 1,
+            tierLabel: "Bronze",
+            isUpgrade: false,
+            unlockedAt: "2026-12-29T23:00:00.000Z",
+          },
+        ]}
+        onClose={() => {}}
+        onReplay={() => {}}
+      />,
+    );
+
+    expect(html).toContain('data-no-hits-notice="1"');
+    expect(html).toContain("Nenhuma batida registrada — não contou para recordes ou conquistas.");
+    expect(html).not.toContain("Primeira jogada! Recorde inicial");
+    expect(html).toContain("Tendência: <strong>sem batidas</strong>");
+    expect(html).not.toContain("no tempo");
+    expect(html).not.toContain("summary-achievements-banner");
+  });
+
+  it("displays 'Passou' (Adult) vs 'Escapou' (Kids) and shows extraHits only when > 0 in SummaryModal and WaitResultCard", () => {
+    // SummaryModal: extraHits > 0 (with El Estepario penalty note)
+    const adultExtraHtml = renderToStaticMarkup(
+      <SummaryModal
+        summary={{ ...baseSummary, extraHits: 4, penalizedExtraHits: 4 }}
+        experienceMode="adult"
+        onClose={() => {}}
+        onReplay={() => {}}
+      />,
+    );
+    expect(adultExtraHtml).toContain("Passou");
+    expect(adultExtraHtml).toContain('data-extra-hits="4"');
+    expect(adultExtraHtml).toContain("Batidas extras:");
+    expect(adultExtraHtml).toContain("descontou combo/precisão");
+
+    // SummaryModal: extraHits === 0 hides extraHits line
+    const adultCleanHtml = renderToStaticMarkup(
+      <SummaryModal
+        summary={{ ...baseSummary, extraHits: 0 }}
+        experienceMode="adult"
+        onClose={() => {}}
+        onReplay={() => {}}
+      />,
+    );
+    expect(adultCleanHtml).not.toContain("Batidas extras:");
+
+    // WaitResultCard: Adult ("Passou") vs Kids ("Escapou") + wrongHits visibility
+    const waitResultBase = {
+      targetCycles: 4,
+      completedCycles: 4,
+      judgedSteps: 16,
+      totalGoalSteps: 16,
+      perfect: 12,
+      good: 2,
+      poor: 1,
+      miss: 1,
+      wrongHits: 3,
+      combo: 4,
+      maxCombo: 9,
+      accuracy: 94,
+      stars: 3 as const,
+      platinum: false,
+      averageMs: 6,
+      jitterMs: 14,
+      tendency: "no tempo" as const,
+      hitDeltasMs: [6],
+    };
+
+    const waitAdultHtml = renderToStaticMarkup(
+      <WaitResultCard
+        title="Groove Base"
+        result={waitResultBase}
+        completedBpm={100}
+        experienceMode="adult"
+        mascotId="daddy"
+        backLabel="← Treinos"
+        onReplay={() => {}}
+        onBack={() => {}}
+      />,
+    );
+    expect(waitAdultHtml).toContain("Passou");
+    expect(waitAdultHtml).not.toContain("Escapou");
+    expect(waitAdultHtml).toContain('data-extra-hits="3"');
+    expect(waitAdultHtml).toContain("Peça errada / extras:");
+
+    const waitKidsCleanHtml = renderToStaticMarkup(
+      <WaitResultCard
+        title="Groove Base"
+        result={{ ...waitResultBase, wrongHits: 0 }}
+        completedBpm={100}
+        experienceMode="kids"
+        mascotId="liz"
+        backLabel="← Trilha"
+        onReplay={() => {}}
+        onBack={() => {}}
+      />,
+    );
+    expect(waitKidsCleanHtml).toContain("Escapou");
+    expect(waitKidsCleanHtml).not.toContain("Passou");
+    expect(waitKidsCleanHtml).not.toContain("Peça errada / extras:");
   });
 });

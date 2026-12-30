@@ -132,6 +132,8 @@ export type PlayStageProps = {
   stageOverlay?: ReactNode;
   /** Optional `data-tour` attribute on the stage root (e.g. `"train-stage"`). */
   stageTourId?: string;
+  /** Attach `data-tour="game-combo-hud"` on the unified HUD telemetry block when mascot HUD is hidden. */
+  comboTourTarget?: boolean;
 };
 
 /**
@@ -196,6 +198,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
     progressSlot,
     stageOverlay,
     stageTourId,
+    comboTourTarget = false,
   },
   ref,
 ) {
@@ -528,6 +531,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
         theme={theme}
         progressSlot={progressSlot}
         compact={budget.compactHeader}
+        comboTourTarget={comboTourTarget}
       />
 
       <div

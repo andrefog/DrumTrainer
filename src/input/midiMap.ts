@@ -1,3 +1,4 @@
+import { readMigratedItem } from "../prefs/legacyProductStorage";
 import type { PieceId } from "../types/score";
 
 /**
@@ -32,7 +33,7 @@ export const GM_COMPAT_NOTES: Record<PieceId, readonly number[]> = {
   ride: [],
 };
 
-export const MIDI_MAP_STORAGE_KEY = "drumtrainner.midiMap.v1";
+export const MIDI_MAP_STORAGE_KEY = "drumtrainer.midiMap.v1";
 
 export type MidiBinding = { note: number; piece: PieceId };
 
@@ -143,7 +144,14 @@ export class PadMap {
 export const browserMidiStorage: MidiStorage = {
   getItem(key) {
     try {
-      return globalThis.localStorage?.getItem(key) ?? null;
+      const storage = globalThis.localStorage;
+      if (!storage) return null;
+      return readMigratedItem(
+        (itemKey) => storage.getItem(itemKey),
+        (itemKey, value) => storage.setItem(itemKey, value),
+        (itemKey) => storage.removeItem(itemKey),
+        key,
+      );
     } catch {
       return null;
     }

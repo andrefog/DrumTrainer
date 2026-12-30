@@ -24,7 +24,7 @@ export type JudgeListeners = {
 export class HitJudge {
   board = new Scoreboard();
   lastJudgment: Judgment | null = null;
-  lastMs = 0;
+  lastMs: number | null = null;
   floaters: Floater[] = [];
   receptorPulse = [0, 0, 0, 0];
   kickFlash = 0;
@@ -69,11 +69,17 @@ export class HitJudge {
   get miss() {
     return this.board.miss;
   }
+  get extraHits() {
+    return this.board.extraHits;
+  }
+  get penalizedExtraHits() {
+    return this.board.penalizedExtraHits;
+  }
 
   reset() {
     this.board.reset();
     this.lastJudgment = null;
-    this.lastMs = 0;
+    this.lastMs = null;
     this.floaters = [];
     this.receptorPulse = [0, 0, 0, 0];
     this.kickFlash = 0;
@@ -186,6 +192,9 @@ export class HitJudge {
     if (this.difficulty === "mamae") {
       const anchor = this.loop.upcomingUnhitAny(beatNow, window, (n) => this.allows(n.piece), pieceId);
       if (!anchor) {
+        if (!this.shouldIgnoreExtraHit(pieceId, beatNow, window)) {
+          this.board.markExtraHit(pieceId, false);
+        }
         if (tracing) {
           hitTrace.annotateJudgment({
             piece: pieceId,
@@ -204,6 +213,9 @@ export class HitJudge {
       const deltaMs = hitDeltaMs(this.clock.timeForBeat(anchor.beat), audioNow);
       const judgment = classifyDelta(deltaMs, this.windowPreset);
       if (judgment === "miss") {
+        if (!this.shouldIgnoreExtraHit(pieceId, beatNow, window)) {
+          this.board.markExtraHit(pieceId, false);
+        }
         if (tracing) {
           hitTrace.annotateJudgment({
             piece: pieceId,
@@ -247,6 +259,9 @@ export class HitJudge {
         pieceId,
       );
       if (!note) {
+        if (!this.shouldIgnoreExtraHit(pieceId, beatNow, window)) {
+          this.board.markExtraHit(pieceId, false);
+        }
         if (tracing) {
           hitTrace.annotateJudgment({
             piece: pieceId,
@@ -265,6 +280,9 @@ export class HitJudge {
       const deltaMs = hitDeltaMs(this.clock.timeForBeat(note.beat), audioNow);
       const judgment = classifyDelta(deltaMs, this.windowPreset);
       if (judgment === "miss") {
+        if (!this.shouldIgnoreExtraHit(pieceId, beatNow, window)) {
+          this.board.markExtraHit(pieceId, false);
+        }
         if (tracing) {
           hitTrace.annotateJudgment({
             piece: pieceId,
@@ -341,6 +359,10 @@ export class HitJudge {
         });
       }
       return;
+    }
+
+    if (!this.shouldIgnoreExtraHit(pieceId, beatNow, window)) {
+      this.board.markExtraHit(pieceId, false);
     }
 
     if (tracing) {
@@ -423,9 +445,8 @@ export class HitJudge {
   }
 
   private recordExtraMiss(pieceId: PieceId, deltaMs: number) {
-    this.board.markMiss(pieceId);
+    this.board.markExtraHit(pieceId, true);
     this.lastJudgment = "miss";
-    this.lastMs = Math.round(deltaMs);
     const meta = JUDGMENT_DISPLAY.miss;
     this.floaters.push({
       text: meta.floater,
@@ -463,7 +484,7 @@ export class HitJudge {
         note.judgment = "miss";
         this.board.markMiss(note.piece);
         this.lastJudgment = "miss";
-        this.lastMs = Math.round(late * 1000);
+        // Automatic overdue misses must NEVER pollute `lastMs` (timing delta is strictly for real hits).
         const meta = JUDGMENT_DISPLAY.miss;
         this.floaters.push({
           text: meta.floater,

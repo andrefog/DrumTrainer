@@ -19,6 +19,7 @@ export type HudSnapshot = {
   good: number;
   poor?: number;
   miss: number;
+  extraHits?: number;
   maxCombo: number;
   judgment: string;
   judgmentClass: string;
@@ -91,7 +92,8 @@ export type HudInput = {
 /** One read-only view of the trainer for React. */
 export function buildHudSnapshot(input: HudInput): HudSnapshot {
   const [judgment, judgmentClass] = judgmentText(input.judge.lastJudgment);
-  const averageMs = input.judge.board.averageMs();
+  const totalHits = input.judge.perfect + input.judge.good + input.judge.poor;
+  const averageMs = totalHits > 0 ? input.judge.board.averageMs() : null;
   const midiNotes: Record<string, number[]> = {};
   for (const id of PIECE_ORDER) midiNotes[id] = input.notesFor(id);
   return {
@@ -103,13 +105,14 @@ export function buildHudSnapshot(input: HudInput): HudSnapshot {
     good: input.judge.good,
     poor: input.judge.poor,
     miss: input.judge.miss,
+    extraHits: input.judge.extraHits,
     maxCombo: input.judge.maxCombo,
     judgment,
     judgmentClass,
-    msText: formatDeltaMs(input.judge.lastMs),
-    timingLabel: liveTimingLabel(averageMs),
-    timingMs: averageMs,
-    timingGauge: timingGauge(averageMs),
+    msText: totalHits > 0 ? formatDeltaMs(input.judge.lastMs) : "Δ —",
+    timingLabel: averageMs === null ? "Sem batidas" : liveTimingLabel(averageMs),
+    timingMs: averageMs ?? 0,
+    timingGauge: averageMs === null ? 0 : timingGauge(averageMs),
     playing: input.playing,
     sectionLabel: input.sectionLabel,
     nextSection: input.nextSection,

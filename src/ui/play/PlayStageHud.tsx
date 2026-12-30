@@ -22,6 +22,8 @@ type Props = {
   progressSlot?: ReactNode;
   /** Compact layout flag on low-height / narrow screens. */
   compact?: boolean;
+  /** Attach `data-tour="game-combo-hud"` to the left telemetry block when no separate mascot HUD owns it. */
+  comboTourTarget?: boolean;
 };
 
 /**
@@ -40,6 +42,7 @@ export function PlayStageHud({
   theme,
   progressSlot,
   compact = false,
+  comboTourTarget = false,
 }: Props) {
   const isGame = context === "game";
   const showNoteStyle = viewControls.mode !== "staff";
@@ -58,7 +61,11 @@ export function PlayStageHud({
     >
       <div className="play-stage-bar-left">
         {telemetry ? (
-          <div className="play-stage-telemetry" data-stage-telemetry={context}>
+          <div
+            className="play-stage-telemetry"
+            data-stage-telemetry={context}
+            data-tour={comboTourTarget ? "game-combo-hud" : undefined}
+          >
             {capabilities.showArcadeScore && telemetry.score != null ? (
               <span className="ps-stat ps-score" data-telemetry-field="score" title="Pontuação">
                 <strong>{formatHudScore(telemetry.score)}</strong>
@@ -89,8 +96,12 @@ export function PlayStageHud({
               <span className="ps-count is-good" title="Bom">
                 <small>B</small> {telemetry.good}
               </span>
-              <span className="ps-count is-miss" title="Errou">
-                <small>E</small> {telemetry.miss}
+              <span
+                className="ps-count is-miss"
+                title={experienceMode === "kids" ? "Escapou" : "Passou"}
+                aria-label={`${experienceMode === "kids" ? "Escapou" : "Passou"}: ${telemetry.miss}`}
+              >
+                <small aria-hidden="true">✕</small> {telemetry.miss}
               </span>
             </span>
 

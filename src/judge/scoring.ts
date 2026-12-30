@@ -11,8 +11,8 @@ export type HitClass = Judgment;
 export const TIMING_WINDOW = 8;
 export const TIMING_DEADZONE_MS = 12;
 
-export type TimingLabel = "Correndo" | "Atrasando" | "No tempo";
-export type TendencyLabel = "adiantado" | "atrasado" | "no tempo";
+export type TimingLabel = "Correndo" | "Atrasando" | "No tempo" | "Sem batidas";
+export type TendencyLabel = "adiantado" | "atrasado" | "no tempo" | "sem batidas";
 
 export type SessionSummary = {
   score: number;
@@ -21,8 +21,13 @@ export type SessionSummary = {
   good: number;
   poor?: number;
   miss: number;
+  /** Extra / wrong-pad strikes outside valid notes (tracked separately from missed notes). */
+  extraHits?: number;
+  /** Subset of `extraHits` that penalized combo & accuracy (e.g. El Estepario Siberiano). */
+  penalizedExtraHits?: number;
   maxCombo: number;
-  averageMs: number;
+  /** Average timing offset in ms across real matched hits; `null` when no real hits occurred. */
+  averageMs: number | null;
   tendency: TendencyLabel;
   /** Timing stability (standard deviation in ms) across all matched hits in the session. */
   jitterMs?: number;
@@ -97,6 +102,8 @@ export class Scoreboard {
   good = 0;
   poor = 0;
   miss = 0;
+  extraHits = 0;
+  penalizedExtraHits = 0;
   samples: number[] = [];
   allHitDeltasMs: number[] = [];
   pieceStats: Partial<Record<PieceId, PieceHitStats>> = {};
@@ -111,6 +118,8 @@ export class Scoreboard {
     this.good = 0;
     this.poor = 0;
     this.miss = 0;
+    this.extraHits = 0;
+    this.penalizedExtraHits = 0;
     this.samples = [];
     this.allHitDeltasMs = [];
     this.pieceStats = {};
@@ -124,7 +133,7 @@ export class Scoreboard {
   }
 
   accuracy(): number {
-    const total = this.perfect + this.good + this.poor + this.miss;
+    const total = this.perfect + this.good + this.poor + this.miss + this.penalizedExtraHits;
     if (!total) return 100;
     return Math.round((100 * (this.perfect + this.good * 0.5 + this.poor * 0.25)) / total);
   }
@@ -177,13 +186,35 @@ export class Scoreboard {
     }
   }
 
-  averageMs(): number {
+  /**
+   * Records an extra or wrong-piece hit separately from overdue missed notes (`miss`).
+   * Never increments `miss` or `pieceStats[piece].total`, keeping `perfect + good + poor + miss <= totalNotes`.
+   * When `penalize === true` (El Estepario Siberiano), breaks combo and adds to `accuracy()` denominator.
+   */
+  markExtraHit(_piece?: PieceId, penalize = false) {
+    this.extraHits += 1;
+    if (penalize) {
+      this.penalizedExtraHits += 1;
+      this.combo = 0;
+      this.perfectStreak = 0;
+    }
+  }
+
+  averageMs(): number | null {
+    if (this.samples.length === 0) return null;
     return averageTiming(this.samples);
   }
 
   summary(): SessionSummary {
+    const totalHits = this.perfect + this.good + this.poor;
     const timing = computeTimingStats(this.allHitDeltasMs);
-    const averageMs = timing.sampleCount > 0 ? timing.avgOffsetMs : this.averageMs();
+    const hasRealHits = totalHits > 0 && (timing.sampleCount > 0 || this.samples.length > 0);
+    const averageMs = hasRealHits
+      ? timing.sampleCount > 0
+        ? timing.avgOffsetMs
+        : averageTiming(this.samples)
+      : null;
+    const tendency: TendencyLabel = averageMs === null ? "sem batidas" : tendencyLabel(averageMs);
     const pieceStatsCopy: Partial<Record<PieceId, PieceHitStats>> = {};
     for (const [piece, stats] of Object.entries(this.pieceStats) as [PieceId, PieceHitStats | undefined][]) {
       if (stats) {
@@ -197,10 +228,12 @@ export class Scoreboard {
       good: this.good,
       poor: this.poor,
       miss: this.miss,
+      extraHits: this.extraHits,
+      penalizedExtraHits: this.penalizedExtraHits,
       maxCombo: this.maxCombo,
       averageMs,
-      tendency: tendencyLabel(averageMs),
-      jitterMs: timing.jitterMs,
+      tendency,
+      jitterMs: hasRealHits ? timing.jitterMs : 0,
       hitDeltasMs: [...this.allHitDeltasMs],
       maxPerfectStreak: this.maxPerfectStreak,
       pieceStats: pieceStatsCopy,
