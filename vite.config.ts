@@ -101,7 +101,7 @@ function enchorDevProxy(): Record<string, ProxyOptions> {
   };
 }
 
-/** Local D1/R2 for catalog Functions during `vite`. Never uses remote production bindings. */
+/** Local D1 for catalog Functions during `vite`. Never uses remote production bindings. */
 function catalogDevApi(): Plugin {
   return {
     name: "catalog-dev-api",

@@ -2662,4 +2662,5 @@ export const es: Record<string, string> = {
   "drummaster_contador_pedidos": "{count} pedidos",
   "drummaster_enviar_chart": "Subir chart",
   "drummaster_abrir_painel": "Panel DrumMaster",
+  "armazenamento_charts_indisponivel": "El almacenamiento de charts aún no está disponible.",
 };

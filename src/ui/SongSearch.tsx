@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { editedLabel, matchingLocalCharts, type LocalChart } from "../charts/library";
 import { proxiedArtworkUrl } from "../catalog/artwork";
-import { downloadCatalogChart, lookupMusic, searchCatalog, submitChartRequest } from "../catalog/client";
+import { downloadCatalogChart, isStorageUnavailable, lookupMusic, searchCatalog, submitChartRequest } from "../catalog/client";
 import { localRequestState, readLocalRequests, rememberLocalRequest } from "../catalog/requestStore";
 import { searchThreeLayers, type ChartSearchHit } from "../catalog/searchOrchestration";
 import type { CatalogChart, MusicLookupHit } from "../catalog/types";
@@ -131,7 +131,11 @@ export function SongSearch({
     try {
       onPick(await downloadCatalogChart(hit));
     } catch (err) {
-      setDownloadError(err instanceof Error ? err.message : translate("nao_foi_possivel_baixar"));
+      setDownloadError(
+        isStorageUnavailable(err)
+          ? translate("armazenamento_charts_indisponivel")
+          : err instanceof Error ? err.message : translate("nao_foi_possivel_baixar"),
+      );
     } finally {
       setBusy("");
     }

@@ -2662,4 +2662,5 @@ export const ptBR: Record<string, string> = {
   "drummaster_contador_pedidos": "{count} pedidos",
   "drummaster_enviar_chart": "Enviar chart",
   "drummaster_abrir_painel": "Painel DrumMaster",
+  "armazenamento_charts_indisponivel": "O armazenamento de charts ainda não está disponível.",
 };

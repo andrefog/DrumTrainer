@@ -2662,4 +2662,5 @@ export const zhHans: Record<string, string> = {
   "drummaster_contador_pedidos": "{count} 次请求",
   "drummaster_enviar_chart": "上传谱面",
   "drummaster_abrir_painel": "DrumMaster 面板",
+  "armazenamento_charts_indisponivel": "谱面存储尚不可用。",
 };

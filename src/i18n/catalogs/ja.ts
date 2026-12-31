@@ -2662,4 +2662,5 @@ export const ja: Record<string, string> = {
   "drummaster_contador_pedidos": "{count} 件のリクエスト",
   "drummaster_enviar_chart": "チャートを送る",
   "drummaster_abrir_painel": "DrumMasterパネル",
+  "armazenamento_charts_indisponivel": "チャートの保存先はまだ利用できません。",
 };

@@ -51,9 +51,22 @@ export async function downloadCatalogChart(
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ name: string; data: Uint8Array }> {
   const response = await fetchImpl(`/api/catalog/${encodeURIComponent(chart.id)}/file`);
-  if (!response.ok) throw new Error("download_failed");
+  if (!response.ok) {
+    let code = "download_failed";
+    try {
+      const payload = (await response.json()) as { error?: string };
+      if (payload.error) code = payload.error;
+    } catch {
+      /* binary or empty error body */
+    }
+    throw new Error(code);
+  }
   const data = new Uint8Array(await response.arrayBuffer());
   return { name: `${chart.title || "chart"}.${chart.fileFormat}`, data };
+}
+
+export function isStorageUnavailable(err: unknown): boolean {
+  return err instanceof Error && err.message === "storage_unavailable";
 }
 
 export async function listAdminRequests(token: string, fetchImpl: typeof fetch = fetch): Promise<ChartRequestRecord[]> {

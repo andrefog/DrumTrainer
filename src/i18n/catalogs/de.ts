@@ -2662,4 +2662,5 @@ export const de: Record<string, string> = {
   "drummaster_contador_pedidos": "{count} Anfragen",
   "drummaster_enviar_chart": "Chart hochladen",
   "drummaster_abrir_painel": "DrumMaster-Bereich",
+  "armazenamento_charts_indisponivel": "Der Chart-Speicher ist noch nicht verfügbar.",
 };

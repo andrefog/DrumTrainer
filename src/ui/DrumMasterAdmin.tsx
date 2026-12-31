@@ -1,7 +1,7 @@
 import { translate } from "../i18n/runtime";
 import { useEffect, useState } from "react";
 import { proxiedArtworkUrl } from "../catalog/artwork";
-import { listAdminRequests, uploadAdminChart } from "../catalog/client";
+import { isStorageUnavailable, listAdminRequests, uploadAdminChart } from "../catalog/client";
 import { readAdminToken, writeAdminToken } from "../catalog/adminSession";
 import type { ChartRequestRecord } from "../catalog/types";
 
@@ -52,8 +52,8 @@ export function DrumMasterAdmin({ onClose }: { onClose: () => void }) {
         externalTrackId: request?.externalTrackId,
       });
       await refresh();
-    } catch {
-      setError(translate("drummaster_upload_falhou"));
+    } catch (err) {
+      setError(isStorageUnavailable(err) ? translate("armazenamento_charts_indisponivel") : translate("drummaster_upload_falhou"));
     } finally {
       setBusy(false);
     }

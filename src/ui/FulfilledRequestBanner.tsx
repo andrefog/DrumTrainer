@@ -1,6 +1,6 @@
 import { translate } from "../i18n/runtime";
 import { useEffect, useState } from "react";
-import { downloadCatalogChart } from "../catalog/client";
+import { downloadCatalogChart, isStorageUnavailable } from "../catalog/client";
 import {
   detectFulfilledNotifications,
   markRequestNotified,
@@ -61,8 +61,8 @@ export function FulfilledRequestBanner({
       markRequestNotified(notice.externalTrackId);
       setNotice(null);
       onPlay(file);
-    } catch {
-      setError(translate("nao_foi_possivel_baixar"));
+    } catch (err) {
+      setError(isStorageUnavailable(err) ? translate("armazenamento_charts_indisponivel") : translate("nao_foi_possivel_baixar"));
     } finally {
       setBusy(false);
     }

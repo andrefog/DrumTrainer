@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { handleAdminListRequests, handleCreateRequest } from "./handlers";
+import { handleAdminListRequests, handleAdminUploadChart, handleCatalogFile, handleCreateRequest } from "./handlers";
 import { resetRateLimitForTests } from "./rateLimit";
 import { authorizeAdmin, tokensMatch } from "./token";
 import type { CatalogEnv, D1DatabaseLike, D1PreparedLike } from "./types";
@@ -122,5 +122,33 @@ describe("admin token validation", () => {
     expect(denied.status).toBe(401);
     const allowed = await handleAdminListRequests(request, { DRUMMASTER_ADMIN_TOKEN: "secret-token", DRUM_DB: new FakeD1() });
     expect(allowed.status).toBe(200);
+  });
+});
+
+describe("missing chart storage", () => {
+  it("returns storage_unavailable for download and upload when the R2 binding is absent", async () => {
+    const env = { DRUM_DB: new FakeD1(), DRUMMASTER_ADMIN_TOKEN: "secret-token" };
+    const download = await handleCatalogFile(
+      new Request("https://drumtrainer.test/api/catalog/11111111-1111-4111-8111-111111111111/file"),
+      env,
+      "11111111-1111-4111-8111-111111111111",
+    );
+    expect(download.status).toBe(503);
+    expect(await download.json()).toEqual({ error: "storage_unavailable" });
+
+    const form = new FormData();
+    form.set("file", new File([new Uint8Array([1, 2, 3])], "chart.sng"));
+    form.set("title", "Song");
+    form.set("artist", "Artist");
+    const upload = await handleAdminUploadChart(
+      new Request("https://drumtrainer.test/api/admin/charts", {
+        method: "POST",
+        headers: { Authorization: "Bearer secret-token" },
+        body: form,
+      }),
+      env,
+    );
+    expect(upload.status).toBe(503);
+    expect(await upload.json()).toEqual({ error: "storage_unavailable" });
   });
 });
