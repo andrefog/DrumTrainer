@@ -39,6 +39,14 @@ Every screen in DrumTrainer MUST follow the **Display Priority Budget** architec
   1. Verify that the chosen design follows security best practices (input validation, least privilege, no sensitive data leakage, safe serialization/transport).
   2. Actively search online for known CVEs, security advisories, breaches, or exploits affecting the component, library, or version before adopting or shipping it, and avoid or remediate any flagged package/pattern.
 
+### Versioning
+- `package.json` is the single source of truth for the app version. Vite injects it at build time (`src/buildInfo.ts`); never hardcode it elsewhere in the code.
+- Starting from `1.0.0`:
+  - Every fix increments the last number (`1.0.0` → `1.0.1`).
+  - Every new feature increments the middle number and resets the last to zero (`1.0.1` → `1.1.0`).
+  - The first number changes only when the user asks.
+- The bump is part of the same change that lands on `dev`. Run `npm version <x.y.z> --no-git-tag-version` so `package.json` and `package-lock.json` stay in sync, and update the version stated in `docs/DrumTrainer-Especificacao-Tecnica.md`.
+
 ### Git Workflow (`rodar o git`)
 Whenever the user asks to run git for pending changes, ALWAYS execute this exact sequence:
 1. Create a new descriptive branch from `main` (`git checkout -b <type>/<short-slug>`).
