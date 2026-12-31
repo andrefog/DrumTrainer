@@ -74,4 +74,38 @@ describe("title or artist matching", () => {
       { title: "Show Me How to Live", artist: "Audioslave" },
     ]);
   });
+
+  it("finds Metallica Enter Sandman when artist and title words are split", () => {
+    const metallica = [
+      { title: "Enter Sandman", artist: "Metallica" },
+      { title: "Enter Sandman (Live)", artist: "Metallica" },
+      { title: "Master of Puppets", artist: "Metallica" },
+      { title: "Sad But True", artist: "Metallica" },
+      { title: "Alive", artist: "Pearl Jam" },
+    ];
+    expect(matchSongRank("metallica enter", "Enter Sandman", "Metallica")).toBe(1);
+    expect(matchSongRank("enter metallica", "Enter Sandman", "Metallica")).toBe(1);
+    expect(matchSongRank("enter sandman", "Enter Sandman", "Metallica")).toBe(0);
+    expect(matchSongRank("metallica", "Enter Sandman", "Metallica")).toBe(1);
+    expect(matchSongRank("metallica puppets", "Enter Sandman", "Metallica")).toBeNull();
+    expect(matchSongRank("to metallica", "Me And You Together", "Metallica")).toBeNull();
+    expect(rankSongs("metallica enter", metallica).map((song) => song.title)).toEqual([
+      "Enter Sandman",
+      "Enter Sandman (Live)",
+    ]);
+    expect(rankSongs("enter metallica", metallica).map((song) => song.title)).toEqual([
+      "Enter Sandman",
+      "Enter Sandman (Live)",
+    ]);
+    expect(rankSongs("enter sandman", metallica).map((song) => song.title)).toEqual([
+      "Enter Sandman",
+      "Enter Sandman (Live)",
+    ]);
+    expect(rankSongs("metallica", metallica).map((song) => `${song.artist} — ${song.title}`)).toEqual([
+      "Metallica — Enter Sandman",
+      "Metallica — Enter Sandman (Live)",
+      "Metallica — Master of Puppets",
+      "Metallica — Sad But True",
+    ]);
+  });
 });

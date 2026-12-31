@@ -6,6 +6,10 @@ export function foldTitle(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
+export function queryWords(query: string): string[] {
+  return foldTitle(query).match(WORD) ?? [];
+}
+
 /**
  * 0 when the text starts with the query, at any length.
  * 1 when some whole word equals the query (from 2 characters).
@@ -21,16 +25,31 @@ export function matchRank(query: string, title: string): 0 | 1 | null {
   return words.some((word) => word === needle) ? 1 : null;
 }
 
+function wordAccountedFor(word: string, title: string, artist: string): boolean {
+  return matchRank(word, title) != null || matchRank(word, artist) != null;
+}
+
+/**
+ * Multi-word queries may split across artist and title, in either order.
+ * Every word must match the title or the artist; one matching word is not enough.
+ */
+function matchSplitSongRank(query: string, title: string, artist: string): 1 | null {
+  const words = queryWords(query);
+  if (words.length < 2) return null;
+  return words.every((word) => wordAccountedFor(word, title, artist)) ? 1 : null;
+}
+
 /**
  * 0 exact or prefix title, 1 artist prefix or whole-word artist,
- * 2 whole-word title. Charter is never consulted.
+ * 2 whole-word title. Combined artist-plus-title matches rank with artist hits.
+ * Charter is never consulted.
  */
 export function matchSongRank(query: string, title: string, artist: string): 0 | 1 | 2 | null {
   const titleRank = matchRank(query, title);
   if (titleRank === 0) return 0;
   if (matchRank(query, artist) != null) return 1;
   if (titleRank === 1) return 2;
-  return null;
+  return matchSplitSongRank(query, title, artist);
 }
 
 export function rankTitles<T extends { title: string }>(query: string, items: readonly T[]): T[] {

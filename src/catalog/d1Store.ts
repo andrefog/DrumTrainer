@@ -1,22 +1,24 @@
 import { CATALOG_SEARCH_LIMIT } from "./limits";
 import { chartFromRow, requestFromRow, type ChartRow, type RequestRow } from "./rows";
+import { catalogSearchLikePatterns } from "./searchQuery";
 import type { CatalogChart, ChartRequestRecord, D1DatabaseLike } from "./types";
-import { likeContains } from "./validate";
 
 export class D1CatalogStore {
   constructor(private readonly db: D1DatabaseLike) {}
 
   async searchCharts(query: string, limit = CATALOG_SEARCH_LIMIT): Promise<CatalogChart[]> {
-    const like = likeContains(query.toLowerCase());
+    const likes = catalogSearchLikePatterns(query);
+    if (likes.length === 0) return [];
+    const wordClauses = likes.map(() => "(lower(title) LIKE ? ESCAPE '\\' OR lower(artist) LIKE ? ESCAPE '\\')");
     const result = await this.db
       .prepare(
         `SELECT id, title, artist, album, cover_url, bpm, difficulties_json, file_format, external_track_id, created_at
          FROM custom_charts
-         WHERE lower(title) LIKE ? ESCAPE '\\' OR lower(artist) LIKE ? ESCAPE '\\'
+         WHERE ${wordClauses.join(" AND ")}
          ORDER BY created_at DESC
          LIMIT ?`,
       )
-      .bind(like, like, limit)
+      .bind(...likes.flatMap((like) => [like, like]), limit)
       .all<ChartRow>();
     return result.results.map(chartFromRow);
   }
