@@ -2,6 +2,11 @@ import { translate } from "../i18n/runtime";
 import { laneIndex } from "../song/lanes";
 import { secondsAtTick } from "../song/time";
 import type { LaneId, NoteFlags, SongNote, TempoEvent, UnmappedNote } from "../song/types";
+import {
+  dynamicFromChartMarkers,
+  dynamicFromMidiVelocity,
+  flagsForDynamic,
+} from "./noteDynamics";
 
 /**
  * Lane mapping onto the 8 DrumTrainer lanes
@@ -350,14 +355,12 @@ function mapChartFrets(args: {
         }
       }
       const color = gemColor(gem);
-      const flags: NoteFlags = {};
-      if (color && accents.has(color)) flags.accent = true;
-      if (color && ghosts.has(color)) flags.ghost = true;
+      const dynamic = dynamicFromChartMarkers(Boolean(color && accents.has(color)), Boolean(color && ghosts.has(color)));
       const placed = placeGem(gem, args.style, cymbalForChart(gem, cymbals, args.style));
-      if (placed.cymbal) flags.cymbal = true;
+      const flags = flagsForDynamic(dynamic, placed.cymbal ? { cymbal: true } : undefined) ?? {};
       let velocity = 100;
-      if (flags.ghost) velocity = 40;
-      if (flags.accent) velocity = 127;
+      if (dynamic === "ghost") velocity = 40;
+      if (dynamic === "accent") velocity = 127;
       notes.push(makeNote(tick, placed.lane, velocity, flags, args.resolution, args.tempos, args.offsetMs));
     }
   }
@@ -412,10 +415,9 @@ function mapMidiGems(args: {
     }
     const tom = args.style === "5-lane" ? false : tomCovers(markers, gem, hit.tick);
     const placed = placeGem(gem, args.style, args.style === "5-lane" ? false : !tom);
-    const flags: NoteFlags = {};
-    if (placed.cymbal) flags.cymbal = true;
-    if (args.dynamics && hit.velocity <= 1) flags.ghost = true;
-    if (args.dynamics && hit.velocity >= 127) flags.accent = true;
+    const kick = gem === "kick" || gem === "kick2x";
+    const dynamic = kick ? "normal" : dynamicFromMidiVelocity(hit.velocity, args.dynamics);
+    const flags = flagsForDynamic(dynamic, placed.cymbal ? { cymbal: true } : undefined);
     notes.push(makeNote(hit.tick, placed.lane, hit.velocity, flags, args.resolution, args.tempos, args.offsetMs));
   }
   if (args.style === "5-lane" && (markers.yellow.length || markers.blue.length || markers.green.length)) {

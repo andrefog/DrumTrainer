@@ -4,6 +4,7 @@ import type { PieceId, RuntimeNote } from "../types/score";
 import type { Point2D } from "./arcadePads";
 import { drawStyledNote } from "./glyphs";
 import { drawHandBadge } from "./handBadge";
+import { drawAccentHalo, drawAccentMark, highwayDynamicAlpha, highwayDynamicScale } from "./noteDynamicsDraw";
 import { drawGlowPad } from "./notePad";
 import { DISABLED_NOTE_ALPHA, isDimmed, type Paint } from "./paint";
 import { drawHatAccent, drawPieceShape } from "./noteShape";
@@ -237,13 +238,14 @@ export function drawMelodics(paint: Paint) {
     const piece = PIECES[note.piece];
     if (!piece) continue;
     const color = dimmed ? mixHex(paint.colors[note.piece], palette.dimToward, 0.25) : paint.colors[note.piece];
-    const padH = Math.max(10, Math.min(rowH * 0.62, 28));
+    const dynScale = highwayDynamicScale(note.dynamic);
+    const padH = Math.max(10, Math.min(rowH * 0.62, 28)) * dynScale;
     const padW = Math.min(padH * 1.7, 46);
-    const shape = Math.min(rowH * 0.62, 34);
+    const shape = Math.min(rowH * 0.62, 34) * dynScale;
     fgCtx.save();
     if (dimmed) fgCtx.globalAlpha = DISABLED_NOTE_ALPHA * runoffAlpha;
     else if (missed) fgCtx.globalAlpha = 0.86 * runoffAlpha;
-    else fgCtx.globalAlpha = runoffAlpha;
+    else fgCtx.globalAlpha = runoffAlpha * highwayDynamicAlpha(note.dynamic);
     if (paint.noteStyle === "shapes") {
       drawPieceShape(fgCtx, piece.kind, x, cy, shape, Math.min(rowH, 72), color);
     } else {
@@ -255,6 +257,10 @@ export function drawMelodics(paint: Paint) {
         drawStyledNote(fgCtx, piece, x, cy, Math.min(padH * 0.9, 22), "notation", "#fffaf3");
       }
       if (note.piece === "hihat_open" || note.piece === "hihat_pedal") drawHatAccent(fgCtx, note.piece, x, cy, padW, padH);
+    }
+    if (note.dynamic === "accent" && !dimmed) {
+      drawAccentHalo(fgCtx, x, cy, Math.max(padW, shape) * 0.58, color);
+      drawAccentMark(fgCtx, x, cy - padH * 0.85, Math.max(8, padH * 0.62), color);
     }
     fgCtx.restore();
 

@@ -217,6 +217,7 @@ export function Shell() {
   const [hasMainSelection, setHasMainSelection] = useState(false);
   const [activeSessionMascot, setActiveSessionMascot] = useState<PlayMascotId>("liz");
   const judgeDifficulty: JudgeDifficultyId = player?.prefs.judgeDifficulty ?? DEFAULT_JUDGE_DIFFICULTY;
+  const ghostNotes = player?.prefs.ghostNotes ?? "auto";
   const timingTolerance: TimingToleranceId =
     player?.prefs.timingTolerance ?? defaultTimingToleranceForExperienceMode(experienceMode);
   const bandFollowDrummer = player?.prefs.bandFollowDrummer ?? false;
@@ -234,6 +235,9 @@ export function Shell() {
   useEffect(() => {
     trainer.engine.setJudgeDifficulty(judgeDifficulty);
   }, [trainer.engine, judgeDifficulty]);
+  useEffect(() => {
+    trainer.engine.setGhostNotes(ghostNotes);
+  }, [trainer.engine, ghostNotes]);
   useEffect(() => {
     trainer.engine.setHitWindowPreset(timingTolerance);
   }, [trainer.engine, timingTolerance]);
@@ -427,6 +431,7 @@ export function Shell() {
       title: song.title || translate("sem_titulo"),
       artist: song.artist ?? "",
       localChartId: chartId,
+      hasDynamics: song.source?.hasDynamics,
     };
     const payload: SongPayloadInput = { kind: "local", song };
     setActiveSongHolder({ profileId: activeProfileId, entry });
@@ -491,6 +496,7 @@ export function Shell() {
             albumArtUrl: hit.albumArtUrl,
             enchorHit: hit,
             fileName: firstFile?.name,
+            hasDynamics: song.source?.hasDynamics,
           }
         : {
             id: fileSongId(firstFile?.name || song.title || "chart", totalBytes),
@@ -499,6 +505,7 @@ export function Shell() {
             artist: song.artist ?? "",
             fileName: firstFile?.name,
             albumArtUrl: trainer.importer.artUrl,
+            hasDynamics: song.source?.hasDynamics,
           });
     const savedPrefs = opts?.existingEntry?.prefs ?? shelf.entryById(entry.id)?.prefs;
     await trainer.openImported(song, trainer.importer.playback(), savedPrefs);
@@ -1351,6 +1358,7 @@ export function Shell() {
             festivity={player.prefs.festivity}
             visualEffects={player.prefs.visualEffects}
             judgeDifficulty={judgeDifficulty}
+            ghostNotes={ghostNotes}
             timingTolerance={timingTolerance}
             useUniversalStickingNotation={player.prefs.useUniversalStickingNotation}
             leftHanded={player.prefs.leftHanded}
@@ -1417,6 +1425,7 @@ export function Shell() {
             onFestivity={(choice) => save({ festivity: choice })}
             onVisualEffects={(on) => save({ visualEffects: on, noteParticles: on, themeAnimations: on })}
             onJudgeDifficulty={(next) => save({ judgeDifficulty: next })}
+            onGhostNotes={(next) => save({ ghostNotes: next })}
             onTimingTolerance={(next) => save({ timingTolerance: next })}
             onUniversalStickingNotation={(on) => save({ useUniversalStickingNotation: on })}
             onLeftHanded={(on) => save({ leftHanded: on })}

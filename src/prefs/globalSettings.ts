@@ -36,6 +36,11 @@ export type GlobalMidiSettings = {
   debounceMs: number;
   /** Minimum MIDI velocity (0..127) required to register a hit (filters weak crosstalk). */
   minVelocity: number;
+  /**
+   * Lower floor for expected ghost notes. Never used to reject hits the current
+   * `minVelocity` already accepts.
+   */
+  ghostMinVelocity: number;
   /** Optional per-piece minimum MIDI velocity overrides (0..127), e.g. `{ kick: 24 }` to block pedal pre-triggers. */
   minVelocityByPiece?: Partial<Record<PieceId, number>>;
   /** Suppress weak pad-to-pad crosstalk and accidental hi-hat pedal chicks. */
@@ -103,6 +108,8 @@ export type GlobalSettings = {
 
 export const DEFAULT_DEBOUNCE_MS = 25;
 export const DEFAULT_MIN_VELOCITY = 4;
+/** Below the default normal-note floor so currently accepted hits stay accepted. */
+export const DEFAULT_GHOST_MIN_VELOCITY = 2;
 export const DEFAULT_KICK_MIN_VELOCITY = 24;
 export const DEFAULT_MIN_VELOCITY_BY_PIECE: Readonly<Partial<Record<PieceId, number>>> = {
   kick: DEFAULT_KICK_MIN_VELOCITY,
@@ -115,6 +122,7 @@ export function defaultGlobalSettings(): GlobalSettings {
       selectedDeviceId: "",
       debounceMs: DEFAULT_DEBOUNCE_MS,
       minVelocity: DEFAULT_MIN_VELOCITY,
+      ghostMinVelocity: DEFAULT_GHOST_MIN_VELOCITY,
       minVelocityByPiece: { ...DEFAULT_MIN_VELOCITY_BY_PIECE },
       crosstalkFilter: true,
     },
@@ -259,6 +267,7 @@ export function parseGlobalSettings(value: unknown): GlobalSettings {
         typeof midiRaw.selectedDeviceId === "string" ? midiRaw.selectedDeviceId.slice(0, 200) : base.midi.selectedDeviceId,
       debounceMs: Math.round(clamp(midiRaw.debounceMs, 0, 120, base.midi.debounceMs)),
       minVelocity: Math.round(clamp(midiRaw.minVelocity, 0, 127, base.midi.minVelocity)),
+      ghostMinVelocity: Math.round(clamp(midiRaw.ghostMinVelocity, 0, 127, base.midi.ghostMinVelocity)),
       minVelocityByPiece: parseMinVelocityByPiece(midiRaw.minVelocityByPiece, base.midi.minVelocityByPiece),
       crosstalkFilter:
         typeof midiRaw.crosstalkFilter === "boolean" ? midiRaw.crosstalkFilter : base.midi.crosstalkFilter,

@@ -15,6 +15,7 @@ import { chimbalLane } from "./laneLayout";
 import { drawHatAccent, drawPieceShape } from "./noteShape";
 import { drawDrumPieceIcon, noteIconSize } from "./pieceIconImage";
 import { drawMissedCross, missedRunoff3D } from "./missedNote";
+import { drawAccentHalo, drawAccentMark, highwayDynamicAlpha, highwayDynamicScale } from "./noteDynamicsDraw";
 import { drawGlowPad } from "./notePad";
 import { DISABLED_NOTE_ALPHA, isDimmed, type Paint } from "./paint";
 import { drawHighwayBackdrop } from "./skyDecor";
@@ -226,14 +227,15 @@ function drawNote3D(
   const x1 = metrics.lerpX((index + 1) / count, depthT);
   const laneW = Math.max(12, x1 - x0);
   const color = dimmed ? mixHex(paint.colors[note.piece], dimToward, 0.25) : paint.colors[note.piece];
-  const padW = Math.min(laneW * 0.74, 48 * scale);
-  const padH = Math.max(10, Math.min(22, 16 * scale));
-  const shapeSize = Math.min(52, laneW * 0.62) * scale;
+  const dynScale = highwayDynamicScale(note.dynamic);
+  const padW = Math.min(laneW * 0.74, 48 * scale) * dynScale;
+  const padH = Math.max(10, Math.min(22, 16 * scale)) * dynScale;
+  const shapeSize = Math.min(52, laneW * 0.62) * scale * dynScale;
 
   ctx.save();
   if (dimmed) ctx.globalAlpha = DISABLED_NOTE_ALPHA * runoffAlpha;
   else if (missed) ctx.globalAlpha = 0.86 * runoffAlpha;
-  else ctx.globalAlpha = runoffAlpha;
+  else ctx.globalAlpha = runoffAlpha * highwayDynamicAlpha(note.dynamic);
 
   if (paint.noteStyle === "shapes") {
     drawPieceShape(ctx, piece.kind, cx, y, shapeSize, laneW, color);
@@ -248,6 +250,10 @@ function drawNote3D(
     if (note.piece === "hihat_open" || note.piece === "hihat_pedal") {
       drawHatAccent(ctx, note.piece, cx, y, padW, padH);
     }
+  }
+  if (note.dynamic === "accent" && !dimmed) {
+    drawAccentHalo(ctx, cx, y, Math.max(padW, shapeSize) * 0.62, color);
+    drawAccentMark(ctx, cx, y - padH * 0.95, Math.max(8, padH * 0.7), color);
   }
   ctx.restore();
 

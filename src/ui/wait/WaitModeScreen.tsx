@@ -66,6 +66,7 @@ import { resolveMascotForSession, type MascotChoice } from "../mascot/mood";
 import { useMascotMood } from "../mascot/useMascotMood";
 import { PlayStage, type PlayStagePracticeHandle } from "../play/PlayStage";
 import { createPracticeSheetClock, passageToPlayScore } from "../play/practiceBridge";
+import { ghostsAreHidden } from "../../judge/ghostPolicy";
 import { WaitModeHeader, type WaitWarmupControls } from "./WaitModeHeader";
 import {
   WaitBriefingCard,
@@ -199,12 +200,24 @@ export function WaitModeScreen({
         hitWindowPreset: activeHitWindowPreset,
         initialBriefing: true,
         targetCycles,
+        minVelocity: engine.input.minVelocity,
+        ghostMinVelocity: engine.input.ghostMinVelocity,
+        judgeDifficulty: practicePrefs?.judgeDifficulty,
+        ghostNotes: practicePrefs?.ghostNotes,
       }),
   );
 
   useEffect(() => {
     wait.setHitWindowPreset(activeHitWindowPreset);
   }, [activeHitWindowPreset, wait]);
+
+  useEffect(() => {
+    wait.setVelocityGates(engine.input.minVelocity, engine.input.ghostMinVelocity);
+  }, [engine.input.minVelocity, engine.input.ghostMinVelocity, wait]);
+
+  useEffect(() => {
+    wait.setGhostPolicy(practicePrefs?.judgeDifficulty ?? "baqueta", practicePrefs?.ghostNotes ?? "auto");
+  }, [practicePrefs?.ghostNotes, practicePrefs?.judgeDifficulty, wait]);
 
   const [snap, setSnap] = useState<WaitSnapshot>(() => wait.snapshot());
   const trainingWakeLockActive =
@@ -859,10 +872,11 @@ export function WaitModeScreen({
     ? resolvedTempoGoal.targetBpm
     : null;
   const stageContext = targetCycles != null ? "learn" : "practice";
-  const practiceScore = useMemo(
-    () => passageToPlayScore(passage, resolveStepNoteHand),
-    [passage, resolveStepNoteHand],
-  );
+  const practiceScore = useMemo(() => {
+    const score = passageToPlayScore(passage, resolveStepNoteHand);
+    if (!ghostsAreHidden(practicePrefs?.ghostNotes ?? "auto")) return score;
+    return { ...score, notes: score.notes.filter((note) => note.dynamic !== "ghost") };
+  }, [passage, practicePrefs?.ghostNotes, resolveStepNoteHand]);
   const practiceSheetClock = useMemo(
     () => createPracticeSheetClock(wait, passage),
     [passage, wait],

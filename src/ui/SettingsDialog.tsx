@@ -7,6 +7,7 @@ import { bindingLabel, type BindingBook } from "../input/bindings";
 import type { MidiDevice, MidiMonitorEvent } from "../input/InputHub";
 import type { MidiStatus } from "../input/midiMap";
 import type { JudgeDifficultyId } from "../judge/difficulty";
+import { GHOST_NOTES_PREFS, type GhostNotesPref } from "../judge/ghostPolicy";
 import {
   TIMING_TOLERANCE_META,
   TIMING_TOLERANCE_ORDER,
@@ -91,6 +92,7 @@ export function SettingsDialog({
   festivity,
   visualEffects: _visualEffects,
   judgeDifficulty,
+  ghostNotes = "auto",
   timingTolerance,
   useUniversalStickingNotation,
   leftHanded,
@@ -127,6 +129,7 @@ export function SettingsDialog({
   onFestivity,
   onVisualEffects: _onVisualEffects,
   onJudgeDifficulty,
+  onGhostNotes,
   onTimingTolerance,
   onUniversalStickingNotation,
   onLeftHanded,
@@ -175,6 +178,7 @@ export function SettingsDialog({
   festivity: FestivityChoice;
   visualEffects?: boolean;
   judgeDifficulty: JudgeDifficultyId;
+  ghostNotes?: GhostNotesPref;
   timingTolerance?: TimingToleranceId;
   useUniversalStickingNotation: boolean;
   leftHanded: boolean;
@@ -211,6 +215,7 @@ export function SettingsDialog({
   onFestivity: (choice: FestivityChoice) => void;
   onVisualEffects?: (on: boolean) => void;
   onJudgeDifficulty: (next: JudgeDifficultyId) => void;
+  onGhostNotes?: (next: GhostNotesPref) => void;
   onTimingTolerance?: (next: TimingToleranceId) => void;
   onUniversalStickingNotation: (on: boolean) => void;
   onLeftHanded: (on: boolean) => void;
@@ -497,6 +502,33 @@ export function SettingsDialog({
 
             <h3 className="settings-section-title">{translate("dificuldade_e_pista")}</h3>
             <DifficultyPicker value={judgeDifficulty} onChange={onJudgeDifficulty} variant="settings" />
+            <div className="choice-row" role="group" aria-label={translate("ghost_notes")}>
+              <span>{translate("ghost_notes")}</span>
+              {GHOST_NOTES_PREFS.map((id) => {
+                const selected = ghostNotes === id;
+                const label =
+                  id === "auto"
+                    ? translate("ghost_notes_auto")
+                    : id === "optional"
+                      ? translate("ghost_notes_opcionais")
+                      : id === "required"
+                        ? translate("ghost_notes_obrigatorias")
+                        : translate("ghost_notes_esconder");
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`choice${selected ? " is-on" : ""}`}
+                    aria-pressed={selected}
+                    title={label}
+                    onClick={() => onGhostNotes?.(id)}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <small className="settings-hint">{translate("ghost_notes_hint")}</small>
             <div className="settings-tolerance-block" data-timing-tolerance={activeTimingTolerance}>
               <div className="choice-row" role="group" aria-label={translate("tolerancia_de_tempo")}>
                 <span>{translate("tolerancia_de_tempo")}</span>

@@ -98,6 +98,7 @@ export function SongShelfPanel({
                     <ShelfCover src={entry.albumArtUrl ?? null} local={entry.kind === "local" || entry.kind === "preset"} />
                     <span className="menu-hit-body">
                       <strong>{entry.title}</strong>
+                      {entry.hasDynamics ? <span className="song-dynamics-badge">{translate("dinamica")}</span> : null}
                       {entry.artist ? <span className="menu-hit-artist">{entry.artist}</span> : null}
                       {metaParts.length > 0 ? <span className="menu-hit-meta">{metaParts.join(" · ")}</span> : null}
                     </span>

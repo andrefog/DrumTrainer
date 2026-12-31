@@ -3921,6 +3921,17 @@ html[data-experience-mode="kids"] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.song-dynamics-badge {
+  flex: 0 0 auto;
+  margin-left: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0.86;
+}
 @media (max-width: 720px) {
   #app .play-top .song-pill {
     width: 100%;

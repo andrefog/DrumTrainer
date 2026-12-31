@@ -103,6 +103,8 @@ export type SongSource = {
   charter?: string;
   warnings?: string[];
   unmapped?: UnmappedNote[];
+  /** True when at least one imported note is a ghost or accent. */
+  hasDynamics?: boolean;
 };
 
 export type Song = {

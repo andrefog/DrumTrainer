@@ -26,6 +26,7 @@ import type { VisualMode } from "../types/score";
 
 export function PlayTopBar({
   title,
+  hasDynamics = false,
   isFavorite,
   onToggleFavorite,
   canEdit,
@@ -64,6 +65,7 @@ export function PlayTopBar({
   fullscreen,
 }: {
   title: string;
+  hasDynamics?: boolean;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
   canEdit: boolean;
@@ -166,6 +168,11 @@ export function PlayTopBar({
             <button type="button" className="song-pill-main" title={title} onClick={onMenu}>
               <NoteIcon size={18} />
               <span>{title}</span>
+              {hasDynamics ? (
+                <span className="song-dynamics-badge" title={translate("dinamica")}>
+                  {translate("dinamica")}
+                </span>
+              ) : null}
             </button>
             {onToggleFavorite ? (
               <button

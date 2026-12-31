@@ -839,6 +839,7 @@ export function GameScreen({
     >
       <PlayTopBar
         title={title}
+        hasDynamics={Boolean(trainer.chart?.source?.hasDynamics)}
         isFavorite={isFavorite}
         onToggleFavorite={onToggleFavorite}
         canEdit={canForkCopy}
