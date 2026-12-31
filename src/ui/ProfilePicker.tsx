@@ -21,6 +21,7 @@ import {
   PROFILE_NAME_TITLE,
 } from "./profileFormConstants";
 import { ThemePickerButton } from "./ThemePickerButton";
+import { MidiUnsupportedBanner } from "./MidiUnsupportedNotice";
 import { midiStatusSummary } from "./settings/midiStatus";
 import type { GlobalSettingsTabId } from "./settings/GlobalSettingsModal";
 import "./settings/settingsModal.css";
@@ -257,6 +258,8 @@ export function ProfilePicker({
           ))}
         </div>
       </div>
+
+      <MidiUnsupportedBanner />
 
       {/* Top Bar: USB-MIDI status + Global Settings gear + Edit Profiles */}
       <header className="start-header">

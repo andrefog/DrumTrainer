@@ -10,6 +10,7 @@ import type { MenuCardIconId } from "./menuCardIcons";
 import { SongSearch } from "./SongSearch";
 import { FavoriteStarIcon, SongShelfPanel, type ShelfTab } from "./SongShelfPanel";
 import { ThemePickerButton } from "./ThemePickerButton";
+import { MidiUnsupportedBanner } from "./MidiUnsupportedNotice";
 import { BackIcon, CloseIcon } from "./toolIcons";
 import { useTour } from "../tour/TourContext";
 import { TourHelpButton } from "../tour/TourHelpButton";
@@ -186,6 +187,7 @@ export function AppMenu({
       >
         {subview === "root" || !isKidsMode ? (
           <>
+            <MidiUnsupportedBanner />
             <div className="menu-drawer-head">
               <span className="menu-drawer-title">Menu</span>
               <div className="menu-drawer-actions">
