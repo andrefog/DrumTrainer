@@ -12,8 +12,9 @@ import type { PieceColors } from "../pieces/colors";
 import { PIECES } from "../pieces/mapping";
 import type { NoteStyle } from "../prefs/uiPrefs";
 import type { ExperienceMode, ThemeDefinition } from "../theme/types";
-import type { Hand, Judgment, PieceId } from "../types/score";
+import type { Hand, Judgment, NoteDynamic, PieceId } from "../types/score";
 import { drawFlamGraceNote } from "../notation/flamDraw";
+import { drawStaffDynamicMarks } from "./noteDynamicsDraw";
 import { roundRect } from "./helpers";
 import { DISABLED_NOTE_ALPHA, isDimmed, type Paint } from "./paint";
 import {
@@ -525,6 +526,7 @@ function drawRollingStep(
       drawFlamGraceNote(ctx, x, y, 8.5 * scale, noteColor, { cymbal, stemHeight: gap * 1.7 });
     }
     drawStaffNoteSymbol(ctx, note.piece, x, y, gap, scale, noteColor);
+    drawStaffDynamicMarks(ctx, note.dynamic, x, y, noteColor, scale);
 
     // Crisp red X cross for missed notes gliding past Hit Line
     if (isMiss) {
@@ -707,7 +709,7 @@ export function drawUpperStaff(
 
   for (const pn of notes) {
     const x = left + (pn.t / 4) * width;
-    drawStaffNote(ctx, { piece: pn.piece, missed: false }, x, staffTop, gap, true, paint.enabled, paint.colors);
+    drawStaffNote(ctx, { piece: pn.piece, missed: false, dynamic: pn.dynamic }, x, staffTop, gap, true, paint.enabled, paint.colors);
   }
 
   soft.onSectionLabel?.(
@@ -751,7 +753,7 @@ function drawClef(
 
 function drawStaffNote(
   ctx: CanvasRenderingContext2D,
-  note: { piece: string; missed: boolean; ignored?: boolean },
+  note: { piece: string; missed: boolean; ignored?: boolean; dynamic?: NoteDynamic },
   x: number,
   staffTop: number,
   gap: number,
@@ -827,5 +829,6 @@ function drawStaffNote(
     ctx.lineTo(x - 10, y + 10);
     ctx.stroke();
   }
+  drawStaffDynamicMarks(ctx, note.dynamic, x, y, col, 1);
   ctx.restore();
 }

@@ -11,7 +11,7 @@ import {
 } from "react";
 import { SHEET_STEP, isCymbalPiece } from "../pieces/art";
 import { DEFAULT_COLORS, type PieceColors } from "../pieces/colors";
-import type { PieceId } from "../types/score";
+import type { NoteDynamic, PieceId } from "../types/score";
 import {
   barsFromScore,
   layoutSheet,
@@ -1406,6 +1406,7 @@ function Measure({
           color={colored ? (colors[note.piece as PieceId] ?? DEFAULT_COLORS[note.piece as PieceId] ?? ink) : ink}
           dimmed={!enabled.has(note.piece)}
           flam={Boolean(note.graceHand) && note.piece !== "kick"}
+          dynamic={note.dynamic}
         />
       ))}
       {beams.map((group) => {
@@ -1547,6 +1548,7 @@ function SheetNoteGlyph({
   color,
   dimmed,
   flam = false,
+  dynamic,
 }: {
   piece: string;
   t: number;
@@ -1555,6 +1557,7 @@ function SheetNoteGlyph({
   color: string;
   dimmed: boolean;
   flam?: boolean;
+  dynamic?: NoteDynamic;
 }) {
   const step = SHEET_STEP[piece] ?? 2;
   const x = noteX(t, beats, measureW);
@@ -1564,7 +1567,7 @@ function SheetNoteGlyph({
   const flamGeom = flam ? computeFlamGraceGeometry(x, y, cymbal ? 5.5 : 5.8, { cymbal, stemHeight: SHEET_GAP * 1.45 }) : null;
   const graceXHalf = flamGeom ? flamGeom.graceRx * 0.74 : 0;
   return (
-    <g className={dimmed ? "sheet-note is-off" : "sheet-note"} data-piece={piece} data-flam={flam ? "1" : undefined}>
+    <g className={dimmed ? "sheet-note is-off" : "sheet-note"} data-piece={piece} data-flam={flam ? "1" : undefined} data-dynamic={dynamic && dynamic !== "normal" ? dynamic : undefined}>
       <Ledgers step={step} x={x} />
       {flamGeom ? (
         <g className="sheet-flam" data-flam-grace="1">
@@ -1624,6 +1627,15 @@ function SheetNoteGlyph({
       ) : null}
       {piece === "hihat_open" ? <circle cx={x} cy={y - 12} r="3.2" fill="none" stroke={color} strokeWidth="1.5" /> : null}
       {piece === "crash" ? <line x1={x - 8} y1={y - 13} x2={x + 8} y2={y - 16} stroke={color} strokeWidth="1.6" /> : null}
+      {dynamic === "ghost" ? (
+        <>
+          <path d={`M${x - 9} ${y - 7} Q${x - 13} ${y} ${x - 9} ${y + 7}`} fill="none" stroke={color} strokeWidth="1.3" strokeLinecap="round" />
+          <path d={`M${x + 9} ${y - 7} Q${x + 13} ${y} ${x + 9} ${y + 7}`} fill="none" stroke={color} strokeWidth="1.3" strokeLinecap="round" />
+        </>
+      ) : null}
+      {dynamic === "accent" ? (
+        <path d={`M${x - 5} ${y - 12} L${x} ${y - 17} L${x + 5} ${y - 12}`} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      ) : null}
     </g>
   );
 }

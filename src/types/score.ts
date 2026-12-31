@@ -24,11 +24,16 @@ export type Section = {
 
 export type Hand = "R" | "L";
 
+/** Chart dynamics shared by imported notes, the player score, and judgment. Default is `"normal"`. */
+export type NoteDynamic = "normal" | "ghost" | "accent";
+
 export type Note = {
   bar: number;
   t: number;
   piece: PieceId;
   vel?: number;
+  /** Ghost / accent marking. Omitted or `"normal"` keeps today's playback. */
+  dynamic?: NoteDynamic;
   /** Canonical sticking hand ('R' | 'L'). Never set on foot pieces (kick, hihat_pedal). */
   hand?: Hand;
   /** Optional grace-note hand for flams (e.g. 'L' grace into 'R' primary stroke). */
@@ -80,6 +85,9 @@ export type RuntimeNote = {
   t: number;
   beat: number;
   vel: number;
+  dynamic?: NoteDynamic;
+  /** Raw input velocity recorded on a successful match, for later dynamics feedback. */
+  hitVelocity?: number;
   hand?: Hand;
   graceHand?: Hand;
   autoHand?: Hand;

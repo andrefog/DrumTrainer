@@ -24,6 +24,11 @@ import { hitTrace } from "../debug/hitTrace";
 import type { DrumSampleEngine } from "./drumSampleEngine";
 import { HitJudge } from "../judge/HitJudge";
 import type { JudgeDifficultyId } from "../judge/difficulty";
+import {
+  DEFAULT_GHOST_NOTES_PREF,
+  scoreWithoutHiddenGhosts,
+  type GhostNotesPref,
+} from "../judge/ghostPolicy";
 import { getHitWindows, type HitWindowPresetId } from "../judge/hitWindows";
 import type { PieceColors } from "../pieces/colors";
 import { PIECE_ORDER } from "../pieces/mapping";
@@ -136,6 +141,8 @@ export class GameEngine {
   private flashPiece: PieceId | null = null;
   private flashTimer = 0;
   private started = false;
+  private loadedScore: Score | null = null;
+  private ghostNotes: GhostNotesPref = DEFAULT_GHOST_NOTES_PREF;
   private hudQueued = false;
 
   constructor() {
@@ -315,7 +322,8 @@ export class GameEngine {
     this.loopMarks = emptyLoop();
     this.clock.setLoopBeatSpan(null);
     this.synth.cancelSticks();
-    this.loop.load(score, once);
+    this.loadedScore = score;
+    this.loop.load(scoreWithoutHiddenGhosts(score, this.ghostNotes), once);
     this.clock.bpm = score.bpm;
     this.clock.beatsPerBar = score.timeSignature[0] || 4;
     if (!once) this.clock.setTransport(null);
@@ -1220,7 +1228,11 @@ export class GameEngine {
   applyGlobalSettings(global: GlobalSettings) {
     this.input.setDebounceMs(global.midi.debounceMs);
     this.input.setMinVelocity(global.midi.minVelocity);
+    this.input.setGhostMinVelocity(global.midi.ghostMinVelocity);
     this.input.setMinVelocityByPiece(global.midi.minVelocityByPiece);
+    this.judge.minVelocity = global.midi.minVelocity;
+    this.judge.ghostMinVelocity = global.midi.ghostMinVelocity;
+    this.judge.minVelocityByPiece = { ...(global.midi.minVelocityByPiece ?? {}) };
     this.input.setPreferredDeviceId(global.midi.selectedDeviceId);
     this.setCrosstalkFilter(global.midi.crosstalkFilter);
     this.clock.setLatency(global.audio.latencyMs);
@@ -1359,6 +1371,17 @@ export class GameEngine {
   /** Set the 4-level hit-judgment difficulty. */
   setJudgeDifficulty(difficulty: JudgeDifficultyId) {
     this.judge.difficulty = difficulty;
+  }
+
+  /** Profile ghost-note policy. Hide reloads the playable score without ghost notes. */
+  setGhostNotes(pref: GhostNotesPref) {
+    this.ghostNotes = pref;
+    this.judge.ghostNotes = pref;
+    if (!this.loadedScore) return;
+    const once = this.loop.once;
+    this.loop.load(scoreWithoutHiddenGhosts(this.loadedScore, pref), once);
+    this.loop.ensureFuture(this.clock.effectiveBeat());
+    this.emitHud();
   }
 
   /** Set the unified hit-window timing tolerance preset (adult vs kid). */

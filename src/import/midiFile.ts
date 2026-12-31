@@ -1,6 +1,7 @@
 import { translate } from "../i18n/runtime";
 import { Midi } from "@tonejs/midi";
 import type { RawHit } from "./drumMap";
+import { midiBytesHaveChartDynamics } from "./noteDynamics";
 import type { SongSection, TempoEvent, TimeSignatureEvent } from "../song/types";
 
 export type MidiTrackData = {
@@ -43,9 +44,9 @@ export function parseMidiBytes(data: Uint8Array): ParsedMidi {
   if (!timeSignatures.length) timeSignatures.push({ tick: 0, numerator: 4, denominator: 4 });
 
   const sections: SongSection[] = [];
-  let dynamics = false;
+  // Scan every track: the event may live on PART DRUMS, not only track 0.
+  const dynamics = midiBytesHaveChartDynamics(data);
   for (const meta of midi.header.meta) {
-    if (/ENABLE_CHART_DYNAMICS/i.test(meta.text)) dynamics = true;
     const name = midiSectionName(meta.text);
     if (name) sections.push({ tick: meta.ticks, name });
   }

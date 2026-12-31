@@ -308,6 +308,7 @@ function parseSource(value: unknown, errors: string[]): SongSource | undefined {
     source.drumStyle = value.drumStyle;
   }
   if (typeof value.charter === "string" && value.charter.trim()) source.charter = value.charter.trim();
+  if (typeof value.hasDynamics === "boolean") source.hasDynamics = value.hasDynamics;
   if (Array.isArray(value.warnings)) {
     source.warnings = value.warnings.filter((item): item is string => typeof item === "string");
   }

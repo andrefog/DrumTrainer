@@ -95,7 +95,10 @@ export function chartToSong(chart: SongChart): Song {
         lane,
         velocity: Math.max(1, Math.min(127, Math.round(note.velocity || 100))),
       };
-      if (flags) out.flags = flags;
+      const studioFlags = { ...flags };
+      if (note.velocity <= 70) studioFlags.ghost = true;
+      else if (note.velocity >= 115) studioFlags.accent = true;
+      if (Object.keys(studioFlags).length) out.flags = studioFlags;
       if (!isFootPiece(note.voice) && note.voice !== "kick" && (note.hand === "R" || note.hand === "L")) {
         out.hand = note.hand;
       }

@@ -13,6 +13,8 @@ export type EncodedNote = {
 export type EncodedTrack = {
   name?: string;
   notes: EncodedNote[];
+  /** Text meta events written on this track (for example ENABLE_CHART_DYNAMICS on PART DRUMS). */
+  texts?: { tick: number; text: string }[];
 };
 
 export type EncodedMidi = {
@@ -74,6 +76,9 @@ export function encodeMidi(spec: EncodedMidi): Uint8Array {
   const tracks = spec.tracks.map((track, index) => {
     const items: Item[] = [];
     if (track.name) items.push({ tick: 0, order: 0, data: textMeta(0x03, track.name) });
+    for (const text of track.texts ?? []) {
+      items.push({ tick: text.tick, order: 0, data: textMeta(0x01, text.text) });
+    }
     if (index === 0) {
       for (const text of spec.texts ?? []) {
         items.push({ tick: text.tick, order: 0, data: textMeta(0x01, text.text) });

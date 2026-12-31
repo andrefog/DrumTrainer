@@ -57,3 +57,14 @@ export const JUDGE_DIFFICULTIES: Record<JudgeDifficultyId, JudgeDifficultyMeta> 
 export function isJudgeDifficulty(value: unknown): value is JudgeDifficultyId {
   return value === "mamae" || value === "ninguem" || value === "baqueta" || value === "estepario";
 }
+
+export {
+  DEFAULT_GHOST_NOTES_PREF,
+  GHOST_NOTES_PREFS,
+  ghostsAreHidden,
+  ghostsAreOptional,
+  isGhostNotesPref,
+  isOptionalGhostNote,
+  parseGhostNotesPref,
+  type GhostNotesPref,
+} from "./ghostPolicy";

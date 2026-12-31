@@ -104,6 +104,8 @@ export class Scoreboard {
   miss = 0;
   extraHits = 0;
   penalizedExtraHits = 0;
+  /** Optional ghost hits: bonus score only, excluded from `accuracy()`. */
+  optionalGhostHits = 0;
   samples: number[] = [];
   allHitDeltasMs: number[] = [];
   pieceStats: Partial<Record<PieceId, PieceHitStats>> = {};
@@ -120,6 +122,7 @@ export class Scoreboard {
     this.miss = 0;
     this.extraHits = 0;
     this.penalizedExtraHits = 0;
+    this.optionalGhostHits = 0;
     this.samples = [];
     this.allHitDeltasMs = [];
     this.pieceStats = {};
@@ -170,6 +173,20 @@ export class Scoreboard {
     if (Number.isFinite(deltaMs)) {
       this.allHitDeltasMs.push(deltaMs);
     }
+  }
+
+  /**
+   * Optional ghost hit: bonus points and combo, without changing
+   * `perfect + good + poor + miss` of required notes.
+   */
+  registerOptionalGhost(kind: "perfect" | "good" | "poor", deltaMs: number) {
+    this.optionalGhostHits += 1;
+    this.combo += 1;
+    if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+    const basePoints = kind === "perfect" ? 40 : kind === "good" ? 20 : 10;
+    this.score += basePoints * this.multiplier();
+    this.samples = rememberTiming(this.samples, deltaMs);
+    if (Number.isFinite(deltaMs)) this.allHitDeltasMs.push(deltaMs);
   }
 
   markMiss(piece?: PieceId) {

@@ -134,8 +134,9 @@ describe("Seven Nation Army trace regression suite", () => {
       if (first?.type === "INPUT") {
         expect(first.mappedPiece).toBe("kick");
         expect(first.velocity).toBe(16);
-        expect(first.stageBlocked).toBe("minVelocity");
-        expect(first.filterDetail?.minVelocity).toBe(24);
+        expect(first.stageBlocked).toBeNull();
+        expect(first.verdict).toBe("no_match");
+        expect(first.rejectReason).toBe("below_min_velocity");
       }
       const second = events[1];
       expect(second?.type).toBe("INPUT");

@@ -31,6 +31,7 @@ export type SavedSongEntry = {
   localChartId?: string;
   enchorHit?: DrumChartHit;
   fileName?: string;
+  hasDynamics?: boolean;
   openedAt: number;
   favoritedAt?: number;
   /** Last saved tempo and mixer settings for this song on this profile. */
@@ -277,6 +278,7 @@ function parseEntry(value: unknown): SavedSongEntry | null {
     localChartId: typeof r.localChartId === "string" ? r.localChartId : undefined,
     enchorHit: parseEnchorHit(r.enchorHit),
     fileName: typeof r.fileName === "string" ? r.fileName : undefined,
+    hasDynamics: r.hasDynamics === true ? true : undefined,
     openedAt,
     favoritedAt,
     prefs: parseSongPrefs(r.prefs),

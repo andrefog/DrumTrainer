@@ -5,9 +5,11 @@ import type { HitJudge } from "../judge/HitJudge";
 import { PIECE_ORDER, PIECES } from "../pieces/mapping";
 import {
   DEFAULT_DEBOUNCE_MS,
+  DEFAULT_GHOST_MIN_VELOCITY,
   DEFAULT_MIN_VELOCITY,
   DEFAULT_MIN_VELOCITY_BY_PIECE,
 } from "../prefs/globalSettings";
+import { shouldDropBelowGhostFloor } from "./velocityGate";
 import type { PieceId } from "../types/score";
 import { BindingStore, bookFromLegacy, type Binding, type InputKind } from "./bindings";
 import { CrosstalkFilter } from "./crosstalk";
@@ -241,6 +243,7 @@ export class InputHub {
   readonly crosstalk = new CrosstalkFilter();
   debounceMs = DEFAULT_DEBOUNCE_MS;
   minVelocity = DEFAULT_MIN_VELOCITY;
+  ghostMinVelocity = DEFAULT_GHOST_MIN_VELOCITY;
   minVelocityByPiece: Partial<Record<PieceId, number>> = { ...DEFAULT_MIN_VELOCITY_BY_PIECE };
   listeners: InputListeners = {};
   /** Preferred persisted MIDI device id used for automatic selection on connect. */
@@ -387,6 +390,11 @@ export class InputHub {
   setMinVelocity(velocity: number) {
     if (!Number.isFinite(velocity)) return;
     this.minVelocity = Math.max(0, Math.min(127, Math.round(velocity)));
+  }
+
+  setGhostMinVelocity(velocity: number) {
+    if (!Number.isFinite(velocity)) return;
+    this.ghostMinVelocity = Math.max(0, Math.min(127, Math.round(velocity)));
   }
 
   setMinVelocityByPiece(overrides?: Partial<Record<PieceId, number>>) {
@@ -667,8 +675,9 @@ export class InputHub {
       this.minVelocity,
       this.minVelocityByPiece,
     );
-    if (shouldIgnoreMidiVelocity(velocity, effectiveMinVel)) {
-      const reasonText = translate("vel", { effectiveMinVel });
+    if (shouldDropBelowGhostFloor(velocity, this.ghostMinVelocity, effectiveMinVel)) {
+      const ghostFloor = Math.min(this.ghostMinVelocity, effectiveMinVel);
+      const reasonText = translate("vel", { effectiveMinVel: ghostFloor });
       if (tracing) {
         hitTrace.recordInput({
           wallMs: now,
@@ -704,9 +713,11 @@ export class InputHub {
     let crosstalkBypassed = false;
     let bypassedDetail = null;
     if (piece) {
-      const evalRes = this.crosstalk.evaluateDetailed(piece, velocity, now, (p) =>
-        this.isPieceExpectedInWindow(p),
-      );
+      const evalRes = this.crosstalk.evaluateDetailed(piece, velocity, now, (p) => {
+        // Weak strikes may hit an expected ghost, but spill from another pad stays blocked.
+        if (velocity < effectiveMinVel) return false;
+        return this.isPieceExpectedInWindow(p);
+      });
       if (evalRes.reason) {
         const tag = evalRes.reason === "hihat_pedal" ? "pedal" : "crosstalk";
         if (tracing) {
@@ -903,7 +914,9 @@ export class InputHub {
       }
       return;
     }
-    this._lastPieceAt[pieceId] = now;
+    // Weak hits between the ghost floor and the normal floor must not arm retrigger debounce.
+    const debounceFloor = effectiveMinVelocityForPiece(pieceId, this.minVelocity, this.minVelocityByPiece);
+    if (velocity >= debounceFloor) this._lastPieceAt[pieceId] = now;
     if (this.hitInterceptor) {
       this.hitInterceptor(pieceId, velocity, source, callbackLagMs);
       return;

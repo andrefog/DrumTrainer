@@ -180,6 +180,23 @@ export function GlobalMidiTab({
 
         <label className="gset-slider-block">
           <div className="gset-slider-top">
+            <span>{translate("velocity_minima_ghost")}</span>
+            <strong>{settings.ghostMinVelocity}</strong>
+          </div>
+          <input
+            type="range"
+            min={1}
+            max={40}
+            step={1}
+            aria-label={translate("velocity_minima_ghost_midi")}
+            value={settings.ghostMinVelocity}
+            onChange={(event) => onChange({ ghostMinVelocity: Number(event.target.value) })}
+          />
+          <small className="gset-hint">{translate("velocity_minima_ghost_hint")}</small>
+        </label>
+
+        <label className="gset-slider-block">
+          <div className="gset-slider-top">
             <span>{translate("velocity_minima")}</span>
             <strong>{settings.minVelocity}</strong>
           </div>

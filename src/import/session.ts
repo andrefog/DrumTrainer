@@ -18,6 +18,7 @@ import {
 } from "./drumMap";
 import { parseMidiBytes, type MidiTrackData, type ParsedMidi } from "./midiFile";
 import { parseSongIni, type SongIni } from "./songIni";
+import { notesHaveDynamics } from "./noteDynamics";
 
 export { ImportError, type NamedBytes };
 
@@ -321,6 +322,7 @@ function decorate(
       drumStyle: drumStyle ?? undefined,
       warnings: unique,
       unmapped: extra?.unmapped,
+      hasDynamics: notesHaveDynamics(song.notes),
     },
   });
   if (!parsed.ok) throw new ImportError(parsed.errors.join(" "));
