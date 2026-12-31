@@ -22,4 +22,6 @@ export const REQUEST_RATE_LIMIT = 8;
 export const REQUEST_RATE_WINDOW_MS = 10 * 60 * 1000;
 
 export const ITUNES_SEARCH_LIMIT = 10;
+export const ITUNES_LOOKUP_MERGE_LIMIT = 20;
+export const ITUNES_ARTIST_LOOKUP_LIMIT = 3;
 export const CATALOG_SEARCH_LIMIT = 20;

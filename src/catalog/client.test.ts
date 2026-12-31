@@ -41,8 +41,8 @@ describe("music lookup client", () => {
       if (url.startsWith("/api/music-lookup")) {
         return Response.json({ error: "lookup_unavailable" }, { status: 502 });
       }
-      expect(url).toContain("https://itunes.apple.com/search");
-      expect(url).toContain("term=Show+Me+How+to+Live");
+      expect(url).toContain("https://itunes.apple.com/");
+      if (url.includes("/search?")) expect(url).toContain("term=Show+Me+How+to+Live");
       const headers = new Headers(init?.headers);
       expect(headers.get("Authorization")).toBeNull();
       return new Response(JSON.stringify(itunesPayload), {

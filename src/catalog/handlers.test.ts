@@ -180,7 +180,7 @@ describe("music lookup handler", () => {
   });
 
   it("returns lookup_unavailable when iTunes keeps failing", async () => {
-    const fetchImpl = async () => new Response("blocked", { status: 403 });
+    const fetchImpl = async () => new Response("blocked", { status: 429 });
     const response = await handleMusicLookup(
       new Request("https://drumtrainer.test/api/music-lookup?q=Show%20Me%20How%20to%20Live"),
       fetchImpl as typeof fetch,
