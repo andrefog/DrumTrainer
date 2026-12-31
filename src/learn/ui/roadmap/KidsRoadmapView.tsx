@@ -421,7 +421,7 @@ export function KidsRoadmapView({
         <main className="kids-rm-main">
           {/* Chapter Quick-Jump Strip */}
           <div className="kids-rm-jumpbar">
-            <div className="kids-rm-jump-pills" data-tour="learn-chapter-filters">
+            <div className="kids-rm-jump-filters" data-tour="learn-chapter-filters">
               <span className="kids-rm-jump-label">{translate("trilha_de_aventura")}</span>
               <button
                 type="button"
@@ -439,6 +439,8 @@ export function KidsRoadmapView({
               >
                 <span>{COPY.trail.pegadasOnly}</span>
               </button>
+            </div>
+            <div className="kids-rm-jump-pills">
               {model.chapters.map((chapter, idx) => {
                 const biome = BIOME_PALETTE[idx % BIOME_PALETTE.length];
                 return (

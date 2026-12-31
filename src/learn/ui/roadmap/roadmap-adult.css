@@ -326,9 +326,7 @@
   flex-shrink: 0;
 }
 .adult-rm-nav-hint {
-  font-size: 0.72rem;
-  color: var(--rm-muted);
-  margin-right: 4px;
+  display: none;
 }
 .adult-rm-icon-btn {
   appearance: none;
