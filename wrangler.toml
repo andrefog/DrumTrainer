@@ -1,3 +1,18 @@
 name = "drumtrainer"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-15"
+
+[[d1_databases]]
+binding = "DRUM_DB"
+database_name = "drumtrainer-catalog"
+database_id = "3d92b35d-e18b-4636-a047-d68358f937bd"
+migrations_dir = "migrations"
+
+# Private chart files. Pages refuses to publish Functions when this binding
+# names a bucket that does not exist. R2 is still disabled on the account, so
+# the binding stays off until André enables R2, creates the private bucket
+# drumtrainer-custom-charts, and restores:
+# [[r2_buckets]]
+# binding = "CUSTOM_CHARTS_BUCKET"
+# bucket_name = "drumtrainer-custom-charts"
+# Chart upload/download return storage_unavailable until that binding exists.
