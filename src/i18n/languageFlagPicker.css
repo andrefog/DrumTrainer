@@ -10,9 +10,9 @@
   min-height: 44px;
   padding: 0 10px;
   border-radius: 14px;
-  border: 1px solid var(--dt-border, rgba(148, 163, 184, 0.28));
-  background: var(--dt-surface, rgba(15, 23, 42, 0.82));
-  color: var(--dt-text, #f8fafc);
+  border: 1px solid var(--line, var(--dt-border));
+  background: var(--control);
+  color: var(--control-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -45,9 +45,9 @@
   max-height: min(70dvh, 420px);
   overflow-y: auto;
   border-radius: 16px;
-  border: 1px solid var(--dt-border, rgba(148, 163, 184, 0.35));
-  background: var(--dt-surface, #0f172a);
-  color: var(--dt-text, #f8fafc);
+  border: 1px solid var(--dt-border, var(--line));
+  background: var(--dt-card-bg, var(--control));
+  color: var(--dt-text-primary, var(--control-text));
   box-shadow: 0 18px 40px rgba(2, 6, 23, 0.45);
   z-index: 40;
 }
@@ -84,7 +84,8 @@
 
 .locale-flag-option.is-active,
 .locale-flag-option:active {
-  background: var(--dt-accent-soft, rgba(56, 189, 248, 0.18));
+  background: color-mix(in srgb, var(--accent) 8%, var(--control));
+  color: var(--accent);
 }
 
 .locale-flag-endonym {
@@ -98,24 +99,9 @@
 }
 
 .locale-choice-btn {
-  min-height: 44px;
-  min-width: 44px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  border: 1px solid var(--dt-border, rgba(148, 163, 184, 0.35));
-  background: var(--dt-surface-2, rgba(15, 23, 42, 0.55));
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-}
-
-.locale-choice-btn.is-on {
-  border-color: var(--dt-accent, #38bdf8);
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+  min-width: 44px;
 }

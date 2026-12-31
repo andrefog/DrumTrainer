@@ -106,6 +106,7 @@ export function themeCssVariables(theme: ThemeDefinition): Record<string, string
     "--control-text": legacy.controlText,
     "--line": legacy.line,
     "--accent": legacy.accent,
+    "--accent-ink": theme.text.onPrimary,
     "--sheet": legacy.sheet,
     "--sheet-ink": legacy.sheetInk,
     "--play": legacy.play,

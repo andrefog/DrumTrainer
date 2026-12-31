@@ -18,7 +18,7 @@ export function LocaleChoiceGrid({
         <button
           key={option.id}
           type="button"
-          className={`locale-choice-btn${value === option.id ? " is-on" : ""}`}
+          className={`choice locale-choice-btn${value === option.id ? " is-on" : ""}`}
           aria-pressed={value === option.id}
           onClick={() => onChange(option.id)}
         >
