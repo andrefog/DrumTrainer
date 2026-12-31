@@ -4,7 +4,9 @@ import {
   DEFAULT_KICK_MIN_VELOCITY,
   type GlobalMidiSettings,
 } from "../../prefs/globalSettings";
+import { detectMidiSupport } from "../../input/midiSupport";
 import { HitTraceMidiSection } from "../HitTraceControls";
+import { MidiUnsupportedNotice } from "../MidiUnsupportedNotice";
 import { midiStatusSummary } from "./midiStatus";
 
 export function GlobalMidiTab({
@@ -37,6 +39,7 @@ export function GlobalMidiTab({
   onChange: (patch: Partial<GlobalMidiSettings>) => void;
 }) {
   const summary = midiStatusSummary(midiStatus, devices, selectedDeviceId);
+  const midiSupport = detectMidiSupport();
   const effectiveSelectedId =
     midiStatus === "connected" && devices.some((d) => d.id === selectedDeviceId)
       ? selectedDeviceId
@@ -47,6 +50,7 @@ export function GlobalMidiTab({
 
   return (
     <div className="gset-panel" data-tab="midi">
+      {midiSupport.status !== "supported" ? <MidiUnsupportedNotice variant="card" support={midiSupport} /> : null}
       <section className="gset-card">
         <div className="gset-card-head">
           <div>
