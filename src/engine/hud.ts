@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { JUDGMENT_DISPLAY } from "../judge/hitWindows";
 import type { Judgment } from "../types/score";
 
@@ -11,5 +12,5 @@ export function judgmentText(kind: Judgment | null): [string, string] {
 
 export function formatDeltaMs(ms: number | null | undefined): string {
   if (ms == null || !Number.isFinite(ms)) return "Δ —";
-  return `Δ ${ms > 0 ? "+" : ""}${ms} ms`;
+  return translate("ms_11", { v0: ms > 0 ? "+" : "", ms });
 }

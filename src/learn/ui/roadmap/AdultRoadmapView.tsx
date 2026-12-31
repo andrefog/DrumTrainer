@@ -1,3 +1,5 @@
+import { roadmapDifficultyLabel } from "../../../i18n/labels";
+import { translate } from "../../../i18n/runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameEngine } from "../../../engine/GameEngine";
 import { PIECES } from "../../../pieces/mapping";
@@ -147,7 +149,7 @@ export function AdultRoadmapView({
   const handleLessonSelect = (lesson: RoadmapLessonNode) => {
     if (board.wasDragged()) return;
     if (!lesson.unlocked) {
-      showToast("Conclua as lições anteriores para desbloquear este módulo.");
+      showToast(translate("conclua_as_licoes_anteriores_para_desbloquear_este_modul"));
       return;
     }
     setSelectedLessonId(lesson.id);
@@ -156,11 +158,11 @@ export function AdultRoadmapView({
   const handleCheckpointSelect = (checkpoint: RoadmapCheckpointNode) => {
     if (board.wasDragged()) return;
     if (!checkpoint.unlocked) {
-      showToast(`Conclua o módulo anterior para liberar ${checkpoint.adultTitle}.`);
+      showToast(translate("conclua_o_modulo_anterior_para_liberar", { v0: checkpoint.adultTitle }));
       return;
     }
     if (checkpoint.completed) {
-      showToast(`${checkpoint.adultTitle} concluído com sucesso.`);
+      showToast(translate("concluido_com_sucesso", { v0: checkpoint.adultTitle }));
       return;
     }
     if (checkpoint.targetLessonId) {
@@ -170,7 +172,7 @@ export function AdultRoadmapView({
         return;
       }
     }
-    showToast(`Finalize todas as lições do módulo para concluir ${checkpoint.code}.`);
+    showToast(translate("finalize_todas_as_licoes_do_modulo_para_concluir", { v0: checkpoint.code }));
   };
 
   const handleStartSelected = () => {
@@ -218,9 +220,9 @@ export function AdultRoadmapView({
 
           <div className="adult-rm-identity" data-tour="learn-header-profile">
             <div className="adult-rm-name-row">
-              <h1 className="adult-rm-name">{model.profileName || "Baterista"}</h1>
+              <h1 className="adult-rm-name">{model.profileName || translate("baterista")}</h1>
               <span className="adult-rm-level-badge">
-                Nível {model.stats.levelNumber} • {model.stats.levelLabel}
+                {translate("nivel")} {model.stats.levelNumber} • {model.stats.levelLabel}
               </span>
             </div>
             <div className="adult-rm-meta-row">
@@ -229,17 +231,17 @@ export function AdultRoadmapView({
                 {COPY.trail.days(model.stats.streakDays)}
               </span>
               <span className="adult-rm-dot">•</span>
-              <span>Trilha de Estudo</span>
+              <span>{translate("trilha_de_estudo")}</span>
             </div>
           </div>
         </div>
 
-        <nav className="adult-rm-tabs" aria-label="Navegação da trilha">
+        <nav className="adult-rm-tabs" aria-label={translate("navegacao_da_trilha")}>
           {(
             [
-              ["path", "Trilha", LayersIcon],
-              ["achievements", "Conquistas", AwardIcon],
-              ["stats", "Estatísticas", BarChartIcon],
+              ["path", translate("trilha"), LayersIcon],
+              ["achievements", translate("conquistas"), AwardIcon],
+              ["stats", translate("estatisticas"), BarChartIcon],
             ] as const
           ).map(([id, label, Icon]) => (
             <button
@@ -258,16 +260,16 @@ export function AdultRoadmapView({
         <div className="adult-rm-header-right">
           <div className="adult-rm-progress-readout">
             <strong>
-              {model.stats.completedLessons}/{model.stats.totalLessons} Lições
+              {model.stats.completedLessons}/{model.stats.totalLessons} {translate("licoes_2")}
             </strong>
             <span className="adult-rm-dot">•</span>
             <span className="adult-rm-acc-ok">
-              {model.stats.totalAttempts > 0 ? `${model.stats.avgAccuracy}% precisão` : "Sem registros"}
+              {model.stats.totalAttempts > 0 ? translate("precisao_3", { v0: model.stats.avgAccuracy }) : translate("sem_registros")}
             </span>
           </div>
 
           {onTheme ? (
-            <div className="adult-rm-theme-switch" role="group" aria-label="Tema visual">
+            <div className="adult-rm-theme-switch" role="group" aria-label={translate("tema_visual")}>
               {getAllThemes().map((item) => (
                 <button
                   key={item.id}
@@ -345,7 +347,7 @@ export function AdultRoadmapView({
                   onClick={() => board.scrollToX(model.adultStageWidth + 180)}
                 >
                   <span className="adult-rm-mod-dot" style={{ backgroundColor: "#EF4444" }} />
-                  <span>👑 FINAL BOSS</span>
+                  <span>{translate("final_boss_3")}</span>
                 </button>
               ) : null}
               {extraStageUnlocked && onExtraStage ? (
@@ -356,17 +358,17 @@ export function AdultRoadmapView({
                   onClick={() => board.scrollToX(model.adultStageWidth + 540)}
                 >
                   <span className="adult-rm-mod-dot" style={{ backgroundColor: "#8B5CF6" }} />
-                  <span>⚡ EXTRA STAGE</span>
+                  <span>{translate("extra_stage_3")}</span>
                 </button>
               ) : null}
             </div>
 
             <div className="adult-rm-nav-controls">
-              <span className="adult-rm-nav-hint">Role ou arraste para navegar</span>
+              <span className="adult-rm-nav-hint">{translate("role_ou_arraste_para_navegar")}</span>
               <button
                 type="button"
                 className="adult-rm-icon-btn"
-                aria-label="Rolar para a esquerda"
+                aria-label={translate("rolar_para_a_esquerda")}
                 onClick={() => board.scrollBy(-480)}
               >
                 <ChevronLeftIcon size={16} />
@@ -374,7 +376,7 @@ export function AdultRoadmapView({
               <button
                 type="button"
                 className="adult-rm-icon-btn"
-                aria-label="Rolar para a direita"
+                aria-label={translate("rolar_para_a_direita")}
                 onClick={() => board.scrollBy(480)}
               >
                 <ChevronRightIcon size={16} />
@@ -400,7 +402,7 @@ export function AdultRoadmapView({
                 {rulerMarks.map((i) => (
                   <div key={i} className="adult-rm-ruler-tick" style={{ left: i * 100 }}>
                     <span className="adult-rm-ruler-label">
-                      {i % 2 === 0 ? `COMP ${String(i + 1).padStart(2, "0")}` : `${60 + (i % 6) * 8} BPM`}
+                      {i % 2 === 0 ? translate("comp", { v0: String(i + 1).padStart(2, "0") }) : translate("bpm_6", { v0: 60 + (i % 6) * 8 })}
                     </span>
                     <div className={`adult-rm-ruler-line${i % 2 === 0 ? " is-major" : ""}`} />
                   </div>
@@ -429,7 +431,7 @@ export function AdultRoadmapView({
                       <div>
                         <div className="adult-rm-zone-title-row">
                           <h2>
-                            Módulo {chapter.code}: {chapter.title}
+                            {translate("modulo")} {chapter.code}: {chapter.title}
                           </h2>
                           <span className="adult-rm-zone-count">
                             {chapter.completedCount}/{chapter.totalCount}
@@ -457,7 +459,7 @@ export function AdultRoadmapView({
                       <feGaussianBlur stdDeviation="3" result="blur" />
                       <feMerge>
                         <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
+                        <feMergeNode in={translate("sourcegraphic")} />
                       </feMerge>
                     </filter>
                   ))}
@@ -562,10 +564,10 @@ export function AdultRoadmapView({
                         <div className="adult-rm-cp-title">{item.adultTitle}</div>
                         <div className="adult-rm-cp-meta">
                           {item.completed
-                            ? "Concluído"
+                            ? translate("concluido")
                             : item.unlocked
-                            ? "Módulo em progresso"
-                            : "Bloqueado"}
+                            ? translate("modulo_em_progresso")
+                            : translate("bloqueado")}
                         </div>
                       </div>
                     </button>
@@ -603,7 +605,7 @@ export function AdultRoadmapView({
                             item.passed ? " is-done" : isCurrent ? " is-current" : " is-locked"
                           }`}
                         >
-                          {item.passed ? "Concluída" : isCurrent ? "Atual" : "Bloqueada"}
+                          {item.passed ? translate("concluida") : isCurrent ? translate("atual") : translate("bloqueada")}
                         </span>
                       </div>
                       <span className="adult-rm-card-bpm">{item.bpmTarget} BPM</span>
@@ -642,13 +644,13 @@ export function AdultRoadmapView({
                         {item.sharp ? (
                           <span
                             className="adult-rm-acc-ok is-platinum"
-                            title={`Afiado — média ${item.consistency.consistencyAvgPercent}%`}
+                            title={translate("afiado_media", { v0: item.consistency.consistencyAvgPercent })}
                           >
-                            <PlatinumStar size={18} label="Afiado — Maestria comprovada" />
-                            Afiado
+                            <PlatinumStar size={18} label={translate("afiado_maestria_comprovada")} />
+                            {translate("afiado")}
                           </span>
                         ) : item.passed ? (
-                          <span className="adult-rm-card-stars" aria-label={`${item.stars} de 3 estrelas`}>
+                          <span className="adult-rm-card-stars" aria-label={translate("de_3_estrelas_2", { v0: item.stars })}>
                             {[1, 2, 3].map((n) => (
                               <span key={n} className={n <= item.stars ? "is-lit" : ""}>
                                 ★
@@ -658,7 +660,7 @@ export function AdultRoadmapView({
                         ) : item.unlocked ? (
                           <span className="adult-rm-open-tag">
                             <PlayIcon size={11} />
-                            Abrir
+                            {translate("abrir")}
                           </span>
                         ) : (
                           <LockIcon size={13} className="adult-rm-muted-icon" />
@@ -676,7 +678,7 @@ export function AdultRoadmapView({
                             {item.consistency.cardPillLabel}
                           </span>
                           {item.sharp ? (
-                            <span className="adult-rm-card-stars is-mini" aria-label={`${item.stars} de 3 estrelas`}>
+                            <span className="adult-rm-card-stars is-mini" aria-label={translate("de_3_estrelas_2", { v0: item.stars })}>
                               {"★".repeat(item.stars)}
                             </span>
                           ) : null}
@@ -730,7 +732,7 @@ export function AdultRoadmapView({
               </div>
               <div>
                 <div className="adult-rm-session-row">
-                  <span>Sessão Atual</span>
+                  <span>{translate("sessao_atual")}</span>
                   <span className="adult-rm-acc-ok">
                     {elapsedMin} / {limitMin} min
                   </span>
@@ -745,7 +747,7 @@ export function AdultRoadmapView({
               <div className="adult-rm-next-hud">
                 <div className="adult-rm-next-meta">
                   <span className="adult-rm-next-kicker">
-                    {model.activeLessonId ? "Próximo Desafio" : "Trilha Concluída"}
+                    {model.activeLessonId ? translate("proximo_desafio") : translate("trilha_concluida")}
                   </span>
                   <div className="adult-rm-next-name">
                     {model.nextLesson.code} • {model.nextLesson.title}{" "}
@@ -761,7 +763,7 @@ export function AdultRoadmapView({
                     setSelectedLessonId(model.nextLesson.id);
                   }}
                 >
-                  <span>Abrir Lição</span>
+                  <span>{translate("abrir_licao")}</span>
                   <ArrowRightIcon size={14} />
                 </button>
               </div>
@@ -773,8 +775,8 @@ export function AdultRoadmapView({
           <div className="adult-rm-subpage-inner">
             <div className="adult-rm-subhead">
               <div>
-                <h2>Conquistas de Estúdio</h2>
-                <p>Marcos técnicos desbloqueados conforme sua evolução real na Trilha de Estudo.</p>
+                <h2>{translate("conquistas_de_estudio")}</h2>
+                <p>{translate("marcos_tecnicos_desbloqueados_conforme_sua_evolucao_real")}</p>
               </div>
               <div className="adult-rm-subbadge">
                 {unlockedAchievements} / {model.achievements.length} desbloqueadas
@@ -793,7 +795,7 @@ export function AdultRoadmapView({
                       <div className="adult-rm-ach-top">
                         <GeometricEmblem kind={ach.emblem} color={ach.accent} unlocked={ach.unlocked} isDark={isDark} />
                         <span className={`adult-rm-ach-pill${ach.unlocked ? " is-unlocked" : ""}`}>
-                          {ach.unlocked ? "Desbloqueada" : "Em progresso"}
+                          {ach.unlocked ? translate("desbloqueada") : translate("em_progresso")}
                         </span>
                       </div>
                       <h3>{ach.title}</h3>
@@ -803,7 +805,7 @@ export function AdultRoadmapView({
                     <div className="adult-rm-ach-progress">
                       <div className="adult-rm-ach-row">
                         <span className={ach.unlocked ? "adult-rm-acc-ok" : "adult-rm-muted"}>
-                          {ach.earnedLabel ?? "Progresso"}
+                          {ach.earnedLabel ?? translate("progresso")}
                         </span>
                         <span className="adult-rm-muted-mono">
                           {ach.current}/{ach.max} ({pct}%)
@@ -827,8 +829,8 @@ export function AdultRoadmapView({
           <div className="adult-rm-subpage-inner adult-rm-stats-stack">
             <div className="adult-rm-subhead">
               <div>
-                <h2>Estatísticas de Prática</h2>
-                <p>Desempenho técnico real, consistência semanal e progresso por peça.</p>
+                <h2>{translate("estatisticas_de_pratica")}</h2>
+                <p>{translate("desempenho_tecnico_real_consistencia_semanal_e_progresso")}</p>
               </div>
             </div>
 
@@ -836,7 +838,7 @@ export function AdultRoadmapView({
             <div className="adult-rm-kpi-grid">
               <div className="adult-rm-kpi-card">
                 <div className="adult-rm-kpi-top">
-                  <span>Precisão Média</span>
+                  <span>{translate("precisao_media")}</span>
                   <TargetIcon size={16} className="adult-rm-kpi-emerald" />
                 </div>
                 <div className="adult-rm-kpi-val">
@@ -845,7 +847,7 @@ export function AdultRoadmapView({
               </div>
               <div className="adult-rm-kpi-card">
                 <div className="adult-rm-kpi-top">
-                  <span>Lições Concluídas</span>
+                  <span>{translate("licoes_concluidas")}</span>
                   <TrendingUpIcon size={16} className="adult-rm-kpi-sky" />
                 </div>
                 <div className="adult-rm-kpi-val">
@@ -854,14 +856,14 @@ export function AdultRoadmapView({
               </div>
               <div className="adult-rm-kpi-card">
                 <div className="adult-rm-kpi-top">
-                  <span>Dias Praticados</span>
+                  <span>{translate("dias_praticados")}</span>
                   <ClockIcon size={16} className="adult-rm-kpi-violet" />
                 </div>
                 <div className="adult-rm-kpi-val">{model.stats.totalPracticeDays}</div>
               </div>
               <div className="adult-rm-kpi-card">
                 <div className="adult-rm-kpi-top">
-                  <span>Sequência Atual</span>
+                  <span>{translate("sequencia_atual")}</span>
                   <FlameIcon size={16} className="adult-rm-kpi-orange" />
                 </div>
                 <div className="adult-rm-kpi-val">{COPY.trail.days(model.stats.streakDays)}</div>
@@ -873,8 +875,8 @@ export function AdultRoadmapView({
               <section className="adult-rm-panel">
                 <div className="adult-rm-panel-head">
                   <div>
-                    <h3>Consistência Semanal</h3>
-                    <p>Dias com prática registrada na semana atual (Seg–Dom)</p>
+                    <h3>{translate("consistencia_semanal")}</h3>
+                    <p>{translate("dias_com_pratica_registrada_na_semana_atual_seg_dom")}</p>
                   </div>
                   <ActivityIcon size={16} className="adult-rm-kpi-sky" />
                 </div>
@@ -900,8 +902,8 @@ export function AdultRoadmapView({
               <section className="adult-rm-panel">
                 <div className="adult-rm-panel-head">
                   <div>
-                    <h3>Domínio por Peça</h3>
-                    <p>Lições concluídas por elemento do kit</p>
+                    <h3>{translate("dominio_por_peca")}</h3>
+                    <p>{translate("licoes_concluidas_por_elemento_do_kit")}</p>
                   </div>
                 </div>
 
@@ -932,7 +934,7 @@ export function AdultRoadmapView({
             {/* Real Practiced Lessons Table (or Elegant Empty State) */}
             <section className="adult-rm-table-card">
               <div className="adult-rm-table-head">
-                <h3>Histórico por Lição</h3>
+                <h3>{translate("historico_por_licao")}</h3>
                 <span className="adult-rm-muted-mono">
                   {model.stats.totalAttempts}{" "}
                   {model.stats.totalAttempts === 1 ? "tentativa" : "tentativas"} registradas
@@ -941,19 +943,19 @@ export function AdultRoadmapView({
 
               {model.stats.practicedRows.length === 0 ? (
                 <div className="adult-rm-empty-state">
-                  <p>Nenhuma tentativa registrada ainda.</p>
-                  <span>Inicie sua primeira lição na aba Trilha para acompanhar precisão, BPM e aprovações.</span>
+                  <p>{translate("nenhuma_tentativa_registrada_ainda")}</p>
+                  <span>{translate("inicie_sua_primeira_licao_na_aba_trilha_para_acompanhar_")}</span>
                 </div>
               ) : (
                 <div className="adult-rm-table-wrap">
                   <table className="adult-rm-table">
                     <thead>
                       <tr>
-                        <th>Lição</th>
-                        <th>Melhor BPM</th>
-                        <th>Precisão</th>
-                        <th>Tentativas</th>
-                        <th className="is-right">Status</th>
+                        <th>{translate("licao_2")}</th>
+                        <th>{translate("melhor_bpm")}</th>
+                        <th>{translate("precisao")}</th>
+                        <th>{translate("tentativas")}</th>
+                        <th className="is-right">{translate("status")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -964,7 +966,7 @@ export function AdultRoadmapView({
                             <strong>{row.title}</strong>
                           </td>
                           <td className="adult-rm-muted-mono">
-                            {row.bestBpm > 0 ? `${row.bestBpm} BPM` : `${row.lastBpm} BPM`}
+                            {row.bestBpm > 0 ? translate("bpm_6", { v0: row.bestBpm }) : translate("bpm_6", { v0: row.lastBpm })}
                           </td>
                           <td className="adult-rm-mono-bold">
                             {row.completedRunsCount > 0
@@ -985,12 +987,12 @@ export function AdultRoadmapView({
                               }`}
                             >
                               {row.sharp
-                                ? "Afiado"
+                                ? translate("afiado")
                                 : row.needsReview
-                                  ? "Enferrujou — revise!"
+                                  ? translate("enferrujou_revise")
                                   : row.passed
-                                    ? "Aprovada"
-                                    : "Em progresso"}
+                                    ? translate("aprovada")
+                                    : translate("em_progresso")}
                             </span>
                           </td>
                         </tr>
@@ -1010,7 +1012,7 @@ export function AdultRoadmapView({
           className="adult-rm-drawer-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label={`Detalhes da lição ${selectedLesson.title}`}
+          aria-label={translate("detalhes_da_licao", { v0: selectedLesson.title })}
           onClick={() => setSelectedLessonId(null)}
         >
           <aside className="adult-rm-drawer" onClick={(e) => e.stopPropagation()}>
@@ -1025,9 +1027,9 @@ export function AdultRoadmapView({
                           MODULE_TONES[selectedLesson.unitIndex % MODULE_TONES.length].accent,
                       }}
                     >
-                      Módulo {String(selectedLesson.unitIndex + 1).padStart(2, "0")} • {selectedLesson.code}
+                      {translate("modulo")} {String(selectedLesson.unitIndex + 1).padStart(2, "0")} • {selectedLesson.code}
                     </span>
-                    <span className="adult-rm-diff-badge">{selectedLesson.difficulty}</span>
+                    <span className="adult-rm-diff-badge">{roadmapDifficultyLabel(selectedLesson.difficulty)}</span>
                     {selectedLesson.pegada ? <span className="adult-rm-pegada-badge">{COPY.trail.pegada}</span> : null}
                   </div>
                   <h2 className="adult-rm-drawer-title">{selectedLesson.title}</h2>
@@ -1036,8 +1038,8 @@ export function AdultRoadmapView({
                 <button
                   type="button"
                   className="adult-rm-icon-btn"
-                  aria-label="Fechar inspetor"
-                  title="Fechar inspetor"
+                  aria-label={translate("fechar_inspetor")}
+                  title={translate("fechar_inspetor")}
                   onClick={() => setSelectedLessonId(null)}
                 >
                   <CloseIcon size={16} />
@@ -1051,7 +1053,7 @@ export function AdultRoadmapView({
                 <div className="adult-rm-audition-head">
                   <span className="adult-rm-audition-label">
                     <VolumeIcon size={14} />
-                    Partitura • {selectedLesson.meterLabel} • {selectedLesson.bpmTarget} BPM
+                    {translate("partitura_2")} {selectedLesson.meterLabel} • {selectedLesson.bpmTarget} BPM
                   </span>
 
                   <button
@@ -1071,12 +1073,12 @@ export function AdultRoadmapView({
                     {isAuditioning ? (
                       <>
                         <StopSquareIcon size={12} />
-                        <span>Parar</span>
+                        <span>{translate("parar")}</span>
                       </>
                     ) : (
                       <>
                         <PlayIcon size={12} />
-                        <span>Ouvir Padrão</span>
+                        <span>{translate("ouvir_padrao")}</span>
                       </>
                     )}
                   </button>
@@ -1094,15 +1096,15 @@ export function AdultRoadmapView({
               {/* Technical Specs */}
               <div className="adult-rm-specs-grid">
                 <div className="adult-rm-spec-box">
-                  <span className="adult-rm-spec-label">BPM Alvo</span>
+                  <span className="adult-rm-spec-label">{translate("bpm_alvo")}</span>
                   <strong className="adult-rm-spec-val">{selectedLesson.bpmTarget}</strong>
                 </div>
                 <div className="adult-rm-spec-box">
-                  <span className="adult-rm-spec-label">Voltas</span>
+                  <span className="adult-rm-spec-label">{translate("voltas")}</span>
                   <strong className="adult-rm-spec-val">{selectedLesson.targetLaps}</strong>
                 </div>
                 <div className="adult-rm-spec-box">
-                  <span className="adult-rm-spec-label">Consistência</span>
+                  <span className="adult-rm-spec-label">{translate("consistencia")}</span>
                   <strong className="adult-rm-spec-val">
                     {selectedLesson.consistency.completedRunsCount > 0
                       ? `${selectedLesson.consistency.consistencyAvgPercent}%`
@@ -1113,31 +1115,31 @@ export function AdultRoadmapView({
 
               {/* Real User History Summary for This Lesson */}
               <div className="adult-rm-history-box">
-                <div className="adult-rm-history-title">Seu histórico nesta lição</div>
+                <div className="adult-rm-history-title">{translate("seu_historico_nesta_licao")}</div>
                 {selectedLesson.attempts === 0 ? (
                   <p className="adult-rm-history-empty">
-                    Ainda não praticada. Meta de {selectedLesson.targetLaps} voltas seguidas (inicia em{" "}
-                    {selectedLesson.bpmMin} BPM até {selectedLesson.bpmTarget} BPM).
+                    {translate("ainda_nao_praticada_meta_de")} {selectedLesson.targetLaps} {translate("voltas_seguidas_inicia_em")}{" "}
+                    {selectedLesson.bpmMin} {translate("bpm_ate")} {selectedLesson.bpmTarget} BPM).
                   </p>
                 ) : (
                   <div className="adult-rm-history-metrics">
                     <span>
-                      Sessões: <strong>{selectedLesson.consistency.completedRunsCount}/{selectedLesson.consistency.minRunsForMastery}</strong>
+                      {translate("sessoes_2")} <strong>{selectedLesson.consistency.completedRunsCount}/{selectedLesson.consistency.minRunsForMastery}</strong>
                     </span>
                     <span>
-                      Oscilação: <strong>±{Math.round(selectedLesson.consistency.avgJitterMs)}ms</strong>
+                      {translate("oscilacao")} <strong>±{Math.round(selectedLesson.consistency.avgJitterMs)}ms</strong>
                     </span>
                     <span>
-                      Melhor BPM: <strong>{selectedLesson.bestBpm || selectedLesson.lastBpm}</strong>
+                      {translate("melhor_bpm_2")} <strong>{selectedLesson.bestBpm || selectedLesson.lastBpm}</strong>
                     </span>
                     <span>
                       {selectedLesson.sharp ? (
-                        <PlatinumStar size={22} showText text="Afiado" label="Afiado — Maestria comprovada" />
+                        <PlatinumStar size={22} showText text={translate("afiado")} label={translate("afiado_maestria_comprovada")} />
                       ) : selectedLesson.needsReview ? (
-                        <strong className="adult-rm-rusty-text">Enferrujou — revise!</strong>
+                        <strong className="adult-rm-rusty-text">{translate("enferrujou_revise")}</strong>
                       ) : (
                         <>
-                          Estrelas: <strong>{selectedLesson.stars}/3</strong>
+                          {translate("estrelas")} <strong>{selectedLesson.stars}/3</strong>
                         </>
                       )}
                     </span>
@@ -1147,7 +1149,7 @@ export function AdultRoadmapView({
 
               {/* Required Pieces */}
               <div className="adult-rm-pieces-section">
-                <div className="adult-rm-section-label">Peças Envolvidas</div>
+                <div className="adult-rm-section-label">{translate("pecas_envolvidas")}</div>
                 <div className="adult-rm-pieces-list">
                   {selectedLesson.pieces.map((pieceId) => {
                     const piece = PIECES[pieceId];
@@ -1170,7 +1172,7 @@ export function AdultRoadmapView({
             <div className="adult-rm-drawer-foot">
               <button type="button" className="adult-rm-start-cta" onClick={handleStartSelected}>
                 <PlayIcon size={15} />
-                <span>{selectedLesson.passed ? "Praticar Novamente" : "Iniciar Lição"}</span>
+                <span>{selectedLesson.passed ? translate("praticar_novamente") : translate("iniciar_licao")}</span>
               </button>
             </div>
           </aside>

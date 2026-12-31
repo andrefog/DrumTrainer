@@ -202,7 +202,7 @@ describe("dynamic Mix panel & MIDI Mode", () => {
 
     expect(noAudio.activeSource).toBe("midi");
     expect(noAudio.audioDisabled).toBe(true);
-    expect(noAudio.audioDisabledTitle).toBe(NO_AUDIO_TOOLTIP);
+    expect(noAudio.audioDisabledTitle).toBe(NO_AUDIO_TOOLTIP());
     expect(noAudio.audioDisabledTitle).toBe("Esta música não possui faixa de áudio MP3");
     expect(noAudio.view.kind).toBe("midi");
     if (noAudio.view.kind === "midi") {

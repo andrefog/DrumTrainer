@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import {
   classifyHitDelta,
   DEFAULT_HIT_WINDOW_PRESET,
@@ -27,12 +28,12 @@ export type WaitCountInStyle = Exclude<CountInStyle, "off">;
 
 export const PRACTICE_START_MODE_IDS: readonly PracticeStartMode[] = ["count-in", "first-hit"];
 export const PRACTICE_START_MODE_LABEL: Record<PracticeStartMode, string> = {
-  "count-in": "Contagem",
-  "first-hit": "1º toque",
+  get "count-in"() { return translate("contagem"); },
+  get "first-hit"() { return translate("n_1o_toque"); },
 };
 export const PRACTICE_START_MODE_HINT: Record<PracticeStartMode, string> = {
-  "count-in": "Contagem (1, 2, 1-2-3-4) antes de começar",
-  "first-hit": "Começa direto ao tocar a 1ª nota",
+  get "count-in"() { return translate("contagem_1_2_1_2_3_4_antes_de_comecar"); },
+  get "first-hit"() { return translate("comeca_direto_ao_tocar_a_1a_nota"); },
 };
 
 export type WaitDifficulty = "beginner" | "intermediate" | "full";
@@ -77,19 +78,19 @@ export type WaitChallengeProgress = {
 
 export const WAIT_DIFFICULTY_IDS: readonly WaitDifficulty[] = ["beginner", "intermediate", "full"];
 export const WAIT_DIFFICULTY_LABEL: Record<WaitDifficulty, string> = {
-  beginner: "Iniciante",
-  intermediate: "Intermediário",
-  full: "Completo",
+  get beginner() { return translate("iniciante"); },
+  get intermediate() { return translate("intermediario"); },
+  get full() { return translate("completo"); },
 };
 
 export const WAIT_CHORD_MODE_IDS: readonly WaitChordMode[] = ["together", "free"];
 export const WAIT_CHORD_MODE_LABEL: Record<WaitChordMode, string> = {
-  together: "Junto",
-  free: "Livre",
+  get together() { return translate("junto"); },
+  get free() { return translate("livre"); },
 };
 export const WAIT_CHORD_MODE_HINT: Record<WaitChordMode, string> = {
-  together: "Espera na linha de batida com relógio de atraso real",
-  free: "Fluxo contínuo sem pausar nas notas",
+  get together() { return translate("espera_na_linha_de_batida_com_relogio_de_atraso_real"); },
+  get free() { return translate("fluxo_continuo_sem_pausar_nas_notas"); },
 };
 
 export type WaitStepNote = {
@@ -163,9 +164,9 @@ export type CallResponsePauseId = "none" | "2-beats" | "1-bar";
 export const CALL_RESPONSE_PAUSE_IDS: readonly CallResponsePauseId[] = ["none", "2-beats", "1-bar"];
 
 export const CALL_RESPONSE_PAUSE_LABEL: Record<CallResponsePauseId, string> = {
-  none: "Sem pausa",
-  "2-beats": "2 tempos",
-  "1-bar": "1 compasso",
+  get none() { return translate("sem_pausa"); },
+  get "2-beats"() { return translate("n_2_tempos"); },
+  get "1-bar"() { return translate("n_1_compasso"); },
 };
 
 export type WaitGuideHit = {
@@ -1260,7 +1261,7 @@ export class WaitModeEngine {
     }
 
     if (!this._enabledPieces.has(piece)) {
-      const hint = this.recordOutOfWindowHint("muted_piece", "Peça desativada", null, piece);
+      const hint = this.recordOutOfWindowHint("muted_piece", translate("peca_desativada"), null, piece);
       return {
         accepted: true,
         matchedStepId: null,
@@ -1279,7 +1280,7 @@ export class WaitModeEngine {
       (this.callPhase === "listen" || this.callPhase === "pause") &&
       this.targetInstanceForHit(piece, nowSec) == null
     ) {
-      const hint = this.recordOutOfWindowHint("wait_turn", "Aguarde sua vez", null, piece);
+      const hint = this.recordOutOfWindowHint("wait_turn", translate("aguarde_sua_vez"), null, piece);
       return {
         accepted: true,
         matchedStepId: null,
@@ -1310,7 +1311,7 @@ export class WaitModeEngine {
             const deltaMs = ((liveBeat - nextInst.absBeat) / beatsPerSec) * 1000;
             this.finalizeInstance(nextInst, "miss", deltaMs);
           }
-          const hint = this.recordOutOfWindowHint("outside", "Peça errada", null, piece);
+          const hint = this.recordOutOfWindowHint("outside", translate("peca_errada"), null, piece);
           return {
             accepted: true,
             matchedStepId: null,
@@ -1348,7 +1349,7 @@ export class WaitModeEngine {
           if (newlyMissed) {
             this.finalizeInstance(instance, "miss", deltaMs);
           }
-          const hint = this.recordOutOfWindowHint("outside", "Peça errada", null, piece);
+          const hint = this.recordOutOfWindowHint("outside", translate("peca_errada"), null, piece);
           return {
             accepted: true,
             matchedStepId: null,
@@ -2279,10 +2280,10 @@ export class WaitModeEngine {
     if (nearestDeltaMs !== null && Math.abs(nearestDeltaMs) <= 1500) {
       const rounded = Math.round(nearestDeltaMs);
       return rounded < 0
-        ? this.recordOutOfWindowHint("early", "Cedo", rounded, piece)
-        : this.recordOutOfWindowHint("late", "Tarde", rounded, piece);
+        ? this.recordOutOfWindowHint("early", translate("cedo"), rounded, piece)
+        : this.recordOutOfWindowHint("late", translate("tarde"), rounded, piece);
     }
-    return this.recordOutOfWindowHint("outside", "Fora", null, piece);
+    return this.recordOutOfWindowHint("outside", translate("fora"), null, piece);
   }
 
   private findNextUncompletedInstance(nowSec: number): WaitStepInstance | null {

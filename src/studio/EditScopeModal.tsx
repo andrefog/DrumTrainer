@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useEffect } from "react";
 import { CloseIcon } from "../ui/toolIcons";
 import { formatExcerptRange } from "./sliceChart";
@@ -55,12 +56,12 @@ export function EditScopeModal({
         onClick={(event) => event.stopPropagation()}
       >
         <header className="studio-scope-head">
-          <h2 id="studio-scope-title">O que você quer abrir no Editor?</h2>
+          <h2 id="studio-scope-title">{translate("o_que_voce_quer_abrir_no_editor")}</h2>
           <button
             type="button"
             className="studio-scope-close"
-            aria-label="Fechar"
-            title="Fechar"
+            aria-label={translate("fechar")}
+            title={translate("fechar")}
             onClick={onClose}
           >
             <CloseIcon />
@@ -74,10 +75,10 @@ export function EditScopeModal({
             data-scope-choice="excerpt"
             onClick={() => onSelect("excerpt")}
           >
-            <strong>Apenas o trecho selecionado ({rangeLabel})</strong>
+            <strong>{translate("apenas_o_trecho_selecionado")}{rangeLabel})</strong>
             <span>
-              Cria um rascunho ajustado com {barCount}{" "}
-              {barCount === 1 ? "compasso" : "compassos"} a partir do compasso 1.
+              {translate("cria_um_rascunho_ajustado_com")} {barCount}{" "}
+              {barCount === 1 ? translate("compasso") : translate("compassos")} {translate("a_partir_do_compasso_1")}
             </span>
           </button>
 
@@ -87,14 +88,14 @@ export function EditScopeModal({
             data-scope-choice="full"
             onClick={() => onSelect("full")}
           >
-            <strong>Música inteira ({songLabel})</strong>
-            <span>Abre a partitura completa posicionada no compasso {from + 1}.</span>
+            <strong>{translate("musica_inteira_2")}{songLabel})</strong>
+            <span>{translate("abre_a_partitura_completa_posicionada_no_compasso")} {from + 1}.</span>
           </button>
         </div>
 
         <footer className="studio-scope-foot">
           <button type="button" className="studio-scope-cancel" onClick={onClose}>
-            Cancelar
+            {translate("cancelar")}
           </button>
         </footer>
       </div>

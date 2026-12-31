@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 /** Bytes of a package audio file, fetched from the blob URL the importer already holds. */
 
 export type NamedAudioUrl = { role: string; url: string; name: string };
@@ -14,7 +15,7 @@ export function firstAudioOf(files: readonly NamedAudioUrl[]): { url: string; na
 
 export async function fileFromUrl(url: string, name: string): Promise<File> {
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`Não consegui ler o áudio (${response.status}).`);
+  if (!response.ok) throw new Error(translate("nao_consegui_ler_o_audio", { v0: response.status }));
   const blob = await response.blob();
   return new File([blob], name || "audio", { type: blob.type || "application/octet-stream" });
 }

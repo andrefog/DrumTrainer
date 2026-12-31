@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { musicalSecondsAtBeat, normalizeTempoMap } from "../song/time";
 import type { Song } from "../song/types";
 
@@ -27,8 +28,8 @@ export type SyncEstimate = {
 
 export function formatOffsetMs(ms: number): string {
   const rounded = Math.round(ms);
-  if (rounded > 0) return `+${rounded} ms`;
-  return `${rounded} ms`;
+  if (rounded > 0) return translate("ms", { rounded });
+  return translate("ms_5", { rounded });
 }
 
 /** Musical times of the chart notes, without the current offset baked in. */
@@ -68,7 +69,7 @@ export function estimateOffset(input: {
       applied: false,
       kind: "none",
       fallback: false,
-      message: "Abra um chart com notas de bateria e um áudio para sincronizar.",
+      message: translate("abra_um_chart_com_notas_de_bateria_e_um_audio_para_sincr"),
     };
   }
 
@@ -81,7 +82,7 @@ export function estimateOffset(input: {
       applied: false,
       kind: input.kind,
       fallback: false,
-      message: "O áudio está em silêncio. Não deu para sincronizar.",
+      message: translate("o_audio_esta_em_silencio_nao_deu_para_sincronizar"),
     };
   }
 
@@ -274,9 +275,9 @@ function scoreLag(
 
 function syncMessage(offsetMs: number, kind: SyncKind, fallback: boolean): string {
   const value = formatOffsetMs(offsetMs);
-  if (kind === "drums" && !fallback) return `Encaixe automático: ${value} pela bateria separada.`;
-  if (kind === "drums") return `Encaixe pelo primeiro ataque da bateria: ${value}.`;
-  const hint = " Separar a bateria com o Demucs deixa o encaixe bem mais preciso.";
-  if (fallback) return `Encaixe pelo primeiro ataque do áudio: ${value}.${hint}`;
-  return `Encaixe automático: ${value}.${hint}`;
+  if (kind === "drums" && !fallback) return translate("encaixe_automatico_pela_bateria_separada", { value });
+  if (kind === "drums") return translate("encaixe_pelo_primeiro_ataque_da_bateria", { value });
+  const hint = translate("separar_a_bateria_com_o_demucs_deixa_o_encaixe_bem_mais_");
+  if (fallback) return translate("encaixe_pelo_primeiro_ataque_do_audio", { value, hint });
+  return translate("encaixe_automatico", { value, hint });
 }

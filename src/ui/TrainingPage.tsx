@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useCallback, useMemo, useState } from "react";
 import type { GameEngine } from "../engine/GameEngine";
 import type { WaitPassReport } from "../engine/waitMode";
@@ -179,9 +180,9 @@ export function TrainingPage({
       const saved = onDrillPassComplete(session.drill, report);
       if (!saved) return;
       const badge = saved.platinum
-        ? "★ PLATINA!"
+        ? translate("platina_2")
         : "★".repeat(saved.stars) + "☆".repeat(3 - saved.stars);
-      toast.show(`${badge} ${saved.accuracy}% • ${report.bpm} BPM`);
+      toast.show(translate("bpm_5", { badge, v1: saved.accuracy, v2: report.bpm }));
     },
     [onDrillPassComplete, session, toast],
   );
@@ -212,7 +213,7 @@ export function TrainingPage({
           timingTolerance={timingTolerance}
           theme={theme}
           mascotChoice={mascotChoice}
-          backLabel="← Treinos"
+          backLabel={translate("treinos_2")}
           warmup={warmup}
           useUniversalStickingNotation={useUniversalStickingNotation}
           leftHanded={leftHanded}

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { getAllThemes, getThemeById, type ThemeDefinition, type ThemeId } from "../theme/themes";
 import { useTheme } from "../theme/useTheme";
@@ -36,7 +37,7 @@ export function ThemePickerView({
   placement = "down",
   align = "left",
   fullWidth = false,
-  ariaLabel = "Tema visual",
+  ariaLabel = translate("tema_visual"),
   onToggle,
   onPreview,
   onSelect,
@@ -55,7 +56,7 @@ export function ThemePickerView({
         data-testid="theme-picker-trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`${ariaLabel}: ${activeTheme.label}`}
+        aria-label={translate("msg_0986a298", { ariaLabel, v1: activeTheme.label })}
         onClick={onToggle}
       >
         <span className="dt-theme-trigger-left">
@@ -129,7 +130,7 @@ export function ThemePickerButton({
   placement = "down",
   align = "left",
   fullWidth = false,
-  ariaLabel = "Tema visual",
+  ariaLabel = translate("tema_visual"),
 }: {
   value: ThemeId;
   onChange: (next: ThemeId) => void;

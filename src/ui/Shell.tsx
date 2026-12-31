@@ -1,3 +1,6 @@
+import { useI18n } from "../i18n/I18nProvider";
+import { intlLocaleFor } from "../i18n/locales";
+import { setActiveLocale, translate } from "../i18n/runtime";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   AUDIO_OUTPUT_PROFILE_META,
@@ -123,6 +126,7 @@ export function Shell() {
   const ui = useUiPrefs();
   const profiles = useProfiles();
   const global = useGlobalSettings();
+  const i18n = useI18n();
   const [picking, setPicking] = useState(true);
   const [globalModalTab, setGlobalModalTab] = useState<GlobalSettingsTabId | null>(null);
   const [sessionSync, setSessionSync] = useState<SessionSyncByProfile>(() => readSessionSyncByProfile());
@@ -185,6 +189,12 @@ export function Shell() {
   const [colorProfile, setColorProfile] = useState<KitProfileId>("generic");
   const applied = useRef<{ id: string; engine: typeof trainer.engine } | null>(null);
   const player = profiles.active;
+  const homeLocale = global.settings.system.locale;
+  const profileLocale = player?.locale ?? homeLocale;
+  useEffect(() => {
+    const next = picking || !player ? homeLocale : profileLocale;
+    setActiveLocale(next);
+  }, [picking, player, homeLocale, profileLocale]);
   const activeProfileId = player?.id ?? null;
   const activeSongEntry = activeSongHolder.profileId === activeProfileId ? activeSongHolder.entry : null;
   const shelf = useSongShelf(activeProfileId);
@@ -319,7 +329,7 @@ export function Shell() {
     if (!profile) {
       setMenu(false);
       setPicking(true);
-      const error = "Selecione um perfil para abrir o Estúdio.";
+      const error = translate("selecione_um_perfil_para_abrir_o_estudio");
       shellToast.show(error);
       return { ok: false, error };
     }
@@ -335,7 +345,7 @@ export function Shell() {
         sourceSongId: activeSongEntry?.id,
       });
       if (!source) {
-        const error = "Nenhuma música carregada para abrir no Estúdio.";
+        const error = translate("nenhuma_musica_carregada_para_abrir_no_estudio");
         shellToast.show(error);
         return { ok: false, error };
       }
@@ -349,8 +359,8 @@ export function Shell() {
       openStudio(openFullSongEditorSession(source, profile, focusBar));
       return { ok: true };
     } catch (caught) {
-      const detail = caught instanceof Error ? caught.message : "tente novamente.";
-      const error = `Não foi possível abrir esta música no Estúdio: ${detail}`;
+      const detail = caught instanceof Error ? caught.message : translate("tente_novamente");
+      const error = translate("nao_foi_possivel_abrir_esta_musica_no_estudio", { detail });
       shellToast.show(error);
       return { ok: false, error };
     }
@@ -359,13 +369,13 @@ export function Shell() {
   function editPracticeInStudio(passage: WaitPassage) {
     try {
       if (!passage) {
-        shellToast.show("Nenhum treino carregado para abrir no Estúdio.");
+        shellToast.show(translate("nenhum_treino_carregado_para_abrir_no_estudio"));
         return;
       }
       openStudio(openPracticeForkSession(passageToChart(passage), passage.title));
     } catch (caught) {
-      const detail = caught instanceof Error ? caught.message : "tente novamente.";
-      shellToast.show(`Não foi possível abrir o treino no Estúdio: ${detail}`);
+      const detail = caught instanceof Error ? caught.message : translate("tente_novamente");
+      shellToast.show(translate("nao_foi_possivel_abrir_o_treino_no_estudio", { detail }));
     }
   }
 
@@ -414,7 +424,7 @@ export function Shell() {
     const entry: Omit<SavedSongEntry, "openedAt" | "favoritedAt"> = {
       id,
       kind: "local",
-      title: song.title || "Sem título",
+      title: song.title || translate("sem_titulo"),
       artist: song.artist ?? "",
       localChartId: chartId,
     };
@@ -433,7 +443,7 @@ export function Shell() {
     const entry: Omit<SavedSongEntry, "openedAt" | "favoritedAt"> = {
       id: songId,
       kind: "preset",
-      title: scoreById(id)?.title ?? "Treino livre",
+      title: scoreById(id)?.title ?? translate("treino_livre"),
       artist: "",
       presetId: id,
     };
@@ -458,7 +468,7 @@ export function Shell() {
     trainer.importer.load(named);
     const song = trainer.importer.songForDisk();
     if (!song) {
-      setMenuError(trainer.importer.error || "Não consegui abrir esse arquivo.");
+      setMenuError(trainer.importer.error || translate("nao_consegui_abrir_esse_arquivo"));
       return;
     }
     setMenuError("");
@@ -474,7 +484,7 @@ export function Shell() {
         ? {
             id: enchorSongId(hit.md5),
             kind: "enchor",
-            title: hit.title || song.title || "Sem título",
+            title: hit.title || song.title || translate("sem_titulo"),
             artist: hit.artist || song.artist || "",
             charter: hit.charter,
             durationLabel: hit.durationLabel,
@@ -485,7 +495,7 @@ export function Shell() {
         : {
             id: fileSongId(firstFile?.name || song.title || "chart", totalBytes),
             kind: "file",
-            title: song.title || firstFile?.name || "Sem título",
+            title: song.title || firstFile?.name || translate("sem_titulo"),
             artist: song.artist ?? "",
             fileName: firstFile?.name,
             albumArtUrl: trainer.importer.artUrl,
@@ -546,11 +556,11 @@ export function Shell() {
           return;
         }
         if (!opts?.silent) {
-          setMenuError("Esse arquivo não está mais no cache do navegador. Abra o arquivo novamente.");
+          setMenuError(translate("esse_arquivo_nao_esta_mais_no_cache_do_navegador_abra_o_"));
         }
       } catch (err) {
         if (!opts?.silent) {
-          setMenuError(err instanceof Error ? err.message : "Não consegui abrir essa música.");
+          setMenuError(err instanceof Error ? err.message : translate("nao_consegui_abrir_essa_musica"));
         }
       } finally {
         setShelfBusyId(null);
@@ -598,7 +608,7 @@ export function Shell() {
     return {
       id: presetSongId(trainer.presetId),
       kind: "preset",
-      title: preset?.title ?? "Treino livre",
+      title: preset?.title ?? translate("treino_livre"),
       artist: "",
       presetId: trainer.presetId,
     };
@@ -655,7 +665,7 @@ export function Shell() {
       profiles.refresh();
       return {
         ok: true,
-        message: `Backup restaurado com sucesso (${parsed.summary.profileCount} ${parsed.summary.profileCount === 1 ? "perfil" : "perfis"}).`,
+        message: translate("backup_restaurado_com_sucesso", { v0: parsed.summary.profileCount, v1: parsed.summary.profileCount === 1 ? translate("perfil") : translate("perfis") }),
       };
     },
     [global, profiles],
@@ -712,8 +722,8 @@ export function Shell() {
     setSyncActionBanner(null);
     shellToast.show(
       nextProfile === "bluetooth"
-        ? `Saída Bluetooth (~${ms} ms) · retorno dos pads desligado`
-        : `Saída Cabo P2 (${ms} ms)`,
+        ? translate("saida_bluetooth_ms_retorno_dos_pads_desligado", { ms })
+        : translate("saida_cabo_p2_ms", { ms }),
       3200,
     );
   }, [global, sessionSync, shellToast]);
@@ -774,7 +784,7 @@ export function Shell() {
           ...prev,
           [profileId]: { synced: true, overrideMs: prev[profileId].overrideMs },
         }));
-        shellToast.show(`Sincronia OK (${prevEffectiveMs} ms)`, 2600, "success");
+        shellToast.show(translate("sincronia_ok_ms", { prevEffectiveMs }), 2600, "success");
       } else {
         commitSessionSync((prev) => ({
           ...prev,
@@ -821,8 +831,8 @@ export function Shell() {
     const entry: Omit<SavedSongEntry, "openedAt" | "favoritedAt"> = {
       id,
       kind: "local",
-      title: FINAL_BOSS_TITLE,
-      artist: "Final Boss",
+      title: FINAL_BOSS_TITLE(),
+      artist: translate("final_boss_2"),
     };
     const payload: SongPayloadInput = { kind: "local", song: bossSong };
     setActiveSongHolder({ profileId: activeProfileId, entry });
@@ -843,8 +853,8 @@ export function Shell() {
     const entry: Omit<SavedSongEntry, "openedAt" | "favoritedAt"> = {
       id,
       kind: "local",
-      title: EXTRA_STAGE_TITLE,
-      artist: "Extra Stage",
+      title: EXTRA_STAGE_TITLE(),
+      artist: translate("extra_stage_2"),
     };
     const payload: SongPayloadInput = { kind: "local", song: extraSong };
     setActiveSongHolder({ profileId: activeProfileId, entry });
@@ -916,7 +926,7 @@ export function Shell() {
         const unlockedNow = profiles.store.unlockExtraStage(player.id);
         if (unlockedNow) {
           shouldRefreshProfiles = true;
-          shellToast.show(`⚡ 100% PERFEITO! EXTRA STAGE secreto desbloqueado: ${EXTRA_STAGE_TITLE}!`);
+          shellToast.show(translate("n_100_perfeito_extra_stage_secreto_desbloqueado", { EXTRA_STAGE_TITLE: EXTRA_STAGE_TITLE() }));
         }
       }
     }
@@ -1095,7 +1105,7 @@ export function Shell() {
           useUniversalStickingNotation={player?.prefs.useUniversalStickingNotation ?? true}
           leftHanded={player?.prefs.leftHanded ?? false}
           autoStickingDefault={player?.prefs.autoStickingDefault ?? false}
-          locale={global.settings.system.locale}
+          locale={intlLocaleFor(i18n.locale)}
           judgeDifficulty={judgeDifficulty}
           onJudgeDifficulty={(next) => save({ judgeDifficulty: next })}
           timingTolerance={timingTolerance}
@@ -1281,7 +1291,7 @@ export function Shell() {
                 });
                 if (flushed && flushed.newlyUnlocked.length > 0) {
                   const first = flushed.newlyUnlocked[0]!;
-                  shellToast.show(`🏆 Conquista desbloqueada: ${first.title} (${first.tierLabel})!`, 4500, "success");
+                  shellToast.show(translate("conquista_desbloqueada", { v0: first.title, v1: first.tierLabel }), 4500, "success");
                 }
               }
               profiles.refresh();
@@ -1336,7 +1346,7 @@ export function Shell() {
             streakGlow={streakGlow}
             sheetBgColor={sheetBgColor}
             regionChoice={player.prefs.region}
-            regionLabel={player.prefs.region === "auto" ? "Automático" : REGION_LABEL[player.prefs.region]}
+            regionLabel={player.prefs.region === "auto" ? translate("automatico") : REGION_LABEL[player.prefs.region]}
             regionAutomatic={false}
             festivity={player.prefs.festivity}
             visualEffects={player.prefs.visualEffects}
@@ -1410,6 +1420,14 @@ export function Shell() {
             onTimingTolerance={(next) => save({ timingTolerance: next })}
             onUniversalStickingNotation={(on) => save({ useUniversalStickingNotation: on })}
             onLeftHanded={(on) => save({ leftHanded: on })}
+            profileLocale={profileLocale}
+            onProfileLocale={(locale) => {
+              const res = profiles.store.patchAppearance(player.id, { locale });
+              if (res.ok) {
+                profiles.refresh();
+                setActiveLocale(locale);
+              }
+            }}
             onAutoStickingDefault={(on) => save({ autoStickingDefault: on })}
             onShowGrooveCard={(on) => save({ showGrooveCard: on })}
             onBandFollowDrummer={(on) => save({ bandFollowDrummer: on })}
@@ -1504,7 +1522,7 @@ export function Shell() {
           />
         ) : null}
         {summaryVisible && trainer.openSummary ? (
-          <Modal title="Resumo da música" className="is-summary-modal" onClose={handleCloseSummary}>
+          <Modal title={translate("resumo_da_musica")} className="is-summary-modal" onClose={handleCloseSummary}>
             <SummaryModal
               summary={trainer.openSummary}
               experienceMode={experienceMode}
@@ -1553,6 +1571,11 @@ export function Shell() {
             onReadThemeFrequency={startTheme.readFrequencyData}
             onOpenGlobalSettings={(tab = "midi") => setGlobalModalTab(tab)}
             onChange={profiles.refresh}
+            homeLocale={homeLocale}
+            onHomeLocale={(locale) => {
+              global.patchSystem({ locale });
+              setActiveLocale(locale);
+            }}
             onDone={() => {
               startTheme.fadeOut();
               if (global.settings.audio.drumKitMode === "acoustic") {
@@ -1602,9 +1625,9 @@ export function Shell() {
         {syncActionBanner ? (
           <div className="session-sync-action-bar" role="status" aria-live="polite" data-screen="session-sync-banner">
             <span className="session-sync-action-text">
-              Sincronia da sessão ({AUDIO_OUTPUT_PROFILE_META[syncActionBanner.profile].shortBadge}):{" "}
+              {translate("sincronia_da_sessao_2")}{AUDIO_OUTPUT_PROFILE_META[syncActionBanner.profile].shortBadge}):{" "}
               <strong>{syncActionBanner.measuredMs} ms</strong>{" "}
-              <small>(anterior: {syncActionBanner.previousMs} ms)</small>
+              <small>{translate("anterior")} {syncActionBanner.previousMs} {translate("ms_2")}</small>
             </span>
             <div className="session-sync-action-btns">
               <button
@@ -1618,13 +1641,13 @@ export function Shell() {
                   });
                   setSyncActionBanner(null);
                   shellToast.show(
-                    `${AUDIO_OUTPUT_PROFILE_META[target.profile].label} salvo em ${target.measuredMs} ms`,
+                    translate("salvo_em_ms", { v0: AUDIO_OUTPUT_PROFILE_META[target.profile].label, v1: target.measuredMs }),
                     2800,
                     "success",
                   );
                 }}
               >
-                Salvar no perfil
+                {translate("salvar_no_perfil")}
               </button>
               <button
                 type="button"
@@ -1639,15 +1662,15 @@ export function Shell() {
                   }));
                   trainer.engine.clock.setLatency(target.previousMs);
                   setSyncActionBanner(null);
-                  shellToast.show(`Mantido em ${target.previousMs} ms`, 2400);
+                  shellToast.show(translate("mantido_em_ms", { v0: target.previousMs }), 2400);
                 }}
               >
-                Manter anterior / Desfazer
+                {translate("manter_anterior_desfazer")}
               </button>
               <button
                 type="button"
                 className="session-sync-mini-close"
-                aria-label="Fechar aviso de sincronia"
+                aria-label={translate("fechar_aviso_de_sincronia")}
                 onClick={() => setSyncActionBanner(null)}
               >
                 ✕

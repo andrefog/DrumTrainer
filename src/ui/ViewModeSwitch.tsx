@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { VisualMode } from "../types/score";
 import { FiveLineStaffIcon, FlatHighwayIcon, PerspectiveHighwayIcon } from "./toolIcons";
 
@@ -6,14 +7,14 @@ const VIEW_MODES: {
   label: string;
   Icon: typeof PerspectiveHighwayIcon;
 }[] = [
-  { id: "rockband", label: "Vista 3D", Icon: PerspectiveHighwayIcon },
-  { id: "melodics", label: "Vista 2D", Icon: FlatHighwayIcon },
-  { id: "staff", label: "Só partitura", Icon: FiveLineStaffIcon },
+  { id: "rockband", get label() { return translate("vista_3d"); }, Icon: PerspectiveHighwayIcon },
+  { id: "melodics", get label() { return translate("vista_2d"); }, Icon: FlatHighwayIcon },
+  { id: "staff", get label() { return translate("so_partitura"); }, Icon: FiveLineStaffIcon },
 ];
 
 export function ViewModeSwitch({ mode, onMode }: { mode: VisualMode; onMode: (mode: VisualMode) => void }) {
   return (
-    <div className="view-switch" role="group" aria-label="Modo visual" data-screen="view-mode">
+    <div className="view-switch" role="group" aria-label={translate("modo_visual")} data-screen="view-mode">
       {VIEW_MODES.map(({ id, label, Icon }) => (
         <button
           key={id}

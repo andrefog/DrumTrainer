@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { hitTrace, type HitTraceSnapshot } from "../debug/hitTrace";
 import { ClearIcon, CloseIcon, ExportIcon, RecordIcon, StopIcon } from "./toolIcons";
@@ -84,31 +85,31 @@ export function HitTraceTopBarBlock() {
     <div
       className={`top-trace${snap.recording ? " is-recording" : ""}`}
       role="group"
-      aria-label="Controles do modo Trace"
+      aria-label={translate("controles_do_modo_trace")}
       data-screen="top-trace"
     >
-      <span className="top-trace-tag" title="Eventos capturados no Trace">
+      <span className="top-trace-tag" title={translate("eventos_capturados_no_trace")}>
         <span className="top-trace-dot" aria-hidden="true" />
-        <span>Trace</span>
+        <span>{translate("trace")}</span>
         <strong>{snap.eventCount}</strong>
       </span>
       <button
         type="button"
         className={`top-trace-btn${snap.recording ? " is-stop" : " is-rec"}`}
         aria-pressed={snap.recording}
-        aria-label={snap.recording ? "Parar de gravar trace" : "Começar a gravar trace"}
-        title={snap.recording ? "Parar de gravar trace" : "Começar a gravar trace"}
+        aria-label={snap.recording ? translate("parar_de_gravar_trace") : translate("comecar_a_gravar_trace")}
+        title={snap.recording ? translate("parar_de_gravar_trace") : translate("comecar_a_gravar_trace")}
         onClick={() => hitTrace.toggle()}
       >
         {snap.recording ? <StopIcon /> : <RecordIcon />}
-        <span>{snap.recording ? "Parar" : "Gravar"}</span>
+        <span>{snap.recording ? translate("parar") : translate("gravar")}</span>
       </button>
       <button
         type="button"
         className="top-trace-btn is-icon"
         disabled={!hasEvents}
-        aria-label="Limpar trace"
-        title="Limpar trace"
+        aria-label={translate("limpar_trace")}
+        title={translate("limpar_trace")}
         onClick={() => hitTrace.clear()}
       >
         <ClearIcon />
@@ -117,18 +118,18 @@ export function HitTraceTopBarBlock() {
         type="button"
         className="top-trace-btn"
         disabled={!hasEvents}
-        aria-label="Copiar resumo do trace"
-        title="Copiar resumo do trace"
+        aria-label={translate("copiar_resumo_do_trace")}
+        title={translate("copiar_resumo_do_trace")}
         onClick={() => void handleCopy()}
       >
-        <span>{copied ? "Copiado!" : "Copiar"}</span>
+        <span>{copied ? translate("copiado") : translate("copiar")}</span>
       </button>
       <button
         type="button"
         className="top-trace-btn is-icon"
         disabled={!hasEvents}
-        aria-label="Baixar JSON do trace"
-        title="Baixar JSON do trace"
+        aria-label={translate("baixar_json_do_trace")}
+        title={translate("baixar_json_do_trace")}
         onClick={() => downloadJsonFile(hitTrace.exportJson())}
       >
         <ExportIcon />
@@ -136,8 +137,8 @@ export function HitTraceTopBarBlock() {
       <button
         type="button"
         className="top-trace-btn is-icon is-close"
-        aria-label="Desativar modo Trace"
-        title="Desativar modo Trace"
+        aria-label={translate("desativar_modo_trace")}
+        title={translate("desativar_modo_trace")}
         onClick={() => hitTrace.setEnabled(false)}
       >
         <CloseIcon />
@@ -161,12 +162,12 @@ export function HitTraceMidiSection() {
 
   const handleCopy = useCallback(async () => {
     const ok = await copyTextToClipboard(hitTrace.formatSummaryText());
-    setNotice(ok ? "Resumo copiado!" : "Não foi possível copiar automaticamente.");
+    setNotice(ok ? translate("resumo_copiado") : translate("nao_foi_possivel_copiar_automaticamente"));
   }, []);
 
   const handleDownload = useCallback(() => {
     downloadJsonFile(hitTrace.exportJson());
-    setNotice("Arquivo JSON baixado.");
+    setNotice(translate("arquivo_json_baixado"));
   }, []);
 
   const hasEvents = snap.eventCount > 0;
@@ -181,10 +182,9 @@ export function HitTraceMidiSection() {
     <section className="gset-card gset-trace-card" data-trace-controls="1">
       <div className="gset-card-head">
         <div>
-          <h3 className="gset-card-title">Gravador de Trace MIDI</h3>
+          <h3 className="gset-card-title">{translate("gravador_de_trace_midi")}</h3>
           <p className="gset-card-sub">
-            Captura entrada bruta, filtros e julgamento (últimos {snap.capacity} eventos) para diagnosticar
-            duplas/trios no tablet.
+            {translate("captura_entrada_bruta_filtros_e_julgamento_ultimos")} {snap.capacity} {translate("eventos_para_diagnosticar_duplas_trios_no_tablet")}
           </p>
         </div>
         <span
@@ -193,48 +193,48 @@ export function HitTraceMidiSection() {
           aria-live="polite"
         >
           <span className="gset-trace-dot" aria-hidden="true" />
-          {snap.recording ? `Gravando · ${snap.eventCount}` : `${snap.eventCount} eventos`}
+          {snap.recording ? translate("gravando", { v0: snap.eventCount }) : translate("eventos", { v0: snap.eventCount })}
         </span>
       </div>
 
       <label className="gset-toggle">
         <input
           type="checkbox"
-          aria-label="Ativar modo Trace na barra de jogo"
+          aria-label={translate("ativar_modo_trace_na_barra_de_jogo")}
           checked={snap.enabled}
           onChange={(event) => hitTrace.setEnabled(event.target.checked)}
         />
         <span>
-          <strong>Ativar modo Trace na barra de jogo</strong>
-          <small>Exibe os botões de Gravar, Parar, Limpar e Copiar diretamente no topo da tela principal.</small>
+          <strong>{translate("ativar_modo_trace_na_barra_de_jogo")}</strong>
+          <small>{translate("exibe_os_botoes_de_gravar_parar_limpar_e_copiar_diretame")}</small>
         </span>
       </label>
 
       <label className="gset-toggle">
         <input
           type="checkbox"
-          aria-label="Gravar apenas tocando"
+          aria-label={translate("gravar_apenas_tocando")}
           checked={snap.recordOnlyWhilePlaying}
           onChange={(event) => hitTrace.setRecordOnlyWhilePlaying(event.target.checked)}
         />
         <span>
-          <strong>Gravar apenas tocando</strong>
+          <strong>{translate("gravar_apenas_tocando")}</strong>
           <small>
-            Ignora batidas fora do Play para que testes antes ou depois da música não sobrescrevam o trace.
+            {translate("ignora_batidas_fora_do_play_para_que_testes_antes_ou_dep")}
           </small>
         </span>
       </label>
 
       {hasEvents || snap.counters.cc4Count > 0 || snap.counters.otherMidiCount > 0 ? (
         <div className="gset-trace-stats">
-          <span>Inputs: <strong>{snap.counters.totalInputs}</strong></span>
-          <span>Bloqueados: <strong>{blockedTotal}</strong></span>
-          <span>Misses: <strong>{snap.counters.notesMissed}</strong></span>
+          <span>{translate("inputs")} <strong>{snap.counters.totalInputs}</strong></span>
+          <span>{translate("bloqueados")} <strong>{blockedTotal}</strong></span>
+          <span>{translate("misses")} <strong>{snap.counters.notesMissed}</strong></span>
           {snap.counters.crosstalkBypassed > 0 ? (
-            <span>Protegidos (acorde): <strong>{snap.counters.crosstalkBypassed}</strong></span>
+            <span>{translate("protegidos_acorde")} <strong>{snap.counters.crosstalkBypassed}</strong></span>
           ) : null}
           {snap.counters.cc4Count > 0 ? (
-            <span>CC4 pedal: <strong>{snap.counters.cc4Count}</strong></span>
+            <span>{translate("cc4_pedal")} <strong>{snap.counters.cc4Count}</strong></span>
           ) : null}
         </div>
       ) : null}
@@ -246,7 +246,7 @@ export function HitTraceMidiSection() {
           aria-pressed={snap.recording}
           onClick={() => hitTrace.toggle()}
         >
-          {snap.recording ? "Parar trace" : "Iniciar trace"}
+          {snap.recording ? translate("parar_trace") : translate("iniciar_trace")}
         </button>
         <button
           type="button"
@@ -254,7 +254,7 @@ export function HitTraceMidiSection() {
           disabled={!hasEvents}
           onClick={() => void handleCopy()}
         >
-          Copiar resumo
+          {translate("copiar_resumo")}
         </button>
         <button
           type="button"
@@ -262,7 +262,7 @@ export function HitTraceMidiSection() {
           disabled={!hasEvents}
           onClick={handleDownload}
         >
-          Baixar JSON
+          {translate("baixar_json")}
         </button>
         <button
           type="button"
@@ -270,10 +270,10 @@ export function HitTraceMidiSection() {
           disabled={!hasEvents}
           onClick={() => {
             hitTrace.clear();
-            setNotice("Trace limpo.");
+            setNotice(translate("trace_limpo"));
           }}
         >
-          Limpar
+          {translate("limpar")}
         </button>
       </div>
 
@@ -312,50 +312,50 @@ export function HitTraceFloatingPill({ hidden = false }: { hidden?: boolean }) {
     <div
       className={`hit-trace-pill${snap.recording ? " is-recording" : " is-paused"}`}
       role="region"
-      aria-label="Controles do modo Trace ativo"
+      aria-label={translate("controles_do_modo_trace_ativo")}
       data-trace-pill="1"
     >
       <span className="hit-trace-pill-status">
         <span className="hit-trace-pill-dot" aria-hidden="true" />
         <span>
-          {snap.recording ? "Trace" : "Trace pronto"} · <strong>{snap.eventCount}</strong>
+          {snap.recording ? translate("trace") : translate("trace_pronto")} · <strong>{snap.eventCount}</strong>
         </span>
       </span>
       <button
         type="button"
         className={`hit-trace-pill-btn${snap.recording ? " is-stop" : " is-rec"}`}
-        aria-label={snap.recording ? "Parar de gravar trace" : "Começar a gravar trace"}
-        title={snap.recording ? "Parar de gravar trace" : "Começar a gravar trace"}
+        aria-label={snap.recording ? translate("parar_de_gravar_trace") : translate("comecar_a_gravar_trace")}
+        title={snap.recording ? translate("parar_de_gravar_trace") : translate("comecar_a_gravar_trace")}
         onClick={() => hitTrace.toggle()}
       >
-        {snap.recording ? "Parar" : "Gravar"}
+        {snap.recording ? translate("parar") : translate("gravar")}
       </button>
       <button
         type="button"
         className="hit-trace-pill-btn"
         disabled={snap.eventCount === 0}
-        aria-label="Limpar trace"
-        title="Limpar trace"
+        aria-label={translate("limpar_trace")}
+        title={translate("limpar_trace")}
         onClick={() => hitTrace.clear()}
       >
-        Limpar
+        {translate("limpar")}
       </button>
       <button
         type="button"
         className="hit-trace-pill-btn"
         disabled={snap.eventCount === 0}
-        aria-label="Copiar resumo do trace"
-        title="Copiar resumo do trace"
+        aria-label={translate("copiar_resumo_do_trace")}
+        title={translate("copiar_resumo_do_trace")}
         onClick={() => void handleCopy()}
       >
-        {copied ? "Copiado!" : "Copiar"}
+        {copied ? translate("copiado") : translate("copiar")}
       </button>
       <button
         type="button"
         className="hit-trace-pill-btn"
         disabled={snap.eventCount === 0}
-        aria-label="Baixar JSON do trace"
-        title="Baixar JSON do trace"
+        aria-label={translate("baixar_json_do_trace")}
+        title={translate("baixar_json_do_trace")}
         onClick={() => downloadJsonFile(hitTrace.exportJson())}
       >
         JSON
@@ -363,8 +363,8 @@ export function HitTraceFloatingPill({ hidden = false }: { hidden?: boolean }) {
       <button
         type="button"
         className="hit-trace-pill-btn is-close"
-        aria-label="Desativar modo Trace"
-        title="Desativar modo Trace"
+        aria-label={translate("desativar_modo_trace")}
+        title={translate("desativar_modo_trace")}
         onClick={() => hitTrace.setEnabled(false)}
       >
         ×

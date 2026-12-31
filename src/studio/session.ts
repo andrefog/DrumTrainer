@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { chartBarCount, cloneChart, emptyChart, newSongId, type CustomSongRecord, type LibrarySong, type SongChart, type SongOrigin, type SongVisibility, type StudioProfile } from "./types";
 import type { CustomSongsRepository } from "./customSongsStorage";
 import { createEditorBaseline, type EditorSavedBaseline } from "./editorReturn";
@@ -32,10 +33,10 @@ export function createBlankSession(): EditorSession {
   return {
     kind: "create",
     recordId: null,
-    chart: emptyChart("Nova música"),
+    chart: emptyChart(translate("nova_musica")),
     visibility: "private",
     origin: "composed",
-    sourceTitle: "Nova música",
+    sourceTitle: translate("nova_musica"),
     sourceAuthorLabel: "",
     initialBar: 0,
   };
@@ -59,7 +60,7 @@ export function openOwnSongSession(record: CustomSongRecord, initialBar = 0): Ed
 
 export function openPracticeForkSession(chart: ReturnType<typeof cloneChart>, title: string): EditorSession {
   const next = cloneChart(chart);
-  next.title = `${title} (Minha versão)`;
+  next.title = translate("minha_versao", { title });
   return {
     kind: "fork",
     recordId: null,
@@ -68,7 +69,7 @@ export function openPracticeForkSession(chart: ReturnType<typeof cloneChart>, ti
     origin: "adjusted",
     sourceSongId: `practice:${title}`,
     sourceTitle: title,
-    sourceAuthorLabel: "o treino atual",
+    sourceAuthorLabel: translate("o_treino_atual"),
     initialBar: 0,
   };
 }
@@ -102,7 +103,7 @@ export function openFullSongEditorSession(
     return openOwnSongSession(source.ownedRecord, initialBar);
   }
   const chart = cloneChart(source.chart);
-  chart.title = `${source.title} (Minha versão)`;
+  chart.title = translate("minha_versao_2", { v0: source.title });
   return {
     kind: "fork",
     recordId: null,
@@ -119,8 +120,8 @@ export function openFullSongEditorSession(
 
 export function openForkSession(source: LibrarySong, _profile: StudioProfile, initialBar = 0): EditorSession {
   const chart = cloneChart(source.chart);
-  chart.title = `${source.title} (Minha versão)`;
-  const author = source.official ? "a música oficial" : source.ownerName || "outro perfil";
+  chart.title = translate("minha_versao_2", { v0: source.title });
+  const author = source.official ? translate("a_musica_oficial") : source.ownerName || translate("outro_perfil");
   return {
     kind: "fork",
     recordId: null,
@@ -137,7 +138,7 @@ export function openForkSession(source: LibrarySong, _profile: StudioProfile, in
 
 export function forkBannerText(session: EditorSession): string | null {
   if (session.kind !== "fork") return null;
-  return `Editando como cópia — a versão original (${session.sourceAuthorLabel}) não será alterada. Ao salvar, sua cópia será criada em Minhas Músicas.`;
+  return translate("editando_como_copia_a_versao_original_nao_sera_alterada_", { v0: session.sourceAuthorLabel });
 }
 
 export function canOpenEditor(profile: StudioProfile, song: LibrarySong): "edit" | "fork" | null {
@@ -158,12 +159,12 @@ export async function saveEditorSession(
   now = Date.now(),
 ): Promise<CustomSongRecord> {
   if (!session.chart.title.trim()) {
-    throw new Error("Informe um título para salvar a música.");
+    throw new Error(translate("informe_um_titulo_para_salvar_a_musica"));
   }
   if (session.kind === "edit-own" && session.recordId) {
     const existing = await repo.get(session.recordId);
     if (!existing || existing.ownerProfileId !== profile.id) {
-      throw new Error("Você só pode salvar músicas que criou.");
+      throw new Error(translate("voce_so_pode_salvar_musicas_que_criou"));
     }
     const updated: CustomSongRecord = {
       ...existing,

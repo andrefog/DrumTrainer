@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n/runtime";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameEngine } from "../../../engine/GameEngine";
 import type { RoadmapPatternNote } from "./roadmapModel";
@@ -97,7 +98,7 @@ export function usePatternAudition(engine: Pick<GameEngine, "clock" | "synth">):
         if (ctx.state === "suspended") {
           void ctx.resume().then(beginLoop).catch(() => {
             if (sessionTokenRef.current === token) {
-              setError("Não foi possível iniciar o áudio neste navegador.");
+              setError(translate("nao_foi_possivel_iniciar_o_audio_neste_navegador"));
               stop();
             }
           });
@@ -105,7 +106,7 @@ export function usePatternAudition(engine: Pick<GameEngine, "clock" | "synth">):
           beginLoop();
         }
       } catch {
-        setError("Não foi possível iniciar o áudio neste navegador.");
+        setError(translate("nao_foi_possivel_iniciar_o_audio_neste_navegador"));
         stop();
       }
     },

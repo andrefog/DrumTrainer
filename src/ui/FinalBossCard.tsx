@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import {
   EXTRA_STAGE_ADULT_SONG,
   EXTRA_STAGE_BPM,
@@ -39,7 +40,7 @@ export function FinalBossCard({
     : isKids
       ? FINAL_BOSS_KIDS_SONG
       : FINAL_BOSS_ADULT_SONG;
-  const title = isExtra ? EXTRA_STAGE_TITLE : FINAL_BOSS_TITLE;
+  const title = isExtra ? EXTRA_STAGE_TITLE() : FINAL_BOSS_TITLE();
   const bpm = isExtra ? EXTRA_STAGE_BPM : FINAL_BOSS_BPM;
   const sectionCount = song.sections?.length ?? 0;
 
@@ -52,9 +53,9 @@ export function FinalBossCard({
       <div className="fb-head">
         <span className={`fb-badge${isExtra ? " is-extra" : ""}`}>
           <span aria-hidden="true">{isExtra ? "⚡" : "👑"}</span>
-          <span>{isExtra ? "EXTRA STAGE" : "FINAL BOSS"}</span>
+          <span>{isExtra ? translate("extra_stage") : translate("final_boss")}</span>
         </span>
-        <span className="fb-tag">{isKids ? "Versão Kids • Drumless" : `${bpm} BPM • Drumless`}</span>
+        <span className="fb-tag">{isKids ? translate("versao_kids_drumless") : translate("bpm_drumless", { bpm })}</span>
       </div>
 
       <div className="fb-body">
@@ -63,19 +64,19 @@ export function FinalBossCard({
           <p className="fb-desc">
             {isExtra
               ? isKids
-                ? "Fase secreta desbloqueada! Desafio relâmpago de rock com solo de abertura!"
-                : `Fase secreta desbloqueada por 100% Perfeito! ${sectionCount} seções técnicas com solo de abertura e áudio drumless.`
+                ? translate("fase_secreta_desbloqueada_desafio_relampago_de_rock_com_")
+                : translate("fase_secreta_desbloqueada_por_100_perfeito_secoes_tecnic", { sectionCount })
               : isKids
-                ? "Desafio final com banda de rock de verdade! Grooves, viradas nos toms e solo no final."
-                : `Desafio final completo com áudio drumless, ${sectionCount} seções e manulação R/L otimizada. Faça 100% Perfeito para desbloquear um segredo!`}
+                ? translate("desafio_final_com_banda_de_rock_de_verdade_grooves_virad")
+                : translate("desafio_final_completo_com_audio_drumless_secoes_e_manul", { sectionCount })}
           </p>
           <div className="fb-meta">
-            <span>🎸 Banda sem bateria</span>
+            <span>{translate("banda_sem_bateria_2")}</span>
             <span>⚡ {bpm} BPM</span>
             {bestStars > 0 ? (
               <span>
                 {"★".repeat(bestStars)}
-                {bestAccuracy > 0 ? ` • ${bestAccuracy}%` : ""}
+                {bestAccuracy > 0 ? translate("msg_7884c81b", { bestAccuracy }) : ""}
               </span>
             ) : (
               <span>🥁 {song.notes.length} notas</span>
@@ -87,17 +88,17 @@ export function FinalBossCard({
           type="button"
           className={`fb-cta${isExtra ? " is-extra" : ""}`}
           onClick={onLaunch}
-          aria-label={isExtra ? `Jogar Extra Stage: ${title}` : `Enfrentar Final Boss: ${title}`}
+          aria-label={isExtra ? translate("jogar_extra_stage_2", { title }) : translate("enfrentar_final_boss_2", { title })}
         >
           <span aria-hidden="true">{isExtra ? "⚡" : "🔥"}</span>
           <span>
             {isExtra
               ? isKids
-                ? "Tocar Extra Stage!"
-                : "Jogar Extra Stage"
+                ? translate("tocar_extra_stage")
+                : translate("jogar_extra_stage")
               : isKids
-                ? "Tocar Final Boss!"
-                : "Enfrentar Final Boss"}
+                ? translate("tocar_final_boss")
+                : translate("enfrentar_final_boss")}
           </span>
         </button>
       </div>

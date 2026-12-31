@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { resolvePublicAssetUrl } from "../audio/startScreenTheme";
 import type { SessionSummary } from "../judge/scoring";
 import { isFootPiece } from "../notation/sticking";
@@ -11,13 +12,17 @@ import sunriseAdultRaw from "./charts/sunrise-adult.json";
 import sunriseKidsRaw from "./charts/sunrise-kids.json";
 
 export const FINAL_BOSS_ID = "final-boss-sunrise-over-the-tarmac";
-export const FINAL_BOSS_TITLE = "Sunrise Over the Tarmac";
+export function FINAL_BOSS_TITLE(): string {
+  return translate("sunrise_over_the_tarmac");
+}
 export const FINAL_BOSS_BPM = 120;
 export const FINAL_BOSS_DRUMLESS_PATH = "audio/sunrise-drumless.mp3";
 export const FINAL_BOSS_FULL_PATH = "audio/theme-start.mp3";
 
 export const EXTRA_STAGE_ID = "extra-stage-apex-strike";
-export const EXTRA_STAGE_TITLE = "Apex Strike";
+export function EXTRA_STAGE_TITLE(): string {
+  return translate("apex_strike");
+}
 export const EXTRA_STAGE_BPM = 120;
 export const EXTRA_STAGE_DRUMLESS_PATH = "audio/apex-strike-drumless.mp3";
 export const EXTRA_STAGE_FULL_PATH = "audio/apex-strike-full.mp3";
@@ -147,7 +152,7 @@ export function studioChartToSong(raw: StudioChartJson, difficulty: string): Son
     notes,
     source: {
       format: "song",
-      trackName: "Drums",
+      trackName: translate("drums"),
       difficulty,
       drumStyle: "pro",
       charter: raw.artist,
@@ -156,7 +161,7 @@ export function studioChartToSong(raw: StudioChartJson, difficulty: string): Son
 
   const parsed = parseSong(candidate);
   if (!parsed.ok) {
-    throw new Error(`Invalid studio chart (${raw.title}): ${parsed.errors.join("; ")}`);
+    throw new Error(translate("invalid_studio_chart", { v0: raw.title, v1: parsed.errors.join("; ") }));
   }
   return parsed.song;
 }

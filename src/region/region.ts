@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { KeyValueStorage } from "../learn/storage";
 
 export type RegionId = "brasil" | "portugal" | "outro";
@@ -12,9 +13,9 @@ export type ResolvedRegion = {
 };
 
 export const REGION_LABEL: Record<RegionId, string> = {
-  brasil: "Brasil",
-  portugal: "Portugal",
-  outro: "Outro",
+  get brasil() { return translate("brasil"); },
+  get portugal() { return translate("portugal"); },
+  get outro() { return translate("outro"); },
 };
 
 export const GEO_STORAGE_KEY = "drumtrainer.geo.country";

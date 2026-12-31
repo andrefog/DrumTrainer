@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { STICKERS, stickerById } from "../copy";
 import type { RewardEvent } from "../rewards";
 import type { StarRating, Unit } from "../types";
@@ -54,7 +55,7 @@ type StickerVisualSpec = Omit<PartyStickerItem, "id" | "phrase">;
 
 const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
   [STICKERS.threeStars.id]: {
-    shortLabel: "Adesivo de Ouro",
+    get shortLabel() { return translate("adesivo_de_ouro"); },
     icon: "gold_snare",
     pastel: "#fef3c7",
     border: "#f59e0b",
@@ -62,7 +63,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(251, 191, 36, 0.48)",
   },
   [STICKERS.caixa.id]: {
-    shortLabel: "Caixa Sorridente",
+    get shortLabel() { return translate("caixa_sorridente"); },
     icon: "snare_pause",
     pastel: "#e0f2fe",
     border: "#0ea5e9",
@@ -70,7 +71,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(14, 165, 233, 0.48)",
   },
   [STICKERS.colcheias.id]: {
-    shortLabel: "Colcheias na Caixa",
+    get shortLabel() { return translate("colcheias_na_caixa"); },
     icon: "eighth_snare",
     pastel: "#e0f2fe",
     border: "#38bdf8",
@@ -78,7 +79,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(56, 189, 248, 0.48)",
   },
   [STICKERS.pausas.id]: {
-    shortLabel: "Pausa Esperta",
+    get shortLabel() { return translate("pausa_esperta"); },
     icon: "rest_pause",
     pastel: "#f3e8ff",
     border: "#a855f7",
@@ -86,7 +87,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(168, 85, 247, 0.48)",
   },
   [STICKERS.bumbo.id]: {
-    shortLabel: "Bumbo Dourado",
+    get shortLabel() { return translate("bumbo_dourado"); },
     icon: "gold_kick",
     pastel: "#fef9c3",
     border: "#eab308",
@@ -94,7 +95,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(234, 179, 8, 0.48)",
   },
   [STICKERS.acentos.id]: {
-    shortLabel: "Acento Forte",
+    get shortLabel() { return translate("acento_forte_2"); },
     icon: "accent_snare",
     pastel: "#ffe4e6",
     border: "#fb7185",
@@ -102,7 +103,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(251, 113, 133, 0.48)",
   },
   [STICKERS.juntos.id]: {
-    shortLabel: "Bumbo e Caixa",
+    get shortLabel() { return translate("bumbo_e_caixa"); },
     icon: "kick_snare",
     pastel: "#ffedd5",
     border: "#fb923c",
@@ -110,7 +111,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(251, 146, 60, 0.48)",
   },
   [STICKERS.chimbal.id]: {
-    shortLabel: "Chimbal Brilhante",
+    get shortLabel() { return translate("chimbal_brilhante"); },
     icon: "hihat_shine",
     pastel: "#fef3c7",
     border: "#f59e0b",
@@ -118,7 +119,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(245, 158, 11, 0.48)",
   },
   [STICKERS.rock.id]: {
-    shortLabel: "Banda de Rock",
+    get shortLabel() { return translate("banda_de_rock"); },
     icon: "rock_band",
     pastel: "#fce7f3",
     border: "#f472b6",
@@ -126,7 +127,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(244, 114, 182, 0.48)",
   },
   [STICKERS.toms.id]: {
-    shortLabel: "Virada Colorida",
+    get shortLabel() { return translate("virada_colorida_2"); },
     icon: "tom_fill",
     pastel: "#f3e8ff",
     border: "#c084fc",
@@ -134,7 +135,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(192, 132, 252, 0.48)",
   },
   [STICKERS.crash.id]: {
-    shortLabel: "Crash de Festa",
+    get shortLabel() { return translate("crash_de_festa_2"); },
     icon: "tom_sticks",
     pastel: "#e0e7ff",
     border: "#818cf8",
@@ -142,7 +143,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(129, 140, 248, 0.48)",
   },
   [STICKERS.streak3.id]: {
-    shortLabel: "3 Dias Seguidos",
+    get shortLabel() { return translate("n_3_dias_seguidos"); },
     icon: "streak_fire",
     pastel: "#ffedd5",
     border: "#f97316",
@@ -150,7 +151,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(249, 115, 22, 0.48)",
   },
   [STICKERS.streak7.id]: {
-    shortLabel: "Semana Inteira",
+    get shortLabel() { return translate("semana_inteira_2"); },
     icon: "streak_fire",
     pastel: "#dcfce7",
     border: "#22c55e",
@@ -158,7 +159,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(34, 197, 94, 0.48)",
   },
   [STICKERS.unitHats.id]: {
-    shortLabel: "Porta do Chimbal",
+    get shortLabel() { return translate("porta_do_chimbal_2"); },
     icon: "hihat_shine",
     pastel: "#cffafe",
     border: "#06b6d4",
@@ -166,7 +167,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
     darkBorder: "rgba(34, 211, 238, 0.48)",
   },
   [STICKERS.unitFills.id]: {
-    shortLabel: "Porta das Viradas",
+    get shortLabel() { return translate("porta_das_viradas"); },
     icon: "tom_fill",
     pastel: "#fae8ff",
     border: "#d946ef",
@@ -177,7 +178,7 @@ const STICKER_VISUALS: Record<string, StickerVisualSpec> = {
 
 const FALLBACK_PALETTES: readonly StickerVisualSpec[] = [
   {
-    shortLabel: "Conquista",
+    get shortLabel() { return translate("conquista"); },
     icon: "gold_snare",
     pastel: "#fef3c7",
     border: "#f59e0b",
@@ -185,7 +186,7 @@ const FALLBACK_PALETTES: readonly StickerVisualSpec[] = [
     darkBorder: "rgba(251, 191, 36, 0.45)",
   },
   {
-    shortLabel: "Conquista",
+    get shortLabel() { return translate("conquista"); },
     icon: "first_groove",
     pastel: "#dcfce7",
     border: "#4ade80",
@@ -193,7 +194,7 @@ const FALLBACK_PALETTES: readonly StickerVisualSpec[] = [
     darkBorder: "rgba(74, 222, 128, 0.45)",
   },
   {
-    shortLabel: "Conquista",
+    get shortLabel() { return translate("conquista"); },
     icon: "eighth_snare",
     pastel: "#e0f2fe",
     border: "#38bdf8",
@@ -201,7 +202,7 @@ const FALLBACK_PALETTES: readonly StickerVisualSpec[] = [
     darkBorder: "rgba(56, 189, 248, 0.45)",
   },
   {
-    shortLabel: "Conquista",
+    get shortLabel() { return translate("conquista"); },
     icon: "tom_sticks",
     pastel: "#e0e7ff",
     border: "#818cf8",
@@ -216,19 +217,19 @@ const UNIT_STYLE_BY_ID: Record<
 > = {
   c2: {
     icon: "kick_snare",
-    kidsGrad: "linear-gradient(135deg, #f97316 0%, #ea580c 100%)",
+    get kidsGrad() { return translate("linear_gradient_135deg_f97316_0_ea580c_100"); },
     darkBorder: "rgba(251, 146, 60, 0.48)",
     lightAccent: "#ea580c",
   },
   c3: {
     icon: "hihat_shine",
-    kidsGrad: "linear-gradient(135deg, #06b6d4 0%, #2563eb 100%)",
+    get kidsGrad() { return translate("linear_gradient_135deg_06b6d4_0_2563eb_100"); },
     darkBorder: "rgba(34, 211, 238, 0.48)",
     lightAccent: "#2563eb",
   },
   c4: {
     icon: "tom_fill",
-    kidsGrad: "linear-gradient(135deg, #ec4899 0%, #9333ea 55%, #f97316 100%)",
+    get kidsGrad() { return translate("linear_gradient_135deg_ec4899_0_9333ea_55_f97316_100"); },
     darkBorder: "rgba(244, 114, 182, 0.48)",
     lightAccent: "#9333ea",
   },
@@ -236,7 +237,7 @@ const UNIT_STYLE_BY_ID: Record<
 
 const DEFAULT_UNIT_STYLE = {
   icon: "first_groove" as PartyStickerIconId,
-  kidsGrad: "linear-gradient(135deg, #06b6d4 0%, #4f46e5 100%)",
+  get kidsGrad() { return translate("linear_gradient_135deg_06b6d4_0_4f46e5_100"); },
   darkBorder: "rgba(56, 189, 248, 0.48)",
   lightAccent: "#2563eb",
 };
@@ -250,7 +251,7 @@ function stickerItemFromId(stickerId: string, fallbackPhrase?: string): PartySti
   const visual = STICKER_VISUALS[stickerId] ?? FALLBACK_PALETTES[0];
   return {
     id: stickerId,
-    shortLabel: visual.shortLabel || def?.name || "Adesivo",
+    shortLabel: visual.shortLabel || def?.name || translate("adesivo"),
     phrase: def?.line ?? fallbackPhrase ?? visual.shortLabel,
     icon: visual.icon,
     pastel: visual.pastel,
@@ -263,11 +264,11 @@ function stickerItemFromId(stickerId: string, fallbackPhrase?: string): PartySti
 function unitItemFromId(unitId: string, unitsCatalog: readonly Unit[], fallbackMessage?: string): PartyUnitItem {
   const unit = unitsCatalog.find((u) => u.id === unitId);
   const style = UNIT_STYLE_BY_ID[unitId] ?? DEFAULT_UNIT_STYLE;
-  const rawTitle = unit?.title ?? fallbackMessage?.replace(/^Unidade nova:\s*/i, "").replace(/\.$/, "") ?? "Nova Unidade";
+  const rawTitle = unit?.title ?? fallbackMessage?.replace(/^Unidade nova:\s*/i, "").replace(/\.$/, "") ?? translate("nova_unidade");
   return {
     unitId,
     title: rawTitle.toUpperCase(),
-    description: unit?.description ?? fallbackMessage ?? "Nova etapa liberada na sua trilha!",
+    description: unit?.description ?? fallbackMessage ?? translate("nova_etapa_liberada_na_sua_trilha"),
     icon: style.icon,
     kidsGrad: style.kidsGrad,
     darkBorder: style.darkBorder,
@@ -281,7 +282,7 @@ function extractShortLabel(phrase: string): string {
     .replace(/^Lição pronta:\s*/i, "")
     .replace(/[!.]$/g, "")
     .trim();
-  if (cleaned.length <= 22) return cleaned || "Conquista";
+  if (cleaned.length <= 22) return cleaned || translate("conquista");
   return `${cleaned.slice(0, 20).trim()}…`;
 }
 
@@ -400,16 +401,16 @@ export function buildPartySummary(input: BuildPartySummaryInput): PartySummaryMo
 
   const safeStreak = Math.max(0, Math.round(input.streak));
   const streakLabel =
-    safeStreak === 1 ? "1 DIA DE SEQUÊNCIA" : `${safeStreak} DIAS DE SEQUÊNCIA`;
+    safeStreak === 1 ? translate("n_1_dia_de_sequencia") : translate("dias_de_sequencia", { safeStreak });
   const streakMetric =
-    safeStreak === 1 ? "1 dia seguido" : `${safeStreak} dias seguidos`;
+    safeStreak === 1 ? translate("n_1_dia_seguido") : translate("dias_seguidos_3", { safeStreak });
 
   const headline =
     achievementCount === 0
-      ? "🥁 TREINO RÁPIDO CONCLUÍDO!"
+      ? translate("treino_rapido_concluido")
       : achievementCount === 1
-        ? "✨ 1 CONQUISTA ALCANÇADA! ✨"
-        : `✨ ${achievementCount} CONQUISTAS ALCANÇADAS! ✨`;
+        ? translate("n_1_conquista_alcancada")
+        : translate("conquistas_alcancadas", { achievementCount });
 
   const perfectSession =
     (completedLessons > 0 && threeStarLessons >= completedLessons) ||
@@ -417,26 +418,26 @@ export function buildPartySummary(input: BuildPartySummaryInput): PartySummaryMo
 
   const subtext =
     achievementCount === 0
-      ? "Todo minuto na bateria conta! Volte amanhã para manter o ritmo."
+      ? translate("todo_minuto_na_bateria_conta_volte_amanha_para_manter_o_")
       : perfectSession
-        ? "Sessão Perfeita! • 3 Estrelas em tudo!"
+        ? translate("sessao_perfeita_3_estrelas_em_tudo")
         : completedLessons > 0
-          ? `Ótima prática! • ${completedLessons} ${completedLessons === 1 ? "lição concluída" : "lições concluídas"} hoje!`
-          : "Ótima prática! • Novas conquistas desbloqueadas hoje!";
+          ? translate("otima_pratica_hoje", { completedLessons, v1: completedLessons === 1 ? translate("licao_concluida") : translate("licoes_concluidas_2") })
+          : translate("otima_pratica_novas_conquistas_desbloqueadas_hoje");
 
   const stars: StarRating =
     achievementCount === 0 ? 2 : perfectSession || achievementCount >= 2 ? 3 : 2;
 
   const studioMetrics =
     achievementCount === 0
-      ? ["Treino Rápido", "Ritmo aquecido", streakMetric]
+      ? [translate("treino_rapido"), translate("ritmo_aquecido"), streakMetric]
       : [
-          achievementCount === 1 ? "1 Conquista" : `${achievementCount} Conquistas`,
+          achievementCount === 1 ? translate("n_1_conquista") : translate("conquistas_2", { achievementCount }),
           perfectSession
-            ? "3★ em todas"
+            ? translate("n_3_em_todas")
             : completedLessons > 0
-              ? `${completedLessons} ${completedLessons === 1 ? "lição" : "lições"}`
-              : `${stickers.length} ${stickers.length === 1 ? "adesivo" : "adesivos"}`,
+              ? translate("msg_8f7800b7", { completedLessons, v1: completedLessons === 1 ? translate("licao") : translate("licoes") })
+              : `${stickers.length} ${stickers.length === 1 ? translate("adesivo") : translate("adesivos")}`,
           streakMetric,
         ];
 

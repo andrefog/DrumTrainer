@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { migrateLegacyIndexedDb } from "../prefs/legacyProductStorage";
 import type { Stereo } from "./audio";
 
@@ -18,18 +19,19 @@ export const CHECKPOINT_FORMAT_VERSION = 1;
  */
 export const MAX_ABANDONED_CHECKPOINTS = 2;
 
-export const CHECKPOINT_QUOTA_WARNING =
-  "Espaço insuficiente no dispositivo para salvar o progresso parcial. A separação vai continuar sem checkpoint.";
+export function CHECKPOINT_QUOTA_WARNING(): string {
+  return translate("espaco_insuficiente_no_dispositivo_para_salvar_o_progres");
+}
 
 export function separateButtonLabel(
   separating: boolean,
   resumeCheckpoint?: Pick<CheckpointSummary, "completedSegments" | "totalSegments"> | null,
 ): string {
-  if (separating) return "Separando trilhas…";
+  if (separating) return translate("separando_trilhas");
   if (resumeCheckpoint && resumeCheckpoint.completedSegments > 0 && resumeCheckpoint.totalSegments > 0) {
-    return `Continuar separação (${resumeCheckpoint.completedSegments}/${resumeCheckpoint.totalSegments})`;
+    return translate("continuar_separacao", { v0: resumeCheckpoint.completedSegments, v1: resumeCheckpoint.totalSegments });
   }
-  return "Separar trilhas";
+  return translate("separar_trilhas");
 }
 
 const DB_NAME = "drumtrainer-separation-checkpoints";
@@ -121,7 +123,7 @@ export function computeSegmentPlan(
   segmentOverlap: number,
 ): SegmentPlan {
   if (!(totalSamples > 0) || !(trainingSamples > 0)) {
-    throw new Error("Parâmetros de segmento inválidos.");
+    throw new Error(translate("parametros_de_segmento_invalidos"));
   }
   const stride = Math.max(1, Math.floor(trainingSamples * (1 - segmentOverlap)));
   const totalSegments = Math.max(1, Math.ceil(totalSamples / stride));
@@ -384,7 +386,7 @@ export function isQuotaError(error: unknown): boolean {
   if (typeof error === "object") {
     const candidate = error as { name?: unknown; code?: unknown; message?: unknown };
     if (
-      candidate.name === "QuotaExceededError" ||
+      candidate.name === translate("quotaexceedederror") ||
       candidate.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
       candidate.code === 22 ||
       candidate.code === 1014
@@ -488,7 +490,7 @@ export async function clearCheckpoints(
 function openCheckpointDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === "undefined") {
-      reject(new Error("IndexedDB indisponível."));
+      reject(new Error(translate("indexeddb_indisponivel")));
       return;
     }
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -506,22 +508,22 @@ function openCheckpointDb(): Promise<IDBDatabase> {
       const db = request.result;
       migrateLegacyIndexedDb(db).then(() => resolve(db), reject);
     };
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB"));
+    request.onerror = () => reject(request.error ?? new Error(translate("indexeddb")));
   });
 }
 
 function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB"));
+    request.onerror = () => reject(request.error ?? new Error(translate("indexeddb")));
   });
 }
 
 function transactionDone(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
-    tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+    tx.onerror = () => reject(tx.error ?? new Error(translate("indexeddb_transaction_failed")));
+    tx.onabort = () => reject(tx.error ?? new Error(translate("indexeddb_transaction_aborted")));
   });
 }
 

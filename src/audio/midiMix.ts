@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { PieceId, StemId } from "../types/score";
 import type { InstrumentPart } from "./instrumentParts";
 import type { ListenMode, MixRow } from "./mixRows";
@@ -7,7 +8,9 @@ import { DRUM_TRACK_ID } from "./mixRows";
 export const MIDI_GAIN_FADE_SEC = 0.015;
 
 /** Tooltip shown on the disabled "Áudio" toggle when the loaded song has no MP3/WAV backing file. */
-export const NO_AUDIO_TOOLTIP = "Esta música não possui faixa de áudio MP3";
+export function NO_AUDIO_TOOLTIP(): string {
+  return translate("esta_musica_nao_possui_faixa_de_audio_mp3");
+}
 
 export type MidiDrumGroupId = "kick" | "snare" | "hihat" | "toms" | "cymbals";
 
@@ -20,26 +23,26 @@ export type MidiDrumGroup = {
 };
 
 export const MIDI_DRUM_GROUPS: readonly MidiDrumGroup[] = [
-  { id: "kick", trackId: "midi-drum:kick", label: "Bumbo", pieces: ["kick"], iconPiece: "kick" },
-  { id: "snare", trackId: "midi-drum:snare", label: "Caixa", pieces: ["snare"], iconPiece: "snare" },
+  { id: "kick", trackId: "midi-drum:kick", get label() { return translate("bumbo"); }, pieces: ["kick"], iconPiece: "kick" },
+  { id: "snare", trackId: "midi-drum:snare", get label() { return translate("caixa"); }, pieces: ["snare"], iconPiece: "snare" },
   {
     id: "hihat",
     trackId: "midi-drum:hihat",
-    label: "Chimbal",
+    get label() { return translate("chimbal"); },
     pieces: ["hihat_closed", "hihat_open", "hihat_pedal"],
     iconPiece: "hihat_closed",
   },
   {
     id: "toms",
     trackId: "midi-drum:toms",
-    label: "Tons",
+    get label() { return translate("tons"); },
     pieces: ["tom_high", "tom_mid", "tom_floor"],
     iconPiece: "tom_high",
   },
   {
     id: "cymbals",
     trackId: "midi-drum:cymbals",
-    label: "Pratos",
+    get label() { return translate("pratos"); },
     pieces: ["crash", "ride"],
     iconPiece: "crash",
   },
@@ -281,7 +284,7 @@ export function resolveDynamicMixPanelState(input: {
     return {
       activeSource: "midi",
       audioDisabled,
-      audioDisabledTitle: audioDisabled ? NO_AUDIO_TOOLTIP : "",
+      audioDisabledTitle: audioDisabled ? NO_AUDIO_TOOLTIP() : "",
       view: {
         kind: "midi",
         drumGroups,
@@ -295,18 +298,18 @@ export function resolveDynamicMixPanelState(input: {
     const rows: MixRow[] = [];
     const hasFourStems = input.stemIds.includes("vocals") || input.stemIds.includes("bass");
     if (input.stemIds.includes("drums")) {
-      rows.push({ id: DRUM_TRACK_ID, label: "Bateria", stem: "drums", kind: "audio" });
+      rows.push({ id: DRUM_TRACK_ID, label: translate("bateria"), stem: "drums", kind: "audio" });
     }
     if (input.stemIds.includes("vocals")) {
-      rows.push({ id: "vocals", label: "Voz", stem: "vocals", kind: "audio" });
+      rows.push({ id: "vocals", label: translate("voz"), stem: "vocals", kind: "audio" });
     }
     if (input.stemIds.includes("bass")) {
-      rows.push({ id: "bass", label: "Baixo", stem: "bass", kind: "audio" });
+      rows.push({ id: "bass", label: translate("baixo"), stem: "bass", kind: "audio" });
     }
     if (input.stemIds.includes("other")) {
       rows.push({
         id: "other",
-        label: hasFourStems ? "Guitarra" : "Sem bateria",
+        label: hasFourStems ? translate("guitarra") : translate("sem_bateria"),
         stem: "other",
         kind: "audio",
       });
@@ -330,7 +333,7 @@ export function resolveDynamicMixPanelState(input: {
       kind: "audio-single",
       songRow: {
         id: "song",
-        label: "Música",
+        label: translate("musica"),
         stem: input.stemIds.includes("other") ? "other" : null,
         kind: "audio",
       },

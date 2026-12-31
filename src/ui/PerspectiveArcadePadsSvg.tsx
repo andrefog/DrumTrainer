@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { Fragment, memo, type MutableRefObject } from "react";
 import type { PieceColors } from "../pieces/colors";
 import { PIECES } from "../pieces/mapping";
@@ -40,7 +41,7 @@ export const PerspectiveArcadePadsSvg = memo(function PerspectiveArcadePadsSvg({
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       className="arcade-pads-svg"
-      aria-label="Pads 3D da pista"
+      aria-label={translate("pads_3d_da_pista")}
     >
       <defs>
         {geometries.map(({ pieceId }) => {
@@ -114,7 +115,7 @@ export const PerspectiveArcadePadsSvg = memo(function PerspectiveArcadePadsSvg({
             opacity={muted ? 0.3 : 1}
             className="arcade-pad-hit"
             role="button"
-            aria-label={`Tocar ${label}`}
+            aria-label={translate("tocar_2", { label })}
             onPointerDown={(event) => {
               event.preventDefault();
               onPadClick?.(pid);
@@ -164,7 +165,7 @@ export const PerspectiveArcadePadsSvg = memo(function PerspectiveArcadePadsSvg({
               ref={(el) => {
                 ensureRefSlot().topGroup = el;
               }}
-              transform="translate(0, 0)"
+              transform={translate("translate_0_0")}
             >
               <path
                 d={g.capRimPath}

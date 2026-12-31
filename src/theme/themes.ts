@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { applyThemeToRoot, themeCssVariables } from "./applyTheme";
 import {
   DEFAULT_THEME_ID,
@@ -77,7 +78,7 @@ export const THEME_LABEL: Record<ThemeId, string> = {
 export function themeTextPairs(theme: ThemeTokens): { name: string; fg: string; bg: string }[] {
   return [
     { name: "texto", fg: theme.text, bg: theme.bg },
-    { name: "texto suave", fg: theme.muted, bg: theme.bg },
+    { name: translate("texto_suave"), fg: theme.muted, bg: theme.bg },
     { name: "controle", fg: theme.controlText, bg: theme.control },
     { name: "partitura", fg: theme.sheetInk, bg: theme.sheet },
     { name: "destaque", fg: theme.accent, bg: theme.sheet },

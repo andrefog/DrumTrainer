@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useTour } from "./TourContext";
 import { hasTour } from "./TourRegistry";
 import type { TourScreenId } from "./types";
@@ -24,8 +25,8 @@ export function TourHelpButton({ tourId, onBeforeStart, className = "" }: Props)
       type="button"
       className={`dt-tour-help-btn icon-action-btn${className ? ` ${className}` : ""}`}
       data-tour-trigger={tourId}
-      aria-label="Tour guiado desta tela"
-      title="Tour guiado desta tela"
+      aria-label={translate("tour_guiado_desta_tela")}
+      title={translate("tour_guiado_desta_tela")}
       onClick={() => {
         tour?.startTour(tourId, { onBeforeStart });
       }}

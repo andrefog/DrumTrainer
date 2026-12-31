@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { formatHandLabel, isFootPiece, resolveDisplayHand } from "../../notation/sticking";
 import { DEFAULT_COLORS, type PieceColors } from "../../pieces/colors";
 import { PIECES } from "../../pieces/mapping";
@@ -31,10 +32,10 @@ export function DrillStaffPreview({
   const topY = 17;
   const gap = 7.2;
   const span = Math.max(1, quarters);
-  const staffColor = `var(--dt-staff-line, ${isDark ? "rgba(255,255,255,0.20)" : "rgba(15,23,42,0.22)"})`;
-  const barColor = `var(--dt-staff-barline, ${isDark ? "rgba(255,255,255,0.46)" : "rgba(15,23,42,0.46)"})`;
-  const handColorR = `var(--dt-sticking-r, ${isDark ? "#7dd3fc" : "#1d4ed8"})`;
-  const handColorL = `var(--dt-sticking-l, ${isDark ? "#f9a8d4" : "#be185d"})`;
+  const staffColor = translate("var_dt_staff_line", { v0: isDark ? "rgba(255,255,255,0.20)" : "rgba(15,23,42,0.22)" });
+  const barColor = translate("var_dt_staff_barline", { v0: isDark ? "rgba(255,255,255,0.46)" : "rgba(15,23,42,0.46)" });
+  const handColorR = translate("var_dt_sticking_r", { v0: isDark ? "#7dd3fc" : "#1d4ed8" });
+  const handColorL = translate("var_dt_sticking_l", { v0: isDark ? "#f9a8d4" : "#be185d" });
 
   // For flams, show sticking under the primary accented stroke to avoid overlapping two letters 60ms apart
   const hasGracePairs = hasHands && notes.some((n) => n.graceHand != null);
@@ -109,7 +110,7 @@ export function DrillStaffPreview({
                 cy={cy}
                 rx={r * 1.2}
                 ry={r * 0.85}
-                transform={`rotate(-18 ${cx} ${cy})`}
+                transform={translate("rotate_18", { cx, cy })}
                 fill={color}
                 opacity={isGhost ? 0.55 : 1}
               />
@@ -134,7 +135,7 @@ export function DrillStaffPreview({
                 textAnchor="middle"
                 fontSize="8.5"
                 fontWeight="800"
-                fontFamily="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+                fontFamily={translate("ui_monospace_sfmono_regular_menlo_consolas_monospace")}
                 fill={resolveDisplayHand(note.hand, leftHanded) === "R" ? handColorR : handColorL}
               >
                 {formatHandLabel(note.hand, { useUniversalNotation: useUniversalStickingNotation, leftHanded })}

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { drumBedOf, guideDrumPlan } from "../audio/guideDrums";
 import type { InstrumentPart } from "../audio/instrumentParts";
@@ -425,15 +426,15 @@ export function useTrainer() {
 
   async function runAutoSync(song: Song | null = chart) {
     if (!song || song.notes.length === 0) {
-      setSyncNote("Abra um chart com notas de bateria antes de sincronizar.");
+      setSyncNote(translate("abra_um_chart_com_notas_de_bateria_antes_de_sincronizar"));
       return;
     }
     const source = engine.stems.analysisSource();
     if (!source) {
-      setSyncNote("Carregue um áudio para sincronizar.");
+      setSyncNote(translate("carregue_um_audio_para_sincronizar"));
       return;
     }
-    setSyncNote("Sincronizando…");
+    setSyncNote(translate("sincronizando"));
     await new Promise((resolve) => window.setTimeout(resolve, 0));
     const result = estimateOffset({
       samples: source.samples,
@@ -447,24 +448,24 @@ export function useTrainer() {
 
   function tapFirstHit() {
     if (!chart || chart.notes.length === 0) {
-      setSyncNote("Abra um chart com notas de bateria antes de marcar a primeira batida.");
+      setSyncNote(translate("abra_um_chart_com_notas_de_bateria_antes_de_marcar_a_pri"));
       return;
     }
     if (!engine.clock.playing && !engine.clock.paused) {
-      setSyncNote("Dê Play e clique em 1ª batida aqui no instante da primeira batida.");
+      setSyncNote(translate("de_play_e_clique_em_1a_batida_aqui_no_instante_da_primei"));
       return;
     }
     const times = chartNoteTimesSec(chart);
     const position = engine.clock.audioTimeForBeat(engine.clock.effectiveBeat());
     const ms = tapSyncOffsetMs(times[0], position);
     commitOffset(ms);
-    setSyncNote(`1ª batida alinhada em ${formatOffsetMs(ms)}.`);
+    setSyncNote(translate("n_1a_batida_alinhada_em", { v0: formatOffsetMs(ms) }));
   }
 
   function shiftOffset(delta: number) {
     if (!chart) return;
     const nextMs = commitOffset(chart.offsetMs + delta);
-    setSyncNote(`Offset ${formatOffsetMs(nextMs)}.`);
+    setSyncNote(translate("offset", { v0: formatOffsetMs(nextMs) }));
   }
 
   async function openImported(song: Song, playback: ScoreAudio, savedPrefs?: SongPlaybackPrefs) {
@@ -558,7 +559,7 @@ export function useTrainer() {
       } else if (has) {
         quietClick();
       } else if (audible) {
-        setAudioError("O chart abriu, mas o áudio não foi decodificado. Só o metrônomo vai tocar.");
+        setAudioError(translate("o_chart_abriu_mas_o_audio_nao_foi_decodificado_so_o_metr"));
       }
       // On-demand separation: never launch HTDemucs automatically, only restore already-cached stems from IndexedDB.
       if (!stemPack && gen === sepGen.current && audible) {
@@ -567,7 +568,7 @@ export function useTrainer() {
         pendingPrefsRef.current = null;
       }
     } catch (caught) {
-      setAudioError(caught instanceof Error ? caught.message : "Falha ao abrir o chart.");
+      setAudioError(caught instanceof Error ? caught.message : translate("falha_ao_abrir_o_chart"));
     }
   }
 
@@ -650,7 +651,7 @@ export function useTrainer() {
       const url = picked?.url ?? playbackRef.current?.other ?? playbackRef.current?.backing ?? "";
       const file = desk.file ?? (url ? await fileFromUrl(url, picked?.name || chartRef.current?.audio?.mix || "audio") : null);
       if (!file) {
-        const msg = "Essa música não tem áudio para separar.";
+        const msg = translate("essa_musica_nao_tem_audio_para_separar");
         setSeparateHint(msg);
         emitSeparationToast(msg, "error");
         return;
@@ -661,10 +662,10 @@ export function useTrainer() {
         return;
       }
       setSeparateHint("");
-      emitSeparationToast(SEPARATION_START_TOAST, "info");
+      emitSeparationToast(SEPARATION_START_TOAST(), "info");
       await runSeparation(file, gen, { onDemand: true, cacheOnly: false });
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : "Não consegui separar.";
+      const message = caught instanceof Error ? caught.message : translate("nao_consegui_separar");
       setSeparateHint(message);
       emitSeparationToast(separationErrorToast(message), "error");
     }
@@ -675,7 +676,7 @@ export function useTrainer() {
     const gen = sepGen.current;
     const currentFile = desk.file;
     desk.cancel();
-    emitSeparationToast(SEPARATION_CANCELLED_TOAST, "info");
+    emitSeparationToast(SEPARATION_CANCELLED_TOAST(), "info");
     void refreshCurrentCheckpoint(gen, currentFile);
   }
 
@@ -696,7 +697,7 @@ export function useTrainer() {
       if (!result && gen === sepGen.current && options.onDemand) {
         void refreshCurrentCheckpoint(gen, file);
         if (desk.lastOutcome === "error") {
-          const errText = desk.error || desk.support.blocked || "Falha na separação.";
+          const errText = desk.error || desk.support.blocked || translate("falha_na_separacao");
           setSeparateHint(errText);
           emitSeparationToast(separationErrorToast(errText), "error");
         }
@@ -717,13 +718,13 @@ export function useTrainer() {
         fullMix: result.fullMix,
       });
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : "Falha ao colocar as faixas no player.";
+      const message = caught instanceof Error ? caught.message : translate("falha_ao_colocar_as_faixas_no_player");
       setAudioError(message);
       if (options.onDemand) emitSeparationToast(separationErrorToast(message), "error");
       return;
     }
     if (!engine.hasStems()) {
-      const message = engine.stems.playbackError ?? "A separação terminou, mas nenhuma faixa entrou no player.";
+      const message = engine.stems.playbackError ?? translate("a_separacao_terminou_mas_nenhuma_faixa_entrou_no_player");
       setAudioError(message);
       if (options.onDemand) emitSeparationToast(separationErrorToast(message), "error");
       return;
@@ -759,7 +760,7 @@ export function useTrainer() {
     applyListenEngine(mode, mix);
     guidePlanRef.current(drumsOn, mix);
     if (options.onDemand) {
-      emitSeparationToast(SEPARATION_DONE_TOAST, "success");
+      emitSeparationToast(SEPARATION_DONE_TOAST(), "success");
     }
   }
 
@@ -797,7 +798,7 @@ export function useTrainer() {
       guidePlanRef.current(guideRef.current, mixRef.current);
       setAudioError(engine.stems.playbackError ?? "");
     } catch (caught) {
-      setAudioError(caught instanceof Error ? caught.message : "Falha ao abrir o chart.");
+      setAudioError(caught instanceof Error ? caught.message : translate("falha_ao_abrir_o_chart"));
     }
   }
 
@@ -964,12 +965,12 @@ export function useTrainer() {
         fullMix: result.fullMix,
       });
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : "Falha ao colocar as faixas no player.";
+      const message = caught instanceof Error ? caught.message : translate("falha_ao_colocar_as_faixas_no_player");
       setAudioError(message);
       return;
     }
     if (!engine.hasStems()) {
-      setAudioError(engine.stems.playbackError ?? "A separação terminou, mas nenhuma faixa entrou no player.");
+      setAudioError(engine.stems.playbackError ?? translate("a_separacao_terminou_mas_nenhuma_faixa_entrou_no_player"));
       return;
     }
     quietClick();
@@ -1105,7 +1106,7 @@ export function useTrainer() {
       guidePlanRef.current(false, mix);
       void refreshCurrentCheckpoint(gen, file);
     } catch (caught) {
-      setAudioError(caught instanceof Error ? caught.message : "Não consegui abrir esse áudio.");
+      setAudioError(caught instanceof Error ? caught.message : translate("nao_consegui_abrir_esse_audio"));
     }
   }
 
@@ -1157,7 +1158,7 @@ export function useTrainer() {
 
   function noteOffset(ms: number) {
     const nextMs = commitOffset(ms);
-    setSyncNote(`Offset ${formatOffsetMs(nextMs)}.`);
+    setSyncNote(translate("offset", { v0: formatOffsetMs(nextMs) }));
   }
 
   const hasSongAudio =

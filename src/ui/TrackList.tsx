@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useState } from "react";
 import {
   allMidiDrumsMuted,
@@ -97,9 +98,9 @@ export function TrackList({
             <button
               type="button"
               className={`track-solo${solo ? " is-on" : ""}`}
-              aria-label={`Solo ${row.label}`}
+              aria-label={translate("solo_2", { v0: row.label })}
               aria-pressed={solo}
-              title={`Solo ${row.label}`}
+              title={translate("solo_2", { v0: row.label })}
               onClick={() => onSolo(row.id)}
             >
               <HeadphonesIcon size={20} />
@@ -108,9 +109,9 @@ export function TrackList({
           <button
             type="button"
             className={`track-mute${muted ? " is-on" : ""}`}
-            aria-label={muted ? `Ativar ${row.label}` : `Silenciar ${row.label}`}
+            aria-label={muted ? translate("ativar", { v0: row.label }) : translate("silenciar_2", { v0: row.label })}
             aria-pressed={muted}
-            title={muted ? `Ativar ${row.label}` : `Silenciar ${row.label}`}
+            title={muted ? translate("ativar", { v0: row.label }) : translate("silenciar_2", { v0: row.label })}
             onClick={() => onMute(row.id)}
           >
             <SpeakerOffIcon size={20} />
@@ -124,7 +125,7 @@ export function TrackList({
             max={100}
             step={1}
             value={pct}
-            aria-label={`Volume de ${row.label}`}
+            aria-label={translate("volume_de", { v0: row.label })}
             onChange={(event) => onVolume(row.id, Number(event.target.value) / 100)}
           />
           <span className="track-vol-pct" aria-hidden="true">
@@ -158,9 +159,9 @@ export function TrackList({
           <button
             type="button"
             className={`track-mute${muted ? " is-on" : ""}`}
-            aria-label={muted ? `Ativar ${group.label}` : `Silenciar ${group.label}`}
+            aria-label={muted ? translate("ativar", { v0: group.label }) : translate("silenciar_2", { v0: group.label })}
             aria-pressed={muted}
-            title={muted ? `Ativar ${group.label}` : `Silenciar ${group.label}`}
+            title={muted ? translate("ativar", { v0: group.label }) : translate("silenciar_2", { v0: group.label })}
             onClick={() => onToggleMidiDrumGroup(group.id)}
           >
             <SpeakerOffIcon size={20} />
@@ -174,7 +175,7 @@ export function TrackList({
             max={100}
             step={1}
             value={pct}
-            aria-label={`Volume de ${group.label}`}
+            aria-label={translate("volume_de", { v0: group.label })}
             onChange={(event) => onMidiDrumGroupVolume(group.id, Number(event.target.value) / 100)}
           />
           <span className="track-vol-pct" aria-hidden="true">
@@ -195,14 +196,14 @@ export function TrackList({
           <div className="master-vol-head">
             <span className="master-vol-title">
               <SoundIcon />
-              <span>Volume Mestre</span>
+              <span>{translate("volume_mestre")}</span>
             </span>
             <button
               type="button"
               className={`track-mute master-mute-btn${masterMuted ? " is-on" : ""}`}
-              aria-label={masterMuted ? "Desmutar Volume Mestre" : "Silenciar Volume Mestre"}
+              aria-label={masterMuted ? translate("desmutar_volume_mestre") : translate("silenciar_volume_mestre")}
               aria-pressed={masterMuted}
-              title={masterMuted ? "Ativar som mestre" : "Silenciar tudo (Mute mestre)"}
+              title={masterMuted ? translate("ativar_som_mestre") : translate("silenciar_tudo_mute_mestre")}
               onClick={onToggleMasterMute}
             >
               <SpeakerOffIcon size={20} />
@@ -216,42 +217,42 @@ export function TrackList({
               max={100}
               step={1}
               value={masterPct}
-              aria-label="Volume Mestre"
+              aria-label={translate("volume_mestre")}
               onChange={(event) => onMasterVolume(Number(event.target.value) / 100)}
             />
             <span className="track-vol-pct" aria-hidden="true">
-              {masterMuted ? "Mudo" : `${masterPct}%`}
+              {masterMuted ? translate("mudo") : `${masterPct}%`}
             </span>
           </div>
         </div>
       ) : null}
-      <div className="mix-source-switch" role="group" aria-label="Modo de reprodução">
+      <div className="mix-source-switch" role="group" aria-label={translate("modo_de_reproducao")}>
         <button
           type="button"
           className={`mix-source-btn${dynamicMix.activeSource === "audio" ? " is-active" : ""}`}
           data-source-btn="audio"
           aria-pressed={dynamicMix.activeSource === "audio"}
           disabled={dynamicMix.audioDisabled}
-          title={dynamicMix.audioDisabled ? dynamicMix.audioDisabledTitle : "Tocar com áudio da música"}
+          title={dynamicMix.audioDisabled ? dynamicMix.audioDisabledTitle : translate("tocar_com_audio_da_musica")}
           aria-label={
-            dynamicMix.audioDisabled ? `Áudio — ${dynamicMix.audioDisabledTitle}` : "Áudio"
+            dynamicMix.audioDisabled ? translate("audio_2", { v0: dynamicMix.audioDisabledTitle }) : translate("audio")
           }
           onClick={() => onSourceChange("audio")}
         >
           <SoundIcon />
-          <span>Áudio</span>
+          <span>{translate("audio")}</span>
         </button>
         <button
           type="button"
           className={`mix-source-btn${dynamicMix.activeSource === "midi" ? " is-active" : ""}`}
           data-source-btn="midi"
           aria-pressed={dynamicMix.activeSource === "midi"}
-          title="Tocar em Modo MIDI com trilhas separadas"
-          aria-label="Tocar em MIDI"
+          title={translate("tocar_em_modo_midi_com_trilhas_separadas")}
+          aria-label={translate("tocar_em_midi")}
           onClick={() => onSourceChange("midi")}
         >
           <MidiIcon />
-          <span>Tocar em MIDI</span>
+          <span>{translate("tocar_em_midi")}</span>
         </button>
       </div>
 
@@ -267,7 +268,7 @@ export function TrackList({
                   data-action="separate-stems"
                   disabled
                 >
-                  Separando trilhas…
+                  {translate("separando_trilhas")}
                 </button>
                 {progress ? (
                   <p className="track-note" role="status">
@@ -280,7 +281,7 @@ export function TrackList({
                     className="mix-cancel-btn"
                     onClick={onCancelSeparate}
                   >
-                    Cancelar separação
+                    {translate("cancelar_separacao")}
                   </button>
                 ) : null}
               </>
@@ -325,7 +326,7 @@ export function TrackList({
                     <span className="track-mark" aria-hidden="true">
                       <BandInstrumentIcon instrument="drums" theme={iconTheme} size={26} />
                     </span>
-                    <span className="track-name">Bateria</span>
+                    <span className="track-name">{translate("bateria")}</span>
                     <button
                       type="button"
                       className={`track-chip${allMidiDrumsMuted(midiDrumMix, view.drumGroups) ? " is-on" : ""}`}
@@ -333,19 +334,19 @@ export function TrackList({
                       aria-pressed={allMidiDrumsMuted(midiDrumMix, view.drumGroups)}
                       title={
                         allMidiDrumsMuted(midiDrumMix, view.drumGroups)
-                          ? "Ativar bateria MIDI"
-                          : "Desativar toda a bateria MIDI"
+                          ? translate("ativar_bateria_midi")
+                          : translate("desativar_toda_a_bateria_midi")
                       }
                       onClick={onToggleAllMidiDrums}
                     >
-                      {allMidiDrumsMuted(midiDrumMix, view.drumGroups) ? "Com bateria" : "Sem bateria"}
+                      {allMidiDrumsMuted(midiDrumMix, view.drumGroups) ? translate("com_bateria") : translate("sem_bateria")}
                     </button>
                     <button
                       type="button"
                       className="track-expand"
                       aria-expanded={drumsExpanded}
-                      aria-label={drumsExpanded ? "Recolher peças da bateria" : "Expandir peças da bateria"}
-                      title={drumsExpanded ? "Recolher peças" : "Expandir peças da bateria"}
+                      aria-label={drumsExpanded ? translate("recolher_pecas_da_bateria") : translate("expandir_pecas_da_bateria")}
+                      title={drumsExpanded ? translate("recolher_pecas") : translate("expandir_pecas_da_bateria")}
                       onClick={() => setDrumsExpanded((prev) => !prev)}
                     >
                       {drumsExpanded ? "▾" : "▸"}
@@ -355,14 +356,14 @@ export function TrackList({
                       className={`track-mute${allMidiDrumsMuted(midiDrumMix, view.drumGroups) ? " is-on" : ""}`}
                       aria-label={
                         allMidiDrumsMuted(midiDrumMix, view.drumGroups)
-                          ? "Ativar Bateria"
-                          : "Silenciar Bateria"
+                          ? translate("ativar_bateria")
+                          : translate("silenciar_bateria")
                       }
                       aria-pressed={allMidiDrumsMuted(midiDrumMix, view.drumGroups)}
                       title={
                         allMidiDrumsMuted(midiDrumMix, view.drumGroups)
-                          ? "Ativar Bateria"
-                          : "Silenciar Bateria"
+                          ? translate("ativar_bateria")
+                          : translate("silenciar_bateria")
                       }
                       onClick={onToggleAllMidiDrums}
                     >
@@ -381,7 +382,7 @@ export function TrackList({
                           ? 0
                           : Math.round(midiDrumMix.masterVolume * 100)
                       }
-                      aria-label="Volume de Bateria"
+                      aria-label={translate("volume_de_bateria")}
                       onChange={(event) => onMidiDrumMasterVolume(Number(event.target.value) / 100)}
                     />
                     <span className="track-vol-pct" aria-hidden="true">
@@ -392,7 +393,7 @@ export function TrackList({
                     </span>
                   </div>
                   {drumsExpanded ? (
-                    <ul className="track-sublist" aria-label="Peças da bateria MIDI">
+                    <ul className="track-sublist" aria-label={translate("pecas_da_bateria_midi")}>
                       {view.drumGroups.map((group) => renderDrumGroupRow(group, true))}
                     </ul>
                   ) : null}
@@ -404,7 +405,7 @@ export function TrackList({
             <>
               {view.drumGroups.length > 0 ? (
                 <div className="midi-drums-head">
-                  <span className="midi-drums-title">Bateria MIDI</span>
+                  <span className="midi-drums-title">{translate("bateria_midi")}</span>
                   <button
                     type="button"
                     className={`track-chip${allMidiDrumsMuted(midiDrumMix, view.drumGroups) ? " is-on" : ""}`}
@@ -412,7 +413,7 @@ export function TrackList({
                     aria-pressed={allMidiDrumsMuted(midiDrumMix, view.drumGroups)}
                     onClick={onToggleAllMidiDrums}
                   >
-                    {allMidiDrumsMuted(midiDrumMix, view.drumGroups) ? "Ativar bateria" : "Sem bateria"}
+                    {allMidiDrumsMuted(midiDrumMix, view.drumGroups) ? translate("ativar_bateria_2") : translate("sem_bateria")}
                   </button>
                 </div>
               ) : null}
@@ -424,7 +425,7 @@ export function TrackList({
       {onResetVolumes ? (
         <div className="track-reset-row">
           <button type="button" className="track-reset-btn" onClick={onResetVolumes}>
-            Restaurar volumes
+            {translate("restaurar_volumes")}
           </button>
         </div>
       ) : null}

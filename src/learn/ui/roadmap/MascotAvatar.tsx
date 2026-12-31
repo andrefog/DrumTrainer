@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n/runtime";
 import { useId } from "react";
 import { SantaHat } from "../../../seasonal/SantaHat";
 
@@ -34,7 +35,7 @@ export function MascotAvatar({
         className={`mascot-avatar is-asset is-${mood} ${className}`}
         style={{ width: size, height: size }}
         role="img"
-        aria-label={label ?? `Mascote (${mood})`}
+        aria-label={label ?? translate("mascote", { mood })}
       >
         <img src={assetUrl} alt="" width={size} height={size} draggable={false} />
         {accessory === "hat" ? <SantaHat /> : null}
@@ -82,7 +83,7 @@ export function MascotAvatar({
         viewBox="0 0 160 156"
         className="mascot-avatar-svg"
         role="img"
-        aria-label={label ?? `Mascote Tamborzinho (${mood})`}
+        aria-label={label ?? translate("mascote_tamborzinho", { mood })}
       >
         <defs>
           <linearGradient id={shellGradId} x1="0" y1="0" x2="1" y2="0.8">
@@ -174,7 +175,7 @@ export function MascotAvatar({
             <g>
               <path d="M36 92 Q18 76 22 54" fill="none" stroke="#FF6B57" strokeWidth="11" strokeLinecap="round" />
               <path d="M36 92 Q18 76 22 54" fill="none" stroke="#3B1D1A" strokeWidth="2.6" strokeLinecap="round" />
-              <g transform="translate(12, 34)">
+              <g transform={translate("translate_12_34")}>
                 <rect x="4" y="10" width="16" height="14" rx="6" fill="#FDE68A" stroke="#3B1D1A" strokeWidth="2.4" />
                 <rect x="3" y="0" width="5.5" height="14" rx="3" fill="#FDE68A" stroke="#3B1D1A" strokeWidth="2.2" />
                 <rect x="15.5" y="1" width="5.5" height="13" rx="3" fill="#FDE68A" stroke="#3B1D1A" strokeWidth="2.2" />

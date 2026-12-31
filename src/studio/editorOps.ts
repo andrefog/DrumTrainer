@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import {
   canRedo,
   canUndo,
@@ -134,7 +135,7 @@ export function addBar(chart: SongChart, afterBar?: number): SongChart {
     ? sections.map((section, index) =>
         index === sections.length - 1 ? { ...section, endBar: Math.max(section.endBar, insertAt) } : section,
       )
-    : [{ id: "sec_main", name: "Música", startBar: 0, endBar: insertAt }];
+    : [{ id: "sec_main", name: translate("musica"), startBar: 0, endBar: insertAt }];
   return retimeNotes({
     ...cloneChart(chart),
     notes,
@@ -195,7 +196,7 @@ export function removeBar(chart: SongChart, bar: number): SongChart {
   return retimeNotes({
     ...cloneChart(chart),
     notes,
-    sections: sections.length ? sections : [{ id: "sec_main", name: "Música", startBar: 0, endBar: 0 }],
+    sections: sections.length ? sections : [{ id: "sec_main", name: translate("musica"), startBar: 0, endBar: 0 }],
     meters: shiftBack(chart.meters),
     tempos: shiftBack(chart.tempos),
     subdivisions: shiftBack(chart.subdivisions),
@@ -216,7 +217,7 @@ export function setChartMeta(
 
 export function upsertSection(chart: SongChart, bar: number, name: string): SongChart {
   const next = cloneChart(chart);
-  const trimmed = name.trim() || "Seção";
+  const trimmed = name.trim() || translate("secao");
   const existing = next.sections.find((section) => bar >= section.startBar && bar <= section.endBar);
   if (existing && existing.startBar === bar) {
     existing.name = trimmed;

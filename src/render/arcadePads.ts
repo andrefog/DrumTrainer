@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { PieceId } from "../types/score";
 import { hexToRgb } from "./stageLook";
 
@@ -53,7 +54,7 @@ export function shadeHex(hex: string, amount: number): string {
   const nr = Math.round(r + (target - r) * t);
   const ng = Math.round(g + (target - g) * t);
   const nb = Math.round(b + (target - b) * t);
-  return `rgb(${nr}, ${ng}, ${nb})`;
+  return translate("rgb", { nr, ng, nb });
 }
 
 /** Shared perspective math so bgCanvas rails, SVG pads, and fgCanvas notes lock to 1px. */
@@ -328,12 +329,12 @@ export function animateArcadePads(
       const curH = Math.max(1.2, g.capRestH - dropPx);
       const shiftedTopPts = g.capBasePts.map((pt) => ({ x: pt.x, y: pt.y - curH }));
 
-      refs.topGroup.setAttribute("transform", `translate(0, ${dropPx.toFixed(2)})`);
+      refs.topGroup.setAttribute("transform", translate("translate_0", { v0: dropPx.toFixed(2) }));
       refs.wall.setAttribute("d", pointsToSvgPath(computeConvexHull(g.capBasePts.concat(shiftedTopPts))));
       refs.flare.setAttribute("opacity", (depress * 0.82).toFixed(2));
       pressedState[pid] = true;
     } else if (pressedState[pid]) {
-      refs.topGroup.setAttribute("transform", "translate(0, 0)");
+      refs.topGroup.setAttribute("transform", translate("translate_0_0"));
       refs.wall.setAttribute("d", g.capHullPath);
       refs.flare.setAttribute("opacity", "0");
       pressedState[pid] = false;

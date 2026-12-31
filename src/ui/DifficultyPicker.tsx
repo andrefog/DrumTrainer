@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useEffect, useRef, useState } from "react";
 import {
   JUDGE_DIFFICULTIES,
@@ -36,8 +37,8 @@ export function DifficultyPicker({
 
   if (variant === "settings") {
     return (
-      <div className="diff-settings" role="radiogroup" aria-label="Dificuldade">
-        <span className="diff-settings-title">Dificuldade</span>
+      <div className="diff-settings" role="radiogroup" aria-label={translate("dificuldade")}>
+        <span className="diff-settings-title">{translate("dificuldade")}</span>
         <div className="diff-settings-grid">
           {JUDGE_DIFFICULTY_IDS.map((id) => {
             const meta = JUDGE_DIFFICULTIES[id];
@@ -74,17 +75,17 @@ export function DifficultyPicker({
         data-level={current.level}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`Dificuldade: Nível ${current.level} — ${current.name}`}
-        title={`Nível ${current.level}: ${current.name} — ${current.description}`}
+        aria-label={translate("dificuldade_nivel", { v0: current.level, v1: current.name })}
+        title={translate("nivel_2", { v0: current.level, v1: current.name, v2: current.description })}
         onClick={() => setOpen((v) => !v)}
       >
         <span className="diff-trigger-badge" aria-hidden="true">{current.badge}</span>
-        <span className="diff-trigger-lvl">Nv.{current.level}</span>
+        <span className="diff-trigger-lvl">{translate("nv")}{current.level}</span>
         <span className="diff-trigger-name">{current.shortName}</span>
         <span className="diff-trigger-caret" aria-hidden="true">▾</span>
       </button>
       {open ? (
-        <div className="diff-popover" role="listbox" aria-label="Escolher dificuldade">
+        <div className="diff-popover" role="listbox" aria-label={translate("escolher_dificuldade")}>
           {JUDGE_DIFFICULTY_IDS.map((id) => {
             const meta = JUDGE_DIFFICULTIES[id];
             const active = id === value;

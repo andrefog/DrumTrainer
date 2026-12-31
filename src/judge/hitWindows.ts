@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { ProfileKind } from "../profiles/prefs";
 import { getThemeById, type ExperienceMode, type ThemeId } from "../theme/themes";
 import type { Judgment } from "../types/score";
@@ -47,7 +48,7 @@ export const TIMING_TOLERANCE_WINDOWS: Record<TimingToleranceId, HitWindows> = {
     goodMs: 70,
     poorMs: 135,
   },
-} as const;
+};
 
 export type TimingToleranceMeta = {
   readonly id: TimingToleranceId;
@@ -59,23 +60,23 @@ export type TimingToleranceMeta = {
 export const TIMING_TOLERANCE_META: Record<TimingToleranceId, TimingToleranceMeta> = {
   relaxed: {
     id: "relaxed",
-    label: "Relaxado",
-    description: "Mais folga para aprender e tocar com confiança (padrão Infantil).",
-    windowsText: "Perfeito ±70 ms · Bom ±135 ms · Ruim ±230 ms",
+    get label() { return translate("relaxado"); },
+    get description() { return translate("mais_folga_para_aprender_e_tocar_com_confianca_padrao_in"); },
+    get windowsText() { return translate("perfeito_70_ms_bom_135_ms_ruim_230_ms"); },
   },
   normal: {
     id: "normal",
-    label: "Normal",
-    description: "Perfeito e Bom exigentes com teto humano para variações (padrão Adulto).",
-    windowsText: "Perfeito ±45 ms · Bom ±100 ms · Ruim ±200 ms",
+    get label() { return translate("normal"); },
+    get description() { return translate("perfeito_e_bom_exigentes_com_teto_humano_para_variacoes_"); },
+    get windowsText() { return translate("perfeito_45_ms_bom_100_ms_ruim_200_ms"); },
   },
   strict: {
     id: "strict",
-    label: "Rigoroso",
-    description: "Janelas curtas para refinar o groove e a precisão no metrônomo.",
-    windowsText: "Perfeito ±30 ms · Bom ±70 ms · Ruim ±135 ms",
+    get label() { return translate("rigoroso"); },
+    get description() { return translate("janelas_curtas_para_refinar_o_groove_e_a_precisao_no_met"); },
+    get windowsText() { return translate("perfeito_30_ms_bom_70_ms_ruim_135_ms"); },
   },
-} as const;
+};
 
 /**
  * Single Source of Truth for hit-judgment timing windows (in milliseconds)
@@ -87,7 +88,7 @@ export const HIT_WINDOWS: Record<HitWindowPresetId, HitWindows> = {
   strict: TIMING_TOLERANCE_WINDOWS.strict,
   adult: TIMING_TOLERANCE_WINDOWS.normal,
   kid: TIMING_TOLERANCE_WINDOWS.relaxed,
-} as const;
+};
 
 export const DEFAULT_HIT_WINDOW_PRESET: HitWindowPresetId = "normal";
 
@@ -99,26 +100,26 @@ export type JudgmentDisplayMeta = {
 
 export const JUDGMENT_DISPLAY: Record<Judgment, JudgmentDisplayMeta> = {
   perfect: {
-    label: "Perfeito",
+    get label() { return translate("perfeito"); },
     floater: "PERFEITO",
     color: "#4ade80",
   },
   good: {
-    label: "Bom",
+    get label() { return translate("bom"); },
     floater: "BOM",
     color: "#fbbf24",
   },
   poor: {
-    label: "Ruim",
+    get label() { return translate("ruim"); },
     floater: "RUIM",
     color: "#fb923c",
   },
   miss: {
-    label: "Passou",
+    get label() { return translate("passou"); },
     floater: "PASSOU",
     color: "#f87171",
   },
-} as const;
+};
 
 export function isTimingTolerance(value: unknown): value is TimingToleranceId {
   return value === "relaxed" || value === "normal" || value === "strict";

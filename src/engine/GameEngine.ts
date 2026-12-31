@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { AudioClock } from "../audio/AudioClock";
 import {
   CALIBRATION_BPM,
@@ -122,15 +123,15 @@ export class GameEngine {
   private lastDrumsChannelOn = true;
   private tempPadMuteBackup: boolean | null = null;
   private hudListeners = new Set<HudListener>();
-  private sectionLabel = "Seção: —";
+  private sectionLabel = translate("secao_2");
   private nextSection = { next: "—", current: "—", barsLeft: 0 };
-  private midiMonitor = "MIDI: —";
+  private midiMonitor = translate("midi_2");
   private midiDevices: MidiDevice[] = [];
   private midiSelectedId = "";
   private midiStatus: MidiStatus = "disconnected";
   private midiError: string | null = null;
   private midiHitNonce = 0;
-  private midiHitText = "Nenhum hit ainda";
+  private midiHitText = translate("nenhum_hit_ainda");
   private lastMidiEvent: MidiMonitorEvent | null = null;
   private flashPiece: PieceId | null = null;
   private flashTimer = 0;
@@ -514,7 +515,7 @@ export class GameEngine {
     this.countIn.armed = false;
     const resumed = await this.clock.play();
     if (!resumed) {
-      this.stems.playbackError = "O navegador bloqueou o áudio. Clique em Play outra vez.";
+      this.stems.playbackError = translate("o_navegador_bloqueou_o_audio_clique_em_play_outra_vez");
     }
     this.emitHud();
     return this.stems.playbackError;
@@ -528,7 +529,7 @@ export class GameEngine {
     this.loop.resetQueue();
     if (this.loop.score) this.loop.ensureFuture(this.clock.currentBeat());
     const resumed = await this.clock.play();
-    if (!resumed) this.stems.playbackError = "O navegador bloqueou o áudio. Clique em Testar outra vez.";
+    if (!resumed) this.stems.playbackError = translate("o_navegador_bloqueou_o_audio_clique_em_testar_outra_vez");
     this.emitHud();
     return this.stems.playbackError;
   }

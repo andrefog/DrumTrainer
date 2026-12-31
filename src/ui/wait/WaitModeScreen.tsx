@@ -1,3 +1,5 @@
+import { useI18n } from "../../i18n/I18nProvider";
+import { translate } from "../../i18n/runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hitTrace } from "../../debug/hitTrace";
 import { useWakeLock } from "../../hooks/useWakeLock";
@@ -136,7 +138,7 @@ export function WaitModeScreen({
   experienceMode = "adult",
   timingTolerance,
   theme,
-  backLabel = "← Partitura",
+  backLabel = translate("partitura_3"),
   warmup,
   targetCycles = null,
   tempoGoal,
@@ -179,6 +181,7 @@ export function WaitModeScreen({
 
   const [startMode, setStartModeState] = useState<PracticeStartMode>(() => initialStartMode);
   const audioSession = useAudioSession();
+  const { locale: uiLocale } = useI18n();
 
   const activeHitWindowPreset =
     timingTolerance ?? defaultTimingToleranceForExperienceMode(experienceMode);
@@ -719,8 +722,8 @@ export function WaitModeScreen({
       }
       showTempoNotice(
         seeded.bpm < resolvedTempoGoal.targetBpm
-          ? `BPM Auto: ${seeded.bpm} → ${resolvedTempoGoal.targetBpm} BPM`
-          : `BPM Auto ativo (${seeded.bpm} BPM)`,
+          ? translate("bpm_auto_bpm", { v0: seeded.bpm, v1: resolvedTempoGoal.targetBpm })
+          : translate("bpm_auto_ativo_bpm", { v0: seeded.bpm }),
       );
       publishSnap();
     } else {
@@ -791,7 +794,7 @@ export function WaitModeScreen({
     [effectiveCtxTime, engine.synth, publishSnap, wait],
   );
 
-  const barRangeLabel = useMemo(() => formatBarRangeLabel(passage), [passage]);
+  const barRangeLabel = useMemo(() => formatBarRangeLabel(passage), [passage, uiLocale]);
   // Highest-pitched pieces at top, kick at bottom (natural drum reading order, synced with 2D lanes)
   const rows = useMemo(() => [...wait.piecesInPassage].reverse(), [wait.piecesInPassage]);
 
@@ -951,7 +954,7 @@ export function WaitModeScreen({
       />
 
       {/* P0: Unified Reusable PlayStage (3D / 2D / Dedicated Partitura + Bottom/Side Auxiliary Sheet) */}
-      <main className="wm-main wm-dual-main" aria-label="Palco unificado de treino">
+      <main className="wm-main wm-dual-main" aria-label={translate("palco_unificado_de_treino")}>
         <PlayStage
           ref={dualStageRef}
           context={stageContext}
@@ -1001,7 +1004,7 @@ export function WaitModeScreen({
             onSheetForm: setSheetForm,
             auxSheetOpen: scoreOpen,
             showAuxSheetToggle: budget.showAuxSheetToggle,
-            auxSheetLabel: scoreOpen ? "Ocultar partitura" : "Mostrar partitura",
+            auxSheetLabel: scoreOpen ? translate("ocultar_partitura") : translate("mostrar_partitura"),
             onToggleAuxSheet: handleToggleAuxSheet,
           }}
           lanes={rows}

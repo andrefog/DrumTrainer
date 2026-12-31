@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { applyAutoSticking, parseChartJson } from "./chartIo";
 import { gmNoteToVoice } from "./gmMap";
 import { CHART_VERSION, emptyChart, isStudioVoice, type ChartParseResult, type SongChartNote, type StudioVoiceId } from "./types";
@@ -75,11 +76,11 @@ function voiceFromNote(note: XmlNode): StudioVoiceId | null {
   return STEP_OCTAVE_TO_VOICE[`${step}${octave}`] ?? null;
 }
 
-export function parseMusicXmlChart(xml: string, title = "MusicXML importado"): ChartParseResult {
+export function parseMusicXmlChart(xml: string, title = translate("musicxml_importado")): ChartParseResult {
   const root = parseXml(xml);
-  if (!root) return { ok: false, errors: ["Não foi possível ler o MusicXML."] };
+  if (!root) return { ok: false, errors: [translate("nao_foi_possivel_ler_o_musicxml")] };
   const measures = findAll(root, "measure");
-  if (!measures.length) return { ok: false, errors: ["O MusicXML não tem compassos."] };
+  if (!measures.length) return { ok: false, errors: [translate("o_musicxml_nao_tem_compassos")] };
 
   const workTitle = textOf(findAll(root, "work-title")[0]) || title;
   const chart = emptyChart(workTitle);
@@ -160,5 +161,5 @@ export function parseMusicXmlChart(xml: string, title = "MusicXML importado"): C
 }
 
 export async function parseMusicXmlFile(file: File): Promise<ChartParseResult> {
-  return parseMusicXmlChart(await file.text(), file.name.replace(/\.(musicxml|xml)$/i, "") || "MusicXML importado");
+  return parseMusicXmlChart(await file.text(), file.name.replace(/\.(musicxml|xml)$/i, "") || translate("musicxml_importado"));
 }

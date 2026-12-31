@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 export type ToastTone = "info" | "success" | "error";
 
 export type SeparationToastEvent = {
@@ -6,24 +7,28 @@ export type SeparationToastEvent = {
   readonly tone: ToastTone;
 };
 
-export const SEPARATION_START_TOAST =
-  "Iniciando separação de trilhas. O tempo pode variar bastante conforme o dispositivo em uso — mantenha o app aberto.";
+export function SEPARATION_START_TOAST(): string {
+  return translate("iniciando_separacao_de_trilhas_o_tempo_pode_variar_basta");
+}
 
-export const SEPARATION_DONE_TOAST =
-  "Separação concluída! Agora você já pode ativar e ajustar cada faixa separadamente no Mix.";
+export function SEPARATION_DONE_TOAST(): string {
+  return translate("separacao_concluida_agora_voce_ja_pode_ativar_e_ajustar_");
+}
 
-export const SEPARATION_CANCELLED_TOAST =
-  "Separação cancelada. Você pode continuar tocando normalmente em Música ou MIDI.";
+export function SEPARATION_CANCELLED_TOAST(): string {
+  return translate("separacao_cancelada_voce_pode_continuar_tocando_normalme");
+}
 
-export const SEPARATION_WAKE_LOCK_TIP =
-  "Tela mantida ligada — se precisar abrir outro app no tablet, use Tela Dividida.";
+export function SEPARATION_WAKE_LOCK_TIP(): string {
+  return translate("tela_mantida_ligada_se_precisar_abrir_outro_app_no_table");
+}
 
 export function separationErrorToast(detail?: string): string {
   const clean = detail?.trim();
   if (clean) {
-    return `Não foi possível separar as trilhas: ${clean} Você pode continuar tocando normalmente em Música ou MIDI.`;
+    return translate("nao_foi_possivel_separar_as_trilhas_voce_pode_continuar__2", { clean });
   }
-  return "Não foi possível separar as trilhas. Você pode continuar tocando normalmente em Música ou MIDI.";
+  return translate("nao_foi_possivel_separar_as_trilhas_voce_pode_continuar_");
 }
 
 export type OnDemandSeparationCallbacks<TResult> = {
@@ -41,11 +46,11 @@ export async function executeOnDemandSeparation<TResult>(
   cb: OnDemandSeparationCallbacks<TResult>,
 ): Promise<"busy" | "done" | "cancelled" | "error"> {
   if (cb.isBusy()) return "busy";
-  cb.emitToast(SEPARATION_START_TOAST, "info");
+  cb.emitToast(SEPARATION_START_TOAST(), "info");
   try {
     const job = await cb.startJob();
     if (job.outcome === "cancelled") {
-      cb.emitToast(SEPARATION_CANCELLED_TOAST, "info");
+      cb.emitToast(SEPARATION_CANCELLED_TOAST(), "info");
       return "cancelled";
     }
     if (job.outcome === "error") {
@@ -57,7 +62,7 @@ export async function executeOnDemandSeparation<TResult>(
       cb.emitToast(separationErrorToast(), "error");
       return "error";
     }
-    cb.emitToast(SEPARATION_DONE_TOAST, "success");
+    cb.emitToast(SEPARATION_DONE_TOAST(), "success");
     return "done";
   } catch (caught) {
     const detail = caught instanceof Error ? caught.message : undefined;

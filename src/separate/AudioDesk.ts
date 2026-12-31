@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { SeparationCancelledError } from "./client";
 import { clearLocalCache, localCacheUsage, separateFile } from "./run";
 import { separationSupport, type SeparateSupport } from "./support";
@@ -27,7 +28,7 @@ export class AudioDesk {
   backend = "";
   error = "";
   checkpointWarning = "";
-  usage = "Cache: calculando…";
+  usage = translate("cache_calculando");
   offsetMs = 0;
   /** 0 silences the original drum stem. */
   drumsVolume = 0;
@@ -105,16 +106,16 @@ export class AudioDesk {
   }
 
   audioPill(): string {
-    if (this.separatedFile) return `Separado · ${this.separatedFile}`;
+    if (this.separatedFile) return translate("separado", { v0: this.separatedFile });
     if (this.chartAudioName) return this.chartAudioName;
     if (this.fileName && this.phase !== "idle") return this.fileName;
-    return "Sem áudio";
+    return translate("sem_audio");
   }
 
   async refreshUsage(): Promise<void> {
     const usage = await localCacheUsage();
     const songs = usage.songs;
-    this.usage = `Cache: modelo ${formatBytes(usage.modelBytes)} · faixas ${formatBytes(usage.stemBytes)} (${songs} áudio${songs === 1 ? "" : "s"})`;
+    this.usage = translate("cache_modelo_faixas_audio", { v0: formatBytes(usage.modelBytes), v1: formatBytes(usage.stemBytes), songs, v3: songs === 1 ? "" : "s" });
     this.emit();
   }
 
@@ -167,14 +168,14 @@ export class AudioDesk {
       this.resumedFromFraction = fraction;
       this.progress = fraction;
       this.phase = "separate";
-      this.detail = `Retomando… segmento ${nextSeg}/${hint.totalSegments}`;
+      this.detail = translate("retomando_segmento", { nextSeg, v1: hint.totalSegments });
       this.emit();
     } else {
       this.resumedFromFraction = 0;
       this.progress = 0;
       if (!silentCacheCheck) {
         this.phase = "download";
-        this.detail = "Preparando o áudio…";
+        this.detail = translate("preparando_o_audio");
         this.emit();
       }
     }
@@ -194,11 +195,11 @@ export class AudioDesk {
               this.resumedFromFraction > 0 ? Math.max(this.resumedFromFraction, this.progress) : fraction * 0.2;
             const pct = total > 0 ? Math.round(fraction * 100) : 0;
             const eta = formatEta(etaMs(performance.now() - this.startedAt, fraction));
-            this.detail = `Baixando o modelo (${formatBytes(loaded)}${total ? ` / ${formatBytes(total)}` : ""})${pct ? ` ${pct}%` : ""} ${eta}`.trim();
+            this.detail = translate("baixando_o_modelo", { v0: formatBytes(loaded), v1: total ? ` / ${formatBytes(total)}` : "", v2: pct ? ` ${pct}%` : "", eta }).trim();
             this.emit();
           },
           onBackend: (kind, threads) => {
-            this.backend = kind === "webgpu" ? "WebGPU" : `CPU (WASM, ${threads} núcleo${threads > 1 ? "s" : ""})`;
+            this.backend = kind === "webgpu" ? translate("webgpu") : translate("cpu_wasm_nucleo", { threads, v1: threads > 1 ? "s" : "" });
             this.emit();
           },
           onProgress: (progress, current, total, _completed, resumedFrom) => {
@@ -220,7 +221,7 @@ export class AudioDesk {
               this.resumedFromFraction > 0
                 ? formatEta(sessionDone > 0.02 && remaining > 0 ? (elapsed / sessionDone) * remaining : null)
                 : formatEta(etaMs(elapsed, clamped));
-            this.detail = `Separando… segmento ${current}/${safeTotal} ${eta}`.trim();
+            this.detail = translate("separando_segmento", { current, safeTotal, eta }).trim();
             this.emit();
           },
           onCheckpointWarning: (message) => {
@@ -269,7 +270,7 @@ export class AudioDesk {
       this.progress = 0;
       this.resumedFromFraction = 0;
       this.lastOutcome = "error";
-      this.error = caught instanceof Error ? caught.message : "Falha na separação.";
+      this.error = caught instanceof Error ? caught.message : translate("falha_na_separacao");
       this.detail = "";
       this.emit();
       return null;
@@ -284,10 +285,10 @@ export class AudioDesk {
     this.separatedFile = result.fileName;
     this.fullMix = false;
     this.drumsVolume = 0;
-    this.backend = result.fromCache ? "Cache local" : result.backend === "webgpu" ? "WebGPU" : "CPU (WASM)";
+    this.backend = result.fromCache ? translate("cache_local") : result.backend === "webgpu" ? translate("webgpu") : translate("cpu_wasm");
     this.detail = result.fromCache
-      ? "Faixas reaproveitadas do cache. Nada foi separado de novo."
-      : "Separação pronta. O áudio não saiu deste navegador.";
+      ? translate("faixas_reaproveitadas_do_cache_nada_foi_separado_de_novo")
+      : translate("separacao_pronta_o_audio_nao_saiu_deste_navegador");
     this.error = "";
     this.emit();
   }

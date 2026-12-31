@@ -1,7 +1,8 @@
+import { translate } from "../i18n/runtime";
 export class ImportError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "ImportError";
+    this.name = translate("importerror");
   }
 }
 

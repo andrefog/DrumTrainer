@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { defineModule } from "../factory";
 import { altHands, cell, hatEighths, layer } from "../patterns";
 
@@ -85,16 +86,16 @@ const sixStroke = [
 export const MODULE_6 = defineModule(
   {
     id: "m6",
-    title: "Rudimentos Aplicados no Kit",
-    description: "Toques simples, duplos, paradiddle, flam, drag e six-stroke no kit.",
+    get title() { return translate("rudimentos_aplicados_no_kit"); },
+    get description() { return translate("toques_simples_duplos_paradiddle_flam_drag_e_six_stroke_"); },
     order: 7,
     unlockStickerId: "sticker-unidade-rudimentos",
   },
   [
     {
       id: "single-facil",
-      title: "Single Stroke Roll",
-      description: "D e E se revezam na caixa, primeiro em colcheias, depois miúdo.",
+      get title() { return translate("single_stroke_roll"); },
+      get description() { return translate("d_e_e_se_revezam_na_caixa_primeiro_em_colcheias_depois_m"); },
       badge: "simples",
       bpmMin: 72,
       bpmTarget: 84,
@@ -102,8 +103,8 @@ export const MODULE_6 = defineModule(
     },
     {
       id: "double-facil",
-      title: "Double Stroke Roll",
-      description: "Dois toques com cada mão: RR LL RR LL.",
+      get title() { return translate("double_stroke_roll"); },
+      get description() { return translate("dois_toques_com_cada_mao_rr_ll_rr_ll"); },
       badge: "duplos",
       bpmMin: 76,
       bpmTarget: 88,
@@ -111,8 +112,8 @@ export const MODULE_6 = defineModule(
     },
     {
       id: "paradiddle-facil",
-      title: "Paradiddle na Caixa",
-      description: "RLRR LRLL com acento no primeiro toque de cada grupo.",
+      get title() { return translate("paradiddle_na_caixa"); },
+      get description() { return translate("rlrr_lrll_com_acento_no_primeiro_toque_de_cada_grupo"); },
       badge: "paradiddle",
       bpmMin: 72,
       bpmTarget: 80,
@@ -120,8 +121,8 @@ export const MODULE_6 = defineModule(
     },
     {
       id: "m6-paradiddle-groove",
-      title: "Paradiddle Groove (Chimbal + Caixa)",
-      description: "O paradiddle sai da caixa e vira groove entre chimbal e caixa.",
+      get title() { return translate("paradiddle_groove_chimbal_caixa"); },
+      get description() { return translate("o_paradiddle_sai_da_caixa_e_vira_groove_entre_chimbal_e_"); },
       badge: "paradiddle",
       bpmMin: 76,
       bpmTarget: 108,
@@ -130,8 +131,8 @@ export const MODULE_6 = defineModule(
     },
     {
       id: "pegada-chop-suey-entrada",
-      title: "Pegada de Música: Chop Suey! — entrada e ataque",
-      description: "Groove tribal nos tons, bumbo em cada tempo, tom alto com surdo no 1 e flam de caixa na entrada.",
+      get title() { return translate("pegada_de_musica_chop_suey_entrada_e_ataque"); },
+      get description() { return translate("groove_tribal_nos_tons_bumbo_em_cada_tempo_tom_alto_com_"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 124,
@@ -141,8 +142,8 @@ export const MODULE_6 = defineModule(
     },
     {
       id: "m6-paradiddle-toms",
-      title: "Paradiddle Distribuído nos Tons",
-      description: "O mesmo RL RR LR LL caminhando da caixa até o surdo.",
+      get title() { return translate("paradiddle_distribuido_nos_tons"); },
+      get description() { return translate("o_mesmo_rl_rr_lr_ll_caminhando_da_caixa_ate_o_surdo"); },
       badge: "paradiddle",
       bpmMin: 80,
       bpmTarget: 112,
@@ -151,8 +152,8 @@ export const MODULE_6 = defineModule(
     },
     {
       id: "flam-facil",
-      title: "Flams na Caixa e em Viradas",
-      description: "A nota de graça chega um instante antes do toque principal.",
+      get title() { return translate("flams_na_caixa_e_em_viradas"); },
+      get description() { return translate("a_nota_de_graca_chega_um_instante_antes_do_toque_princip"); },
       badge: "flam",
       bpmMin: 70,
       bpmTarget: 76,
@@ -160,8 +161,8 @@ export const MODULE_6 = defineModule(
     },
     {
       id: "m6-drag",
-      title: "Drag / Ruff Aplicado em Groove",
-      description: "Dois fantasmas rápidos preparam a caixa do tempo 2.",
+      get title() { return translate("drag_ruff_aplicado_em_groove"); },
+      get description() { return translate("dois_fantasmas_rapidos_preparam_a_caixa_do_tempo_2"); },
       badge: "drag",
       bpmMin: 72,
       bpmTarget: 96,
@@ -170,8 +171,8 @@ export const MODULE_6 = defineModule(
     },
     {
       id: "m6-six-stroke",
-      title: "Six-Stroke Roll no Kit (RllrrL)",
-      description: "RLLRRL na caixa e depois espalhado pelos tons.",
+      get title() { return translate("six_stroke_roll_no_kit_rllrrl"); },
+      get description() { return translate("rllrrl_na_caixa_e_depois_espalhado_pelos_tons"); },
       badge: "six-stroke",
       bpmMin: 80,
       bpmTarget: 120,

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { AudioClock } from "../audio/AudioClock";
 import type { Synth } from "../audio/Synth";
 import type { StemMixer } from "../audio/StemMixer";
@@ -46,12 +47,12 @@ export async function conductCountIn(host: CountHost, emit: () => void): Promise
       await ctx.resume();
     } catch {
       gate.stopCounting();
-      return { error: "O navegador bloqueou o áudio. Clique em Play outra vez.", leadParked, phraseAnchor, finished };
+      return { error: translate("o_navegador_bloqueou_o_audio_clique_em_play_outra_vez"), leadParked, phraseAnchor, finished };
     }
   }
   if (ctx.state !== "running") {
     gate.stopCounting();
-    return { error: "O navegador bloqueou o áudio. Clique em Play outra vez.", leadParked, phraseAnchor, finished };
+    return { error: translate("o_navegador_bloqueou_o_audio_clique_em_play_outra_vez"), leadParked, phraseAnchor, finished };
   }
   const beats = countInBeatsPerBar(clock.beatsPerBar);
   const span = countInSpanBeats(beats, gate.style);
@@ -79,7 +80,7 @@ export async function conductCountIn(host: CountHost, emit: () => void): Promise
     gate.stopCounting();
     clock.silentBeforeBeat = null;
     emit();
-    return { error: "O navegador bloqueou o áudio. Clique em Play outra vez.", leadParked, phraseAnchor, finished };
+    return { error: translate("o_navegador_bloqueou_o_audio_clique_em_play_outra_vez"), leadParked, phraseAnchor, finished };
   }
   const origin = clock.timeForBeat(lead);
   const beatSec = clock.timeForBeat(lead + 1) - origin;

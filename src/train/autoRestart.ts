@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { isFullSongLoop, type LoopMarks } from "./loop";
 
 /** Temporary result display duration (seconds) before full-song loop auto-restarts. */
@@ -47,7 +48,7 @@ export function computeCountdownDisplay(
   );
   const secondsLeft = clampedMs > 0 ? Math.ceil(clampedMs / 1000) : 0;
   const progress = clampedMs / safeTotalMs;
-  const label = secondsLeft > 0 ? `Reiniciando em ${secondsLeft}s...` : "Reiniciando...";
+  const label = secondsLeft > 0 ? translate("reiniciando_em_s", { secondsLeft }) : translate("reiniciando");
   return {
     remainingMs: clampedMs,
     secondsLeft,

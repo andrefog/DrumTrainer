@@ -74,6 +74,8 @@ function baseSettingsProps() {
     onJudgeDifficulty: () => {},
     onUniversalStickingNotation: () => {},
     onLeftHanded: () => {},
+    profileLocale: "pt-BR" as const,
+    onProfileLocale: () => {},
     onAutoStickingDefault: () => {},
     onShowGrooveCard: () => {},
     onSelectMidiDevice: () => {},

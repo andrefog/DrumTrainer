@@ -175,7 +175,7 @@ describe("Auto-Sticking toast trigger & persisted preference", () => {
     expect(shouldTriggerAutoStickingToast(true, false)).toBe(false);
     expect(shouldTriggerAutoStickingToast(false, false)).toBe(false);
     expect(shouldTriggerAutoStickingToast(true, true)).toBe(false);
-    expect(AUTO_STICKING_TOAST_MESSAGE).toBe(
+    expect(AUTO_STICKING_TOAST_MESSAGE()).toBe(
       "As indicações de mãos são geradas automaticamente com base em regras e podem não estar 100% corretas.",
     );
   });

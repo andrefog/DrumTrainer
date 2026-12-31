@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { resolveTargetLaps } from "../../engine/consistency";
 import type { GameEngine } from "../../engine/GameEngine";
@@ -380,7 +381,7 @@ function PlayLessonWaitMode({
         setLastFeedback(null);
         onSaved(
           [],
-          `Treino a ${bpm} BPM concluído! Alcance ${lesson.bpmTarget} BPM para avançar na trilha.`,
+          translate("treino_a_bpm_concluido_alcance_bpm_para_avancar_na_trilh", { bpm, v1: lesson.bpmTarget }),
           lesson.id,
           0,
         );
@@ -424,15 +425,15 @@ function PlayLessonWaitMode({
       });
 
       const badge = saved.consistency.isSharp
-        ? "★ AFIADO!"
+        ? translate("afiado_3")
         : saved.review.platinum
-          ? "★ SESSÃO PERFEITA!"
+          ? translate("sessao_perfeita")
           : "★".repeat(saved.review.stars) + "☆".repeat(3 - saved.review.stars);
       const rewards = rewardLines(saved.events);
       const suffix = rewards.length > 0 ? ` • ${rewards[0]}` : "";
       onSaved(
         saved.events,
-        `${badge} ${saved.review.accuracy}% • ${bpm} BPM${suffix}`,
+        translate("bpm_4", { badge, v1: saved.review.accuracy, bpm, suffix }),
         lesson.id,
         saved.review.stars,
       );
@@ -460,7 +461,7 @@ function PlayLessonWaitMode({
       targetCycles={targetCycles}
       tempoGoal={tempoGoal}
       mascotChoice={mascotChoice}
-      backLabel="← Trilha"
+      backLabel={translate("trilha_2")}
       useUniversalStickingNotation={useUniversalStickingNotation}
       leftHanded={leftHanded}
       consistencyFeedback={activeFeedback?.feedback ?? null}

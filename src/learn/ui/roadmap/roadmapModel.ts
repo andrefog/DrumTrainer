@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n/runtime";
 import {
   evaluateLessonConsistency,
   resolveTargetLaps,
@@ -308,31 +309,31 @@ const PIECE_SHORT_LABEL: Record<PieceId, string> = {
   crash: "CR",
 };
 
-const STICKER_TAGS: Record<string, string> = {
-  [STICKERS.caixa.id]: "Capítulo 1",
-  [STICKERS.colcheias.id]: "Capítulo 1",
-  [STICKERS.pausas.id]: "Capítulo 1",
-  [STICKERS.acentos.id]: "Capítulo 1",
-  [STICKERS.bumbo.id]: "Capítulo 2",
-  [STICKERS.juntos.id]: "Capítulo 2",
-  [STICKERS.unitHats.id]: "Capítulo 3",
-  [STICKERS.chimbal.id]: "Capítulo 3",
-  [STICKERS.rock.id]: "Capítulo 3",
-  [STICKERS.unitFills.id]: "Módulo 2",
-  [STICKERS.toms.id]: "Módulo 2",
-  [STICKERS.crash.id]: "Módulo 2",
-  [STICKERS.unitSixteenths.id]: "Módulo 3",
-  [STICKERS.unitDynamics.id]: "Módulo 4",
-  [STICKERS.unitStyles.id]: "Módulo 5",
-  [STICKERS.unitRudiments.id]: "Módulo 6",
-  [STICKERS.unitIndependence.id]: "Módulo 7",
-  [STICKERS.unitAdvanced.id]: "Módulo 8",
-  [STICKERS.threeStars.id]: "Excelência",
-  [STICKERS.streak3.id]: "Sequência",
-  [STICKERS.streak7.id]: "Sequência",
+const STICKER_TAG_KEYS: Record<string, string> = {
+  [STICKERS.caixa.id]: "capitulo_1",
+  [STICKERS.colcheias.id]: "capitulo_1",
+  [STICKERS.pausas.id]: "capitulo_1",
+  [STICKERS.acentos.id]: "capitulo_1",
+  [STICKERS.bumbo.id]: "capitulo_2",
+  [STICKERS.juntos.id]: "capitulo_2",
+  [STICKERS.unitHats.id]: "capitulo_3",
+  [STICKERS.chimbal.id]: "capitulo_3",
+  [STICKERS.rock.id]: "capitulo_3",
+  [STICKERS.unitFills.id]: "modulo_2",
+  [STICKERS.toms.id]: "modulo_2",
+  [STICKERS.crash.id]: "modulo_2",
+  [STICKERS.unitSixteenths.id]: "modulo_3",
+  [STICKERS.unitDynamics.id]: "modulo_4",
+  [STICKERS.unitStyles.id]: "modulo_5",
+  [STICKERS.unitRudiments.id]: "modulo_6",
+  [STICKERS.unitIndependence.id]: "modulo_7",
+  [STICKERS.unitAdvanced.id]: "modulo_8",
+  [STICKERS.threeStars.id]: "excelencia",
+  [STICKERS.streak3.id]: "sequencia",
+  [STICKERS.streak7.id]: "sequencia",
 };
 
-const WEEKDAY_LABELS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"] as const;
+const WEEKDAY_LABEL_KEYS = ["seg", "ter", "qua", "qui", "sex", "sab", "dom"] as const;
 
 /** Extract a representative 1-bar drum pattern from any real Lesson chart. */
 export function extractLessonPreviewPattern(lesson: Lesson): {
@@ -438,13 +439,13 @@ export function computeWeeklyActivity(
   const monday = new Date(today);
   monday.setDate(today.getDate() - mondayOffset);
 
-  return WEEKDAY_LABELS.map((label, idx) => {
+  return WEEKDAY_LABEL_KEYS.map((labelKey, idx) => {
     const day = new Date(monday);
     day.setDate(monday.getDate() + idx);
     const iso = isoDay(day);
     return {
       isoDate: iso,
-      label,
+      label: translate(labelKey),
       practiced: known.has(iso),
       isToday: iso === todayIso,
     };
@@ -756,18 +757,18 @@ export function buildRoadmapModel(input: BuildRoadmapInput): RoadmapModel {
       code: cpCode,
       unitId: unit.id,
       unitIndex,
-      title: isLastUnit ? "Grande Troféu da Bateria!" : `Marco: ${unit.title}`,
+      title: isLastUnit ? translate("grande_trofeu_da_bateria") : translate("marco", { v0: unit.title }),
       kidsTitle: isLastUnit
-        ? "Grande Troféu da Bateria!"
+        ? translate("grande_trofeu_da_bateria")
         : rewardKind === "chest"
-        ? "Baú de Recompensas"
-        : `Medalha: ${shortUnitName(unit.title)}`,
+        ? translate("bau_de_recompensas")
+        : translate("medalha", { v0: shortUnitName(unit.title) }),
       kidsSubtitle: unitCard.complete
         ? rewardSticker
-          ? `Adesivo: ${rewardSticker.name}`
-          : "Capítulo completo!"
-        : `Conclua o Capítulo ${unit.order}`,
-      adultTitle: isLastUnit ? `CERT: ${unit.title}` : `${cpCode}: ${unit.title}`,
+          ? translate("adesivo_2", { v0: rewardSticker.name })
+          : translate("capitulo_completo")
+        : translate("conclua_o_capitulo", { v0: unit.order }),
+      adultTitle: isLastUnit ? translate("cert", { v0: unit.title }) : translate("msg_b798cffa", { cpCode, v1: unit.title }),
       adultFocus: unit.description,
       rewardKind,
       stickerId: rewardStickerId,
@@ -808,7 +809,7 @@ export function buildRoadmapModel(input: BuildRoadmapInput): RoadmapModel {
       id: unit.id,
       order: unit.order,
       code: unitCode,
-      pillLabel: `${unitCode}. ${shortUnitName(unit.title)}`,
+      pillLabel: translate("msg_d01e00cb", { unitCode, v1: shortUnitName(unit.title) }),
       kidsPillLabel: `${unit.order}. ${shortUnitName(unit.title)}`,
       title: unit.title,
       description: unit.description,
@@ -929,7 +930,7 @@ export function buildRoadmapModel(input: BuildRoadmapInput): RoadmapModel {
     id: st.id,
     name: st.name,
     line: st.line,
-    tag: STICKER_TAGS[st.id] ?? "Coleção",
+    tag: STICKER_TAG_KEYS[st.id] ? translate(STICKER_TAG_KEYS[st.id]) : translate("colecao"),
     owned: ownedSet.has(st.id),
   }));
 
@@ -976,11 +977,11 @@ function shortUnitName(title: string): string {
 }
 
 function levelTitleFor(completed: number, total: number): string {
-  if (total > 0 && completed >= total) return "Mestre do Ritmo";
-  if (completed >= 6) return "Groove Sólido";
-  if (completed >= 4) return "Coordenação";
-  if (completed >= 2) return "Pulso Firme";
-  return "Aprendiz";
+  if (total > 0 && completed >= total) return translate("mestre_do_ritmo");
+  if (completed >= 6) return translate("groove_solido");
+  if (completed >= 4) return translate("coordenacao");
+  if (completed >= 2) return translate("pulso_firme");
+  return translate("aprendiz");
 }
 
 function computeVoiceMastery(lessons: readonly RoadmapLessonNode[]): RoadmapVoiceMastery[] {
@@ -1015,36 +1016,36 @@ function buildAchievements(
   const list: RoadmapAchievement[] = [
     {
       id: "ach-first-lesson",
-      title: "Primeiro Passo",
-      condition: "Conclua sua primeira lição da Trilha de Estudo.",
+      title: translate("primeiro_passo"),
+      condition: translate("conclua_sua_primeira_licao_da_trilha_de_estudo"),
       accent: "#10B981",
       emblem: "hex",
       unlocked: stats.completedLessons >= 1,
       current: Math.min(1, stats.completedLessons),
       max: 1,
-      earnedLabel: stats.completedLessons >= 1 ? "Concluída" : undefined,
+      earnedLabel: stats.completedLessons >= 1 ? translate("concluida") : undefined,
     },
     {
       id: "ach-precision",
-      title: "Precisão Cirúrgica",
-      condition: "Alcance 90% ou mais de precisão em qualquer lição.",
+      title: translate("precisao_cirurgica"),
+      condition: translate("alcance_90_ou_mais_de_precisao_em_qualquer_licao"),
       accent: "#38BDF8",
       emblem: "target",
       unlocked: stats.bestAccuracy >= 90,
       current: Math.min(90, stats.bestAccuracy),
       max: 90,
-      earnedLabel: stats.bestAccuracy >= 90 ? `Melhor marca: ${stats.bestAccuracy}%` : undefined,
+      earnedLabel: stats.bestAccuracy >= 90 ? translate("melhor_marca", { v0: stats.bestAccuracy }) : undefined,
     },
     {
       id: "ach-three-stars",
-      title: "Execução Exemplar",
-      condition: "Conquiste 3 estrelas em pelo menos 3 lições.",
+      title: translate("execucao_exemplar"),
+      condition: translate("conquiste_3_estrelas_em_pelo_menos_3_licoes"),
       accent: "#EAB308",
       emblem: "diamond",
       unlocked: threeStarCount >= 3,
       current: Math.min(3, threeStarCount),
       max: 3,
-      earnedLabel: threeStarCount >= 3 ? `${threeStarCount} lições 3★` : undefined,
+      earnedLabel: threeStarCount >= 3 ? translate("licoes_3", { threeStarCount }) : undefined,
     },
   ];
 
@@ -1053,40 +1054,40 @@ function buildAchievements(
     const emblems: readonly RoadmapEmblemKind[] = ["shield", "wave", "diamond", "hex"];
     list.push({
       id: `ach-chapter-${chapter.id}`,
-      title: `Módulo ${chapter.code} Dominado`,
-      condition: `Conclua todas as lições de "${chapter.title}".`,
+      title: translate("modulo_dominado", { v0: chapter.code }),
+      condition: translate("conclua_todas_as_licoes_de", { v0: chapter.title }),
       accent: accents[idx % accents.length],
       emblem: emblems[idx % emblems.length],
       unlocked: chapter.complete,
       current: chapter.completedCount,
       max: Math.max(1, chapter.totalCount),
-      earnedLabel: chapter.complete ? `Módulo ${chapter.code} completo` : undefined,
+      earnedLabel: chapter.complete ? translate("modulo_completo", { v0: chapter.code }) : undefined,
     });
   });
 
   list.push({
     id: "ach-streak",
-    title: "Constância de Estúdio",
-    condition: "Mantenha 7 dias consecutivos de prática.",
+    title: translate("constancia_de_estudio"),
+    condition: translate("mantenha_7_dias_consecutivos_de_pratica"),
     accent: "#F97316",
     emblem: "pulse",
     unlocked: stats.streakDays >= 7,
     current: Math.min(7, stats.streakDays),
     max: 7,
-    earnedLabel: stats.streakDays >= 7 ? `${stats.streakDays} dias seguidos` : undefined,
+    earnedLabel: stats.streakDays >= 7 ? translate("dias_seguidos_4", { v0: stats.streakDays }) : undefined,
   });
 
   if (chapters.length > 0) {
     list.push({
       id: "ach-full-trail",
-      title: "Trilha Completa",
-      condition: "Complete todos os módulos da Trilha de Estudo.",
+      title: translate("trilha_completa"),
+      condition: translate("complete_todos_os_modulos_da_trilha_de_estudo"),
       accent: "#38BDF8",
       emblem: "diamond",
       unlocked: completedChapters === chapters.length,
       current: completedChapters,
       max: chapters.length,
-      earnedLabel: completedChapters === chapters.length ? "Certificação obtida" : undefined,
+      earnedLabel: completedChapters === chapters.length ? translate("certificacao_obtida") : undefined,
     });
   }
 

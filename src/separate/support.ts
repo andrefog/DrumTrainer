@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 export type SeparateBackend = "webgpu" | "wasm";
 
 export type SeparateSupport = {
@@ -16,7 +17,7 @@ export function separationSupport(flags: {
   if (!flags.wasm) {
     return {
       ok: false,
-      blocked: "Este navegador não executa WebAssembly, então a separação não roda aqui.",
+      blocked: translate("este_navegador_nao_executa_webassembly_entao_a_separacao"),
       note: "",
     };
   }
@@ -24,11 +25,11 @@ export function separationSupport(flags: {
     return {
       ok: true,
       blocked: "",
-      note: "Sem COOP/COEP o modelo usa um só núcleo (WASM) e fica bem mais lento. No dev local os headers já vêm ligados.",
+      note: translate("sem_coop_coep_o_modelo_usa_um_so_nucleo_wasm_e_fica_bem_"),
     };
   }
   if (flags.gpu) {
-    return { ok: true, blocked: "", note: "WebGPU disponível. Se a GPU falhar, a separação continua em WASM." };
+    return { ok: true, blocked: "", note: translate("webgpu_disponivel_se_a_gpu_falhar_a_separacao_continua_e") };
   }
-  return { ok: true, blocked: "", note: "Sem WebGPU nesta máquina: a separação usa a CPU (WASM)." };
+  return { ok: true, blocked: "", note: translate("sem_webgpu_nesta_maquina_a_separacao_usa_a_cpu_wasm") };
 }

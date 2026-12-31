@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { Stereo } from "../separate/audio";
 import { clampSpeed, isOriginalSpeed, needsPitchStretch } from "../train/speed";
 import type { ScoreAudio, StemId } from "../types/score";
@@ -267,7 +268,7 @@ export class StemMixer {
     }
     put("drums", parts.drums);
     this.decodedKey = "local";
-    this.playbackError = this.buffers.size ? null : "A separação não gerou áudio para tocar.";
+    this.playbackError = this.buffers.size ? null : translate("a_separacao_nao_gerou_audio_para_tocar");
     this.ensureGraph();
     if (this.clock.playing && !this.clock.paused) this.syncToTransport();
   }
@@ -292,7 +293,7 @@ export class StemMixer {
       this.addLayer(layer.bus, layer.name, layer.buffer, `${layer.bus}:${index}:${layer.name}`);
     });
     this.decodedKey = "decoded";
-    this.playbackError = this.layers.length ? null : "A separação não gerou áudio para tocar.";
+    this.playbackError = this.layers.length ? null : translate("a_separacao_nao_gerou_audio_para_tocar");
     this.ensureGraph();
     if (this.clock.playing && !this.clock.paused) this.syncToTransport();
   }
@@ -349,9 +350,9 @@ export class StemMixer {
 
   private noteDecode(entryCount: number, failures: string[], key: string) {
     if (!this.layers.length && !this.buffers.size && (failures.length || entryCount)) {
-      this.playbackError = `Não foi possível decodificar o áudio (${failures.join("; ") || "formato não suportado"}). Nada será tocado além do metrônomo.`;
+      this.playbackError = translate("nao_foi_possivel_decodificar_o_audio_nada_sera_tocado_al", { v0: failures.join("; ") || translate("formato_nao_suportado") });
     } else if (failures.length) {
-      this.playbackError = `Algumas faixas não abriram: ${failures.join("; ")}.`;
+      this.playbackError = translate("algumas_faixas_nao_abriram", { v0: failures.join("; ") });
     } else {
       this.playbackError = null;
       this.decodedKey = key;
@@ -449,7 +450,7 @@ export class StemMixer {
     const ctx = this.clock.ctx;
     if (!ctx || ctx.state !== "running") {
       this.stopSources();
-      this.playbackError = "O navegador ainda não liberou o áudio. Clique em Play outra vez.";
+      this.playbackError = translate("o_navegador_ainda_nao_liberou_o_audio_clique_em_play_out");
       return;
     }
     const rate = clampSpeed(this.clock.playbackRate);
@@ -471,7 +472,7 @@ export class StemMixer {
     });
     if (plan.error === "past-end") {
       this.stopSources();
-      this.playbackError = "O playhead já passou do fim do áudio. Use Parar e Zerar para ouvir do início.";
+      this.playbackError = translate("o_playhead_ja_passou_do_fim_do_audio_use_parar_e_zerar_p");
       return;
     }
 
@@ -558,8 +559,8 @@ export class StemMixer {
         this.sources.set(sourceId, src);
         started += 1;
       } catch (err) {
-        const detail = err instanceof Error ? err.message : "erro ao iniciar";
-        this.playbackError = `Falha ao tocar o áudio (${detail}).`;
+        const detail = err instanceof Error ? err.message : translate("erro_ao_iniciar");
+        this.playbackError = translate("falha_ao_tocar_o_audio", { detail });
       }
     };
     if (this.router.fullMixEnabled && this.fullMixBuffer) {
@@ -577,7 +578,7 @@ export class StemMixer {
     }
     if (started > 0) this.playbackError = null;
     else if (!this.playbackError && (this.layers.length || this.buffers.size || this.fullMixBuffer)) {
-      this.playbackError = "Nenhum áudio entrou no relógio.";
+      this.playbackError = translate("nenhum_audio_entrou_no_relogio");
     }
     this.playing = started > 0;
   }
@@ -649,25 +650,25 @@ export class StemMixer {
     try {
       const res = await fetch(url);
       if (!res.ok) {
-        failures.push(`${label}: HTTP ${res.status}`);
+        failures.push(translate("http", { label, v1: res.status }));
         return null;
       }
       const raw = await res.arrayBuffer();
       if (generation !== this.loadGeneration) return null;
       if (!raw.byteLength) {
-        failures.push(`${label}: faixa vazia`);
+        failures.push(translate("faixa_vazia", { label }));
         return null;
       }
       const buf = await this.clock.ensure().decodeAudioData(raw.slice(0));
       if (generation !== this.loadGeneration) return null;
       if (!buf.length) {
-        failures.push(`${label}: faixa vazia`);
+        failures.push(translate("faixa_vazia", { label }));
         return null;
       }
       return buf;
     } catch (err) {
-      const detail = err instanceof Error ? err.message : "falha ao decodificar";
-      failures.push(`${label}: ${detail}`);
+      const detail = err instanceof Error ? err.message : translate("falha_ao_decodificar");
+      failures.push(translate("msg_767ebb66", { label, detail }));
       return null;
     }
   }

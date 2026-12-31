@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { JudgeDifficultyId } from "./difficulty";
 import type { SessionSummary } from "./scoring";
 import { evaluateSessionValidity } from "./sessionValidity";
@@ -243,39 +244,39 @@ export function bestRunStatusCopy(
   if (experienceMode === "kids") {
     switch (status) {
       case "first":
-        return { label: "Primeira jogada!", tone: "record" };
+        return { label: translate("primeira_jogada"), tone: "record" };
       case "new-record":
-        return { label: "Você passou sua marca!", tone: "record" };
+        return { label: translate("voce_passou_sua_marca"), tone: "record" };
       case "tied":
-        return { label: "Empatou com seu recorde!", tone: "neutral" };
+        return { label: translate("empatou_com_seu_recorde"), tone: "neutral" };
       case "partial":
-        return { label: "Treino de trecho", tone: "neutral" };
+        return { label: translate("treino_de_trecho"), tone: "neutral" };
       case "no-hits":
         return {
-          label: "Nenhuma batida registrada — não contou para recordes ou conquistas.",
+          label: translate("nenhuma_batida_registrada_nao_contou_para_recordes_ou_co"),
           tone: "neutral",
         };
       case "kept-best":
-        return { label: "Quase lá! Tente bater sua marca!", tone: "encourage" };
+        return { label: translate("quase_la_tente_bater_sua_marca"), tone: "encourage" };
     }
   }
 
   switch (status) {
     case "first":
-      return { label: "Primeira jogada! Recorde inicial", tone: "record" };
+      return { label: translate("primeira_jogada_recorde_inicial"), tone: "record" };
     case "new-record":
-      return { label: "Novo recorde!", tone: "record" };
+      return { label: translate("novo_recorde"), tone: "record" };
     case "tied":
-      return { label: "Empatou com seu recorde!", tone: "neutral" };
+      return { label: translate("empatou_com_seu_recorde"), tone: "neutral" };
     case "partial":
-      return { label: "Trecho parcial (recorde mantido)", tone: "neutral" };
+      return { label: translate("trecho_parcial_recorde_mantido"), tone: "neutral" };
     case "no-hits":
       return {
-        label: "Nenhuma batida registrada — não contou para recordes ou conquistas.",
+        label: translate("nenhuma_batida_registrada_nao_contou_para_recordes_ou_co"),
         tone: "neutral",
       };
     case "kept-best":
-      return { label: "Melhor marca mantida", tone: "encourage" };
+      return { label: translate("melhor_marca_mantida"), tone: "encourage" };
   }
 }
 

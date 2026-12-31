@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { extractWaitPassage, totalBarsInScore, type WaitPassage } from "../../engine/waitPassage";
 import { isoDay, type LessonProgress } from "../../learn/progress";
 import { isFootPiece } from "../../notation/sticking";
@@ -29,40 +30,40 @@ export const DRILL_CATEGORY_ORDER: readonly ExerciseCategory[] = [
 export const DRILL_CATEGORIES_META: Record<ExerciseCategory, DrillCategoryMeta> = {
   grooves: {
     id: "grooves",
-    kidsLabel: "Ritmos",
-    adultLabel: "Grooves",
+    get kidsLabel() { return translate("ritmos"); },
+    get adultLabel() { return translate("grooves"); },
     emoji: "🥁",
     accent: "#FF6B57",
     accentDark: "#D94632",
   },
   fills: {
     id: "fills",
-    kidsLabel: "Viradas",
-    adultLabel: "Viradas",
+    get kidsLabel() { return translate("viradas"); },
+    get adultLabel() { return translate("viradas"); },
     emoji: "⚡",
     accent: "#F59E0B",
     accentDark: "#C67704",
   },
   rudiments: {
     id: "rudiments",
-    kidsLabel: "Mãozinhas",
-    adultLabel: "Rudimentos & Mãos",
+    get kidsLabel() { return translate("maozinhas"); },
+    get adultLabel() { return translate("rudimentos_maos"); },
     emoji: "👐",
     accent: "#8B5CF6",
     accentDark: "#6D28D9",
   },
   feet: {
     id: "feet",
-    kidsLabel: "Pezinhos",
-    adultLabel: "Independência & Pés",
+    get kidsLabel() { return translate("pezinhos"); },
+    get adultLabel() { return translate("independencia_pes"); },
     emoji: "🦶",
     accent: "#10B981",
     accentDark: "#058A5E",
   },
   songs: {
     id: "songs",
-    kidsLabel: "Pegadas",
-    adultLabel: "Pegadas",
+    get kidsLabel() { return translate("pegadas"); },
+    get adultLabel() { return translate("pegadas"); },
     emoji: "🎵",
     accent: "#EC4899",
     accentDark: "#BE185D",
@@ -115,43 +116,43 @@ export type DrillSubFamilyGroup = {
 };
 
 const SUBFAMILY_BY_BADGE: Record<string, string> = {
-  rock: "Rock & Pop",
-  semicolcheias: "Rock & Pop",
-  "meio-tempo": "Rock & Pop",
-  shuffle: "Rock & Pop",
-  disco: "Disco & Funk",
-  funk: "Disco & Funk",
-  bossa: "Brasil & Ternários",
-  samba: "Brasil & Ternários",
-  valsa: "Brasil & Ternários",
-  "6/8": "Brasil & Ternários",
-  "1 tempo": "Viradas Curtas",
-  "2 tempos": "Viradas Curtas",
-  crash: "Viradas Curtas",
-  "1 compasso": "Viradas Completas",
-  tons: "Viradas Completas",
-  simples: "Rudimentos Base",
-  duplos: "Rudimentos Base",
-  paradiddle: "Rudimentos Base",
-  flam: "Dinâmica & Ornamentos",
-  acentos: "Dinâmica & Ornamentos",
-  bumbo: "Controle de Bumbo",
-  pedal: "Chimbal & Pedais",
-  "independência": "Coordenação Pé-Mão",
-  pegada: "Pegadas de Música",
-  galope: "Controle de Bumbo",
-  pés: "Coordenação Pé-Mão",
+  get rock() { return translate("rock_pop"); },
+  get semicolcheias() { return translate("rock_pop"); },
+  get "meio-tempo"() { return translate("rock_pop"); },
+  get shuffle() { return translate("rock_pop"); },
+  get disco() { return translate("disco_funk"); },
+  get funk() { return translate("disco_funk"); },
+  get bossa() { return translate("brasil_ternarios"); },
+  get samba() { return translate("brasil_ternarios"); },
+  get valsa() { return translate("brasil_ternarios"); },
+  get "6/8"() { return translate("brasil_ternarios"); },
+  get "1 tempo"() { return translate("viradas_curtas"); },
+  get "2 tempos"() { return translate("viradas_curtas"); },
+  get crash() { return translate("viradas_curtas"); },
+  get "1 compasso"() { return translate("viradas_completas"); },
+  get tons() { return translate("viradas_completas"); },
+  get simples() { return translate("rudimentos_base"); },
+  get duplos() { return translate("rudimentos_base"); },
+  get paradiddle() { return translate("rudimentos_base"); },
+  get flam() { return translate("dinamica_ornamentos"); },
+  get acentos() { return translate("dinamica_ornamentos"); },
+  get bumbo() { return translate("controle_de_bumbo"); },
+  get pedal() { return translate("chimbal_pedais"); },
+  get "independência"() { return translate("coordenacao_pe_mao"); },
+  get pegada() { return translate("pegadas_de_musica"); },
+  get galope() { return translate("controle_de_bumbo"); },
+  get pés() { return translate("coordenacao_pe_mao"); },
 };
 
 export function resolveSubFamily(exercise: Pick<Exercise, "category" | "badge" | "meterLabel">): string {
   const key = exercise.badge.toLowerCase();
   if (SUBFAMILY_BY_BADGE[key]) return SUBFAMILY_BY_BADGE[key];
-  if (exercise.meterLabel === "3/4" || exercise.meterLabel === "6/8") return "Brasil & Ternários";
-  if (exercise.category === "grooves") return "Grooves Gerais";
-  if (exercise.category === "fills") return "Viradas";
-  if (exercise.category === "rudiments") return "Técnica de Mãos";
-  if (exercise.category === "songs") return "Pegadas de Música";
-  return "Independência & Pés";
+  if (exercise.meterLabel === "3/4" || exercise.meterLabel === "6/8") return translate("brasil_ternarios");
+  if (exercise.category === "grooves") return translate("grooves_gerais");
+  if (exercise.category === "fills") return translate("viradas");
+  if (exercise.category === "rudiments") return translate("tecnica_de_maos");
+  if (exercise.category === "songs") return translate("pegadas_de_musica");
+  return translate("independencia_pes");
 }
 
 export function resolveDrillProgress(

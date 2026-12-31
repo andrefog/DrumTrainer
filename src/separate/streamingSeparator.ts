@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { CONSTANTS, prepareModelInput, standaloneIspec, standaloneMask } from "demucs-web";
 import type { Stereo } from "./audio";
 import {
@@ -114,7 +115,7 @@ export function createOnnxSegmentRunner<TTensor extends OrtTensorLike>(
       }
 
       if (!timeData || !timeShape) {
-        throw new Error("Could not find time-domain output tensor");
+        throw new Error(translate("could_not_find_time_domain_output_tensor"));
       }
 
       const numChannels = timeShape[2];
@@ -223,8 +224,9 @@ async function loadAndVerifyCheckpoint(
  * (~4.1 MB) alongside the exact Float32 overlap tail (~3.1 MB) in one atomic transaction,
  * and assembles the exact-length output stems at the end.
  */
-export const CHECKPOINT_STORAGE_WARNING =
-  "Não foi possível salvar o progresso parcial no navegador. A separação vai continuar sem checkpoint.";
+export function CHECKPOINT_STORAGE_WARNING(): string {
+  return translate("nao_foi_possivel_salvar_o_progresso_parcial_no_navegador");
+}
 
 export async function separateWithCheckpoints(options: {
   hash: string;
@@ -304,8 +306,8 @@ export async function separateWithCheckpoints(options: {
 
   const checkAborted = () => {
     if (options.signal?.aborted) {
-      const err = new Error("Separação cancelada.");
-      err.name = "SeparationCancelledError";
+      const err = new Error(translate("separacao_cancelada"));
+      err.name = translate("separationcancellederror");
       throw err;
     }
   };
@@ -423,7 +425,7 @@ export async function separateWithCheckpoints(options: {
           for (let prevIdx = 0; prevIdx < k; prevIdx++) {
             const prevChunk = await storage.readChunk(options.hash, prevIdx);
             if (!prevChunk) {
-              throw new Error("Não foi possível recuperar os segmentos anteriores após falta de espaço.");
+              throw new Error(translate("nao_foi_possivel_recuperar_os_segmentos_anteriores_apos_"));
             }
             inMemoryChunks[prevIdx] = prevChunk;
           }
@@ -434,7 +436,7 @@ export async function separateWithCheckpoints(options: {
           }
           inMemoryChunks[k] = chunk;
           usingStorage = false;
-          emitWarningOnce(quota ? CHECKPOINT_QUOTA_WARNING : CHECKPOINT_STORAGE_WARNING);
+          emitWarningOnce(quota ? CHECKPOINT_QUOTA_WARNING() : CHECKPOINT_STORAGE_WARNING());
         }
       }
     } else {
@@ -468,7 +470,7 @@ export async function separateWithCheckpoints(options: {
   for (let idx = 0; idx < totalSegments; idx++) {
     const chunk = usingStorage && storage ? await storage.readChunk(options.hash, idx) : inMemoryChunks[idx];
     if (!chunk) {
-      throw new Error(`Segmento ${idx + 1}/${totalSegments} ausente ao montar as faixas.`);
+      throw new Error(translate("segmento_ausente_ao_montar_as_faixas", { v0: idx + 1, totalSegments }));
     }
     decodeChunkInt16(chunk, assembled, originalLength);
     if (!usingStorage) {

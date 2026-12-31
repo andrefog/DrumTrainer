@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { PieceId } from "../types/score";
 import type { LaneId, NoteFlags } from "./types";
 import { LANES } from "./types";
@@ -26,14 +27,14 @@ export function laneMidiNote(lane: LaneId, flags?: NoteFlags): number {
 
 /** Names shown in the importer, in highway order. */
 export const LANE_LABELS: Record<LaneId, string> = {
-  kick: "Kick (Bumbo)",
-  snare: "Caixa",
-  hihat: "Chimbal",
-  tom_a: "Tom A",
-  ride: "Ride",
-  tom_m: "Tom M",
-  crash: "Crash",
-  surdo: "Surdo",
+  get kick() { return translate("kick_bumbo_2"); },
+  get snare() { return translate("caixa"); },
+  get hihat() { return translate("chimbal"); },
+  get tom_a() { return translate("tom_a"); },
+  get ride() { return translate("ride"); },
+  get tom_m() { return translate("tom_m_2"); },
+  get crash() { return translate("crash"); },
+  get surdo() { return translate("surdo"); },
 };
 
 const LANE_ALIASES: Record<string, LaneId> = {
@@ -55,7 +56,7 @@ const LANE_ALIASES: Record<string, LaneId> = {
   "tom m": "tom_m",
   tomm: "tom_m",
   "tom medio": "tom_m",
-  "tom médio": "tom_m",
+  "tom m\u00e9dio": "tom_m",
   tom_mid: "tom_m",
   crash: "crash",
   surdo: "surdo",

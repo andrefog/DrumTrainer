@@ -27,7 +27,7 @@ Every screen in DrumTrainer MUST follow the **Display Priority Budget** architec
 
 ### Language & Code Conventions
 - Code, types, filenames, and technical comments: **English**.
-- Visible UI text and `aria-label` copy: **PT-BR**.
+- No hardcoded user-visible text. Every new string (including `aria-label` and `title`) goes through the i18n catalogs and is translated into all 8 languages (`pt-BR`, `pt-PT`, `en`, `es`, `fr`, `de`, `ja`, `zh-Hans`) in the same change, with English as the fallback. Internal IDs used in comparisons must never be translated text. Home/first launch uses the device locale and falls back to English. A profile may choose a different language that applies only inside that profile.
 - Audio timing and previews must use `AudioContext.currentTime` with lookahead scheduling (never `setInterval` or `Date.now()`).
 
 ### Engineering Quality & Performance
@@ -84,5 +84,5 @@ Whenever the user asks to run git for pending changes, ALWAYS execute this exact
 
 ### 3. Icon-First UI
 - DrumTrainer is kids-first: communicate with clear icons. Keep visible text only when an icon cannot carry the meaning (song title, artist/profile name, BPM/score/bar numbers, section/lesson titles, explanatory modal copy).
-- Every icon-only button MUST expose a PT-BR `aria-label` and `title` tooltip and keep a touch target of at least `44px`.
-- Do not render two identical or ambiguous icons for different actions (for example two pencils, or two similar sheet/page glyphs). Distinct actions need distinct icons and distinct PT-BR labels.
+- Every icon-only button MUST expose an `aria-label` and `title` tooltip from the i18n catalogs and keep a touch target of at least `44px`.
+- Do not render two identical or ambiguous icons for different actions (for example two pencils, or two similar sheet/page glyphs). Distinct actions need distinct icons and distinct catalog labels.

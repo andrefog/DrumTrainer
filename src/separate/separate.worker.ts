@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import { translate } from "../i18n/runtime";
 import * as ort from "onnxruntime-web/all";
 import type { Stereo } from "./audio";
 import { createIndexedDbCheckpointStorage } from "./checkpoint";
@@ -41,7 +42,7 @@ let runnerReady: Promise<LoadedRunner> | null = null;
 scope.onmessage = (event: MessageEvent<InMessage>) => {
   if (event.data?.type !== "separate") return;
   void run(event.data).catch((error: unknown) => {
-    post({ type: "error", message: error instanceof Error ? error.message : "Falha na separação." });
+    post({ type: "error", message: error instanceof Error ? error.message : translate("falha_na_separacao") });
   });
 };
 

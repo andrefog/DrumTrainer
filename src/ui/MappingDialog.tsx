@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useState } from "react";
 import { bindingLabel, type BindingBook } from "../input/bindings";
 import type { MidiDevice } from "../input/InputHub";
@@ -35,14 +36,14 @@ export function MappingDialog({
 }) {
   const [colorFor, setColorFor] = useState<PieceId | null>(null);
   return (
-    <Modal title="Dispositivo" onClose={onClose}>
+    <Modal title={translate("dispositivo")} onClose={onClose}>
       <div className="map-screen" data-screen="mapping">
-        <p>Conecte o módulo.</p>
-        <p>Aperte mapear e depois bata no pad ou pressione um botão para mapear.</p>
+        <p>{translate("conecte_o_modulo")}</p>
+        <p>{translate("aperte_mapear_e_depois_bata_no_pad_ou_pressione_um_botao")}</p>
         <label className="midi-device">
-          Dispositivo MIDI externo
-          <select aria-label="Dispositivo MIDI externo" value={selectedId} onChange={(event) => onSelect(event.target.value)}>
-            <option value="">— sem dispositivo —</option>
+          {translate("dispositivo_midi_externo")}
+          <select aria-label={translate("dispositivo_midi_externo")} value={selectedId} onChange={(event) => onSelect(event.target.value)}>
+            <option value="">{translate("sem_dispositivo")}</option>
             {devices.map((device) => (
               <option key={device.id} value={device.id}>
                 {device.name}
@@ -60,11 +61,11 @@ export function MappingDialog({
                   type="button"
                   className="color-dot"
                   style={{ background: colors[id] }}
-                  aria-label={`Cor de ${piece.label}`}
+                  aria-label={translate("cor_de", { v0: piece.label })}
                   onClick={() => setColorFor((current) => (current === id ? null : id))}
                 />
                 {colorFor === id ? (
-                  <div className="color-pop" role="dialog" aria-label={`Escolher cor de ${piece.label}`}>
+                  <div className="color-pop" role="dialog" aria-label={translate("escolher_cor_de", { v0: piece.label })}>
                     {STICKER_PALETTE.map((hex) => (
                       <button
                         key={hex}
@@ -89,15 +90,15 @@ export function MappingDialog({
                   ))}
                 </span>
                 <button type="button" className={`btn tiny${learning ? " active-mode" : ""}`} onClick={() => onArm(learning ? null : id)}>
-                  {learning ? "Aguardando…" : "Mapear"}
+                  {learning ? translate("aguardando_2") : translate("mapear")}
                 </button>
               </li>
             );
           })}
         </ul>
         <div className="who-actions">
-          <button type="button" className="btn" onClick={onResetColors}>Restaurar cores</button>
-          <button type="button" className="btn" onClick={onResetMap}>Restaurar mapeamento</button>
+          <button type="button" className="btn" onClick={onResetColors}>{translate("restaurar_cores")}</button>
+          <button type="button" className="btn" onClick={onResetMap}>{translate("restaurar_mapeamento")}</button>
         </div>
       </div>
     </Modal>

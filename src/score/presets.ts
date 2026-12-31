@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { Note, PieceId, Score } from "../types/score";
 
 function n(bar: number, t: number, piece: PieceId, vel?: number): Note {
@@ -47,44 +48,44 @@ export function fillVirada(bar: number): Note[] {
 export const PRESETS: Record<string, Score> = {
   groove_verso: {
     version: 1,
-    title: "Loop: Groove Verso (Rock Clássico)",
+    get title() { return translate("loop_groove_verso_rock_classico"); },
     bpm: 100,
     timeSignature: [4, 4],
     audio: { drums: null, backing: null },
-    sections: [{ id: "verse", name: "Groove Verso", startBar: 0, barCount: 1, kind: "groove" }],
+    sections: [{ id: "verse", get name() { return translate("groove_verso"); }, startBar: 0, barCount: 1, kind: "groove" }],
     notes: grooveRock(0),
   },
   rock_virada: {
     version: 1,
-    title: "Rock + Virada (3+1 compassos)",
+    get title() { return translate("rock_virada_3_1_compassos"); },
     bpm: 108,
     timeSignature: [4, 4],
     audio: { drums: null, backing: null },
     sections: [
-      { id: "v1", name: "Groove Verso", startBar: 0, barCount: 3, kind: "groove" },
-      { id: "f1", name: "Virada", startBar: 3, barCount: 1, kind: "fill" },
+      { id: "v1", get name() { return translate("groove_verso"); }, startBar: 0, barCount: 3, kind: "groove" },
+      { id: "f1", get name() { return translate("virada"); }, startBar: 3, barCount: 1, kind: "fill" },
     ],
     notes: [...grooveRock(0), ...grooveRock(1), ...grooveRock(2), ...fillVirada(3)],
   },
   hard_ride: {
     version: 1,
-    title: "Hard Rock Ride (Sincopado)",
+    get title() { return translate("hard_rock_ride_sincopado"); },
     bpm: 120,
     timeSignature: [4, 4],
     audio: { drums: null, backing: null },
-    sections: [{ id: "hr", name: "Hard Rock Ride", startBar: 0, barCount: 1, kind: "groove" }],
+    sections: [{ id: "hr", get name() { return translate("hard_rock_ride"); }, startBar: 0, barCount: 1, kind: "groove" }],
     notes: grooveHardRide(0),
   },
   musica_completa: {
     version: 1,
-    title: "Música Completa (8 compassos)",
+    get title() { return translate("musica_completa_8_compassos"); },
     bpm: 112,
     timeSignature: [4, 4],
     audio: { drums: null, backing: null },
     sections: [
-      { id: "verse", name: "Verso", startBar: 0, barCount: 4, kind: "groove" },
-      { id: "chorus", name: "Refrão (Ride)", startBar: 4, barCount: 3, kind: "chorus" },
-      { id: "fill", name: "Virada", startBar: 7, barCount: 1, kind: "fill" },
+      { id: "verse", get name() { return translate("verso"); }, startBar: 0, barCount: 4, kind: "groove" },
+      { id: "chorus", get name() { return translate("refrao_ride"); }, startBar: 4, barCount: 3, kind: "chorus" },
+      { id: "fill", get name() { return translate("virada"); }, startBar: 7, barCount: 1, kind: "fill" },
     ],
     notes: [
       ...grooveRock(0),
@@ -99,20 +100,20 @@ export const PRESETS: Record<string, Score> = {
   },
   maozinha_simples: {
     version: 1,
-    title: "Mãozinhas: toques simples",
+    get title() { return translate("maozinhas_toques_simples"); },
     bpm: 80,
     timeSignature: [4, 4],
     audio: { drums: null, backing: null },
-    sections: [{ id: "hands", name: "Toques simples", startBar: 0, barCount: 1, kind: "groove" }],
+    sections: [{ id: "hands", get name() { return translate("toques_simples"); }, startBar: 0, barCount: 1, kind: "groove" }],
     notes: singleStrokes(0),
   },
   pezinho_pulso: {
     version: 1,
-    title: "Pezinho no pulso",
+    get title() { return translate("pezinho_no_pulso"); },
     bpm: 80,
     timeSignature: [4, 4],
     audio: { drums: null, backing: null },
-    sections: [{ id: "feet", name: "Semínimas", startBar: 0, barCount: 1, kind: "groove" }],
+    sections: [{ id: "feet", get name() { return translate("seminimas"); }, startBar: 0, barCount: 1, kind: "groove" }],
     notes: kickPulse(0),
   },
 };

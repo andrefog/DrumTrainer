@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { ENCHOR_API, ENCHOR_API_PREFIX, ENCHOR_FILES, ENCHOR_FILES_PREFIX } from "./links";
 
 /** Which same-origin prefix this proxy is allowed to serve. */
@@ -108,7 +109,7 @@ export function buildProxyHeaders(upstream: Headers, kind: EnchorProxyKind, stat
 }
 
 export function cacheControl(kind: EnchorProxyKind, status: number): string {
-  if (kind === "files" && status === 200) return "public, max-age=86400";
+  if (kind === "files" && status === 200) return translate("public_max_age_86400");
   return "no-store";
 }
 
@@ -118,7 +119,7 @@ export async function proxyEnchor(
   fetchImpl: typeof fetch = fetch,
 ): Promise<Response> {
   const target = rewriteEnchorUrl(request.url, kind);
-  if (!target) return textResponse("Caminho recusado.", 400, kind);
+  if (!target) return textResponse(translate("caminho_recusado"), 400, kind);
 
   const method = request.method.toUpperCase();
   const sendBody = method !== "GET" && method !== "HEAD" && request.body != null;
@@ -136,12 +137,12 @@ export async function proxyEnchor(
   try {
     upstream = await fetchImpl(target, init);
   } catch {
-    return textResponse("Não foi possível falar com o Enchor.", 502, kind);
+    return textResponse(translate("nao_foi_possivel_falar_com_o_enchor"), 502, kind);
   }
 
   if (upstream.status >= 300 && upstream.status < 400) {
     const location = rewriteEnchorRedirect(upstream.headers.get("location") ?? "", target);
-    if (!location) return textResponse("Redirecionamento recusado.", 502, kind);
+    if (!location) return textResponse(translate("redirecionamento_recusado"), 502, kind);
     const headers = buildProxyHeaders(upstream.headers, kind, upstream.status);
     headers.set("location", location);
     return new Response(null, { status: upstream.status, statusText: upstream.statusText, headers });
@@ -168,6 +169,6 @@ function kindForOrigin(origin: string): EnchorProxyKind | null {
 }
 
 function textResponse(message: string, status: number, kind: EnchorProxyKind): Response {
-  const headers = buildProxyHeaders(new Headers({ "content-type": "text/plain; charset=utf-8" }), kind, status);
+  const headers = buildProxyHeaders(new Headers({ "content-type": translate("text_plain_charset_utf_8") }), kind, status);
   return new Response(message, { status, headers });
 }

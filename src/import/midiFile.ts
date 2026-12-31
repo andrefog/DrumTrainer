@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { Midi } from "@tonejs/midi";
 import type { RawHit } from "./drumMap";
 import type { SongSection, TempoEvent, TimeSignatureEvent } from "../song/types";
@@ -25,7 +26,7 @@ export function parseMidiBytes(data: Uint8Array): ParsedMidi {
     copy.set(data);
     midi = new Midi(copy);
   } catch {
-    throw new Error("Não foi possível ler o arquivo MIDI.");
+    throw new Error(translate("nao_foi_possivel_ler_o_arquivo_midi"));
   }
 
   const tempos: TempoEvent[] = midi.header.tempos.map((event) => ({

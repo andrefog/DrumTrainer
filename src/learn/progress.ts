@@ -26,6 +26,7 @@ import {
   type ProfileKind,
   type ProfilePrefs,
 } from "../profiles/prefs";
+import { isAppLocale, type AppLocale } from "../i18n/locales";
 import {
   defaultThemeForExperienceMode,
   migrateLegacyProfileTheme,
@@ -113,6 +114,8 @@ export type PlayerProfile = {
   stats: ProfileStats;
   /** Unlocked achievements keyed by achievement id (`level`: 1 Bronze -> 4 Platina). */
   unlockedAchievements: Record<string, UnlockedAchievement>;
+  /** UI language for this profile only. Missing values inherit the home-screen language. */
+  locale?: AppLocale;
 };
 
 export type ProfileDraft = {
@@ -123,6 +126,7 @@ export type ProfileDraft = {
   kind?: ProfileKind;
   theme?: ThemeId | string;
   leftHanded?: boolean;
+  locale?: AppLocale;
 };
 
 export type PlayerError = "empty-name" | "long-name" | "missing-player";
@@ -269,6 +273,7 @@ export class ProgressStore {
       extraStageUnlocked: false,
       stats: createEmptyProfileStats(),
       unlockedAchievements: {},
+      locale: isAppLocale(draft.locale) ? draft.locale : undefined,
     };
     this.state = { ...this.state, activePlayerId: player.id, players: [...this.state.players, player] };
     this.persist();
@@ -449,6 +454,7 @@ export class ProgressStore {
       kind?: ProfileKind;
       theme?: ThemeId | string;
       leftHanded?: boolean;
+      locale?: AppLocale;
     },
   ): PlayerResult {
     const player = this.state.players.find((item) => item.id === id);
@@ -484,6 +490,9 @@ export class ProgressStore {
     }
     if (patch.leftHanded !== undefined) {
       player.prefs = { ...player.prefs, leftHanded: patch.leftHanded };
+    }
+    if (patch.locale !== undefined && isAppLocale(patch.locale)) {
+      player.locale = patch.locale;
     }
     player.prefs = parsePrefs(player.prefs, player.kind);
     player.themeId = player.prefs.theme;
@@ -879,6 +888,7 @@ function sanitizePlayer(value: unknown): PlayerProfile | null {
     extraStageUnlocked: value.extraStageUnlocked === true,
     stats,
     unlockedAchievements,
+    locale: isAppLocale(value.locale) ? value.locale : undefined,
   };
 }
 

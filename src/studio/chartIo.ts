@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { inferAutoSticking, isFootPiece, isHand } from "../notation/sticking";
 import { resolvePublicAssetUrl } from "../audio/startScreenTheme";
 import type { PieceId } from "../types/score";
@@ -59,11 +60,11 @@ function sanitizeAudioUrl(value: unknown): string | null {
 function parseAudio(value: unknown, errors: string[]): SongChartAudio | undefined {
   if (value == null) return undefined;
   if (!isRecord(value)) {
-    errors.push("audio deve ser um objeto");
+    errors.push(translate("audio_deve_ser_um_objeto"));
     return undefined;
   }
   if (hasBlockedKey(value)) {
-    errors.push("audio contém chaves inválidas");
+    errors.push(translate("audio_contem_chaves_invalidas"));
     return undefined;
   }
   const audio: SongChartAudio = {};
@@ -72,7 +73,7 @@ function parseAudio(value: unknown, errors: string[]): SongChartAudio | undefine
   if (drumless) audio.drumlessUrl = drumless;
   if (fullMix) audio.fullMixUrl = fullMix;
   const offset = asFiniteNumber(value.offsetSec);
-  if (value.offsetSec != null && offset == null) errors.push("audio.offsetSec deve ser um número");
+  if (value.offsetSec != null && offset == null) errors.push(translate("audio_offsetsec_deve_ser_um_numero"));
   if (offset != null) audio.offsetSec = offset;
   return Object.keys(audio).length ? audio : undefined;
 }
@@ -92,28 +93,28 @@ function parseTimeSignature(value: unknown, errors: string[]): [number, number] 
       return [Math.round(numerator), Math.round(denominator)];
     }
   }
-  errors.push("timeSignature deve ser [numerador, denominador]");
+  errors.push(translate("timesignature_deve_ser_numerador_denominador"));
   return [4, 4];
 }
 
 function parseSections(value: unknown, errors: string[], lastBar: number): SongChartSection[] {
   if (value == null) {
-    return [{ id: "sec_main", name: "Música", type: "groove", startBar: 0, endBar: Math.max(0, lastBar) }];
+    return [{ id: "sec_main", name: translate("musica"), type: "groove", startBar: 0, endBar: Math.max(0, lastBar) }];
   }
   if (!Array.isArray(value)) {
-    errors.push("sections deve ser uma lista");
+    errors.push(translate("sections_deve_ser_uma_lista"));
     return [];
   }
   const sections: SongChartSection[] = [];
   for (let i = 0; i < value.length; i++) {
     const item = value[i];
     if (!isRecord(item) || hasBlockedKey(item)) {
-      errors.push(`sections[${i}] inválida`);
+      errors.push(translate("sections_invalida", { i }));
       continue;
     }
     const name = typeof item.name === "string" ? item.name.trim() : "";
     if (!name) {
-      errors.push(`sections[${i}].name é obrigatório`);
+      errors.push(translate("sections_name_e_obrigatorio", { i }));
       continue;
     }
     const startBar = Math.max(0, Math.round(asFiniteNumber(item.startBar) ?? 0));
@@ -129,7 +130,7 @@ function parseSections(value: unknown, errors: string[], lastBar: number): SongC
     sections.push(section);
   }
   if (!sections.length) {
-    sections.push({ id: "sec_main", name: "Música", type: "groove", startBar: 0, endBar: Math.max(0, lastBar) });
+    sections.push({ id: "sec_main", name: translate("musica"), type: "groove", startBar: 0, endBar: Math.max(0, lastBar) });
   }
   sections.sort((a, b) => a.startBar - b.startBar);
   return sections;
@@ -148,7 +149,7 @@ function parseNotes(
   offsetSec: number,
 ): SongChartNote[] {
   if (!Array.isArray(value)) {
-    errors.push("notes deve ser uma lista");
+    errors.push(translate("notes_deve_ser_uma_lista"));
     return [];
   }
   const notes: SongChartNote[] = [];
@@ -156,29 +157,29 @@ function parseNotes(
     const item = value[i];
     const path = `notes[${i}]`;
     if (!isRecord(item) || hasBlockedKey(item)) {
-      errors.push(`${path} inválida`);
+      errors.push(translate("invalida", { path }));
       continue;
     }
     const voiceRaw = typeof item.voice === "string" ? item.voice : typeof item.piece === "string" ? item.piece : "";
     if (!isStudioVoice(voiceRaw)) {
-      errors.push(`${path}: voz desconhecida (${String(voiceRaw || item.voice || item.piece)})`);
+      errors.push(translate("voz_desconhecida", { path, v1: String(voiceRaw || item.voice || item.piece) }));
       continue;
     }
     const voice = voiceRaw;
     const barNum = asFiniteNumber(item.bar);
     const beatNum = asFiniteNumber(item.beat) ?? asFiniteNumber(item.t);
     if (barNum == null || barNum < 0) {
-      errors.push(`${path}.bar deve ser um número >= 0`);
+      errors.push(translate("bar_deve_ser_um_numero_0", { path }));
       continue;
     }
     if (beatNum == null || beatNum < 0) {
-      errors.push(`${path}.beat deve ser um número >= 0`);
+      errors.push(translate("beat_deve_ser_um_numero_0", { path }));
       continue;
     }
     const velocityRaw = asFiniteNumber(item.velocity) ?? asFiniteNumber(item.vel) ?? 100;
     if (item.velocity != null || item.vel != null) {
       if (velocityRaw < MIN_VELOCITY || velocityRaw > MAX_VELOCITY) {
-        errors.push(`${path}.velocity deve estar entre 1 e 127`);
+        errors.push(translate("velocity_deve_estar_entre_1_e_127", { path }));
         continue;
       }
     }
@@ -248,9 +249,9 @@ function applyMissingHands(chart: SongChart): SongChart {
 
 function fromLegacyScore(value: Record<string, unknown>, errors: string[]): SongChart | null {
   const title = typeof value.title === "string" ? value.title.trim() : "";
-  if (!title) errors.push("title é obrigatório");
+  if (!title) errors.push(translate("title_e_obrigatorio"));
   const bpm = asFiniteNumber(value.bpm);
-  if (bpm == null || bpm < MIN_BPM || bpm > MAX_BPM) errors.push(`bpm deve estar entre ${MIN_BPM} e ${MAX_BPM}`);
+  if (bpm == null || bpm < MIN_BPM || bpm > MAX_BPM) errors.push(translate("bpm_deve_estar_entre_e", { MIN_BPM, MAX_BPM }));
   const timeSignature = parseTimeSignature(value.timeSignature, errors);
   const safeBpm = bpm && bpm >= MIN_BPM && bpm <= MAX_BPM ? bpm : 120;
   const beats = beatsPerBar(timeSignature);
@@ -275,35 +276,35 @@ function fromLegacyScore(value: Record<string, unknown>, errors: string[]): Song
  * Recalculates timing, sorts notes, strips kick hands, and solves missing R/L.
  */
 export function parseChartJson(input: unknown): ChartParseResult {
-  if (!isRecord(input)) return { ok: false, errors: ["O arquivo JSON deve ser um objeto."] };
-  if (hasBlockedKey(input)) return { ok: false, errors: ["O arquivo JSON contém chaves inválidas."] };
+  if (!isRecord(input)) return { ok: false, errors: [translate("o_arquivo_json_deve_ser_um_objeto")] };
+  if (hasBlockedKey(input)) return { ok: false, errors: [translate("o_arquivo_json_contem_chaves_invalidas")] };
 
   if (looksLikeSongJson(input)) {
     return {
       ok: false,
-      errors: ["Este JSON é um song.json (lanes). Exporte ou importe um Chart JSON v1.0 com notes[].voice."],
+      errors: [translate("este_json_e_um_song_json_lanes_exporte_ou_importe_um_cha")],
     };
   }
 
   const errors: string[] = [];
   if (looksLikeLegacyScore(input)) {
     const chart = fromLegacyScore(input, errors);
-    if (!chart || errors.length) return { ok: false, errors: errors.length ? errors : ["Não foi possível ler o score."] };
+    if (!chart || errors.length) return { ok: false, errors: errors.length ? errors : [translate("nao_foi_possivel_ler_o_score")] };
     return { ok: true, chart };
   }
 
   const version = input.version;
   if (version !== CHART_VERSION && version !== 1 && version !== "1") {
-    errors.push('version deve ser "1.0"');
+    errors.push(translate("version_deve_ser_1_0"));
   }
 
   const title = typeof input.title === "string" ? input.title.trim() : "";
-  if (!title) errors.push("title é obrigatório");
+  if (!title) errors.push(translate("title_e_obrigatorio"));
   const artist = typeof input.artist === "string" ? input.artist.trim() : "";
 
   const bpm = asFiniteNumber(input.bpm);
-  if (bpm == null) errors.push("bpm é obrigatório");
-  else if (bpm < MIN_BPM || bpm > MAX_BPM) errors.push(`bpm deve estar entre ${MIN_BPM} e ${MAX_BPM}`);
+  if (bpm == null) errors.push(translate("bpm_e_obrigatorio"));
+  else if (bpm < MIN_BPM || bpm > MAX_BPM) errors.push(translate("bpm_deve_estar_entre_e", { MIN_BPM, MAX_BPM }));
 
   const timeSignature = parseTimeSignature(input.timeSignature, errors);
   const audio = parseAudio(input.audio, errors);
@@ -335,21 +336,21 @@ export function parseChartJson(input: unknown): ChartParseResult {
 function parseMeterChanges(value: unknown, errors: string[]): SongChart["meters"] {
   if (value == null) return undefined;
   if (!Array.isArray(value)) {
-    errors.push("meters deve ser uma lista");
+    errors.push(translate("meters_deve_ser_uma_lista"));
     return undefined;
   }
   const meters: NonNullable<SongChart["meters"]> = [];
   for (let i = 0; i < value.length; i++) {
     const item = value[i];
     if (!isRecord(item)) {
-      errors.push(`meters[${i}] inválido`);
+      errors.push(translate("meters_invalido", { i }));
       continue;
     }
     const bar = asFiniteNumber(item.bar);
     const numerator = asFiniteNumber(item.numerator);
     const denominator = asFiniteNumber(item.denominator);
     if (bar == null || bar < 0 || !numerator || !denominator) {
-      errors.push(`meters[${i}] precisa de bar, numerator e denominator`);
+      errors.push(translate("meters_precisa_de_bar_numerator_e_denominator", { i }));
       continue;
     }
     meters.push({ bar: Math.round(bar), numerator: Math.round(numerator), denominator: Math.round(denominator) });
@@ -360,20 +361,20 @@ function parseMeterChanges(value: unknown, errors: string[]): SongChart["meters"
 function parseTempoChanges(value: unknown, errors: string[]): SongChart["tempos"] {
   if (value == null) return undefined;
   if (!Array.isArray(value)) {
-    errors.push("tempos deve ser uma lista");
+    errors.push(translate("tempos_deve_ser_uma_lista"));
     return undefined;
   }
   const tempos: NonNullable<SongChart["tempos"]> = [];
   for (let i = 0; i < value.length; i++) {
     const item = value[i];
     if (!isRecord(item)) {
-      errors.push(`tempos[${i}] inválido`);
+      errors.push(translate("tempos_invalido", { i }));
       continue;
     }
     const bar = asFiniteNumber(item.bar);
     const bpm = asFiniteNumber(item.bpm);
     if (bar == null || bar < 0 || bpm == null || bpm < MIN_BPM || bpm > MAX_BPM) {
-      errors.push(`tempos[${i}] precisa de bar e bpm entre ${MIN_BPM} e ${MAX_BPM}`);
+      errors.push(translate("tempos_precisa_de_bar_e_bpm_entre_e", { i, MIN_BPM, MAX_BPM }));
       continue;
     }
     tempos.push({ bar: Math.round(bar), bpm });
@@ -384,19 +385,19 @@ function parseTempoChanges(value: unknown, errors: string[]): SongChart["tempos"
 function parseSubdivisionChanges(value: unknown, errors: string[]): SongChart["subdivisions"] {
   if (value == null) return undefined;
   if (!Array.isArray(value)) {
-    errors.push("subdivisions deve ser uma lista");
+    errors.push(translate("subdivisions_deve_ser_uma_lista"));
     return undefined;
   }
   const subdivisions: NonNullable<SongChart["subdivisions"]> = [];
   for (let i = 0; i < value.length; i++) {
     const item = value[i];
     if (!isRecord(item)) {
-      errors.push(`subdivisions[${i}] inválido`);
+      errors.push(translate("subdivisions_invalido", { i }));
       continue;
     }
     const bar = asFiniteNumber(item.bar);
     if (bar == null || bar < 0 || (item.subdivision !== "sixteenth" && item.subdivision !== "triplet")) {
-      errors.push(`subdivisions[${i}] precisa de bar e subdivision sixteenth|triplet`);
+      errors.push(translate("subdivisions_precisa_de_bar_e_subdivision_sixteenth_trip", { i }));
       continue;
     }
     subdivisions.push({ bar: Math.round(bar), subdivision: item.subdivision });
@@ -406,27 +407,27 @@ function parseSubdivisionChanges(value: unknown, errors: string[]): SongChart["s
 
 export function parseChartText(text: string): ChartParseResult {
   if (text.length > MAX_IMPORT_BYTES) {
-    return { ok: false, errors: ["O arquivo JSON é grande demais para importar."] };
+    return { ok: false, errors: [translate("o_arquivo_json_e_grande_demais_para_importar")] };
   }
   try {
     return parseChartJson(JSON.parse(text) as unknown);
   } catch {
-    return { ok: false, errors: ["Não foi possível ler o JSON. Verifique se o arquivo está bem formado."] };
+    return { ok: false, errors: [translate("nao_foi_possivel_ler_o_json_verifique_se_o_arquivo_esta_")] };
   }
 }
 
 export async function parseChartFile(file: File): Promise<ChartParseResult> {
   if (file.size > MAX_IMPORT_BYTES) {
-    return { ok: false, errors: ["O arquivo JSON é grande demais para importar."] };
+    return { ok: false, errors: [translate("o_arquivo_json_e_grande_demais_para_importar")] };
   }
   const name = file.name.toLowerCase();
   if (!name.endsWith(".json")) {
-    return { ok: false, errors: ["Escolha um arquivo .json."] };
+    return { ok: false, errors: [translate("escolha_um_arquivo_json")] };
   }
   try {
     return parseChartText(await file.text());
   } catch {
-    return { ok: false, errors: ["Não foi possível ler o arquivo."] };
+    return { ok: false, errors: [translate("nao_foi_possivel_ler_o_arquivo")] };
   }
 }
 

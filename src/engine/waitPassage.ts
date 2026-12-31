@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { isFootPiece, type StickingOrigin } from "../notation/sticking";
 import type { Hand, PieceId, Score } from "../types/score";
 
@@ -115,7 +116,7 @@ export function extractWaitPassage(input: {
   }
 
   return {
-    title: title || score.title || "Trecho",
+    title: title || score.title || translate("trecho"),
     bpm,
     beatsPerBar,
     beatUnit,
@@ -131,5 +132,5 @@ export function extractWaitPassage(input: {
 export function formatBarRangeLabel(passage: Pick<WaitPassage, "sourceStartBar" | "sourceEndBar">): string {
   const first = passage.sourceStartBar + 1;
   const last = passage.sourceEndBar + 1;
-  return first === last ? `Comp. ${first}` : `Comp. ${first}–${last}`;
+  return first === last ? translate("comp_2", { first }) : translate("comp_3", { first, last });
 }

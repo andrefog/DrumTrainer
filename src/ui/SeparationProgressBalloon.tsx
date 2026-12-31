@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { SEPARATION_WAKE_LOCK_TIP } from "../separate/separationToasts";
 
 export type SeparationProgressBalloonProps = {
@@ -21,14 +22,14 @@ export function SeparationProgressBalloon({
 }: SeparationProgressBalloonProps) {
   const clamped = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
   const pct = Math.round(clamped * 100);
-  const label = detail || "Separando trilhas…";
+  const label = detail || translate("separando_trilhas");
 
   return (
     <aside
       className="sep-balloon"
       role="status"
       aria-live="polite"
-      aria-label="Progresso da separação de trilhas"
+      aria-label={translate("progresso_da_separacao_de_trilhas")}
       data-screen="separate-progress"
     >
       <div className="sep-balloon-head">
@@ -41,14 +42,14 @@ export function SeparationProgressBalloon({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        aria-label="Progresso da separação"
+        aria-label={translate("progresso_da_separacao")}
       >
         <div
           className={`sep-balloon-fill${pct === 0 ? " is-indeterminate" : ""}`}
           style={pct > 0 ? { width: `${pct}%` } : undefined}
         />
       </div>
-      <p className="sep-balloon-tip">{SEPARATION_WAKE_LOCK_TIP}</p>
+      <p className="sep-balloon-tip">{SEPARATION_WAKE_LOCK_TIP()}</p>
       <div className="sep-balloon-actions">
         {!inMidiMode ? (
           <button
@@ -56,19 +57,19 @@ export function SeparationProgressBalloon({
             className="sep-balloon-midi"
             onClick={onPlayMidiNow}
           >
-            Tocar em MIDI agora
+            {translate("tocar_em_midi_agora")}
           </button>
         ) : (
-          <span className="sep-balloon-midi-active">Tocando em MIDI</span>
+          <span className="sep-balloon-midi-active">{translate("tocando_em_midi")}</span>
         )}
         <button
           type="button"
           className="sep-balloon-cancel"
-          aria-label="Cancelar separação de trilhas"
-          title="Cancelar separação"
+          aria-label={translate("cancelar_separacao_de_trilhas")}
+          title={translate("cancelar_separacao")}
           onClick={onCancel}
         >
-          Cancelar
+          {translate("cancelar")}
         </button>
       </div>
     </aside>

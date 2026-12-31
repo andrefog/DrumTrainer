@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameEngine } from "../engine/GameEngine";
 import { DEFAULT_COLORS, type PieceColors } from "../pieces/colors";
@@ -139,7 +140,7 @@ export function SongEditor({
     () =>
       session.chart.sections.find((sec) => initialBar >= sec.startBar && initialBar <= sec.endBar)?.name ??
       session.chart.sections[0]?.name ??
-      "Intro",
+      translate("intro"),
   );
   const [dynamicsBrush, setDynamicsBrush] = useState(false);
   const [tool, setTool] = useState<Tool>("note");
@@ -235,7 +236,7 @@ export function SongEditor({
       setSavedBaseline(createEditorBaseline(nextChart, nextVisibility));
       return true;
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Não foi possível salvar a música.");
+      setError(caught instanceof Error ? caught.message : translate("nao_foi_possivel_salvar_a_musica"));
       return false;
     } finally {
       setSaving(false);
@@ -388,7 +389,7 @@ export function SongEditor({
     if (effectiveChart !== chart) commit(effectiveChart);
     const dirty = isEditorDirty(savedBaseline, effectiveChart, visibility);
     if (dirty) {
-      const proceed = window.confirm("Há alterações não salvas. Testar no jogo mesmo assim? O rascunho será preservado para voltar ao editor.");
+      const proceed = window.confirm(translate("ha_alteracoes_nao_salvas_testar_no_jogo_mesmo_assim_o_ra"));
       if (!proceed) return;
     }
     onPlayInGame({
@@ -424,16 +425,16 @@ export function SongEditor({
     >
       <ThemeBackdrop theme={theme} variant="gameplay" />
       <header className="studio-top studio-editor-head">
-        <button type="button" className="studio-btn studio-icon-btn" aria-label="Voltar" title="Voltar" onClick={handleBack}>
+        <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("voltar")} title={translate("voltar")} onClick={handleBack}>
           <BackIcon />
         </button>
         <div className="studio-title-group">
           <input
             className="studio-title-input"
             value={chart.title}
-            placeholder="Título"
-            title="Título"
-            aria-label="Título"
+            placeholder={translate("titulo")}
+            title={translate("titulo")}
+            aria-label={translate("titulo")}
             onChange={(event) => commit(setChartMeta(chart, { title: event.target.value }))}
           />
           {banner ? <CopyWarningBadge message={banner} /> : null}
@@ -441,7 +442,7 @@ export function SongEditor({
             <span
               className="studio-tempo-notice"
               role="status"
-              title={`Esta música possui mudanças de andamento (compasso ${activeBar + 1}: ${activeBarBpm} BPM)`}
+              title={translate("esta_musica_possui_mudancas_de_andamento_compasso_bpm", { v0: activeBar + 1, activeBarBpm })}
             >
               ⏱ {activeBarBpm} BPM
             </span>
@@ -450,9 +451,9 @@ export function SongEditor({
         <input
           className="studio-artist-input"
           value={chart.artist}
-          placeholder="Artista"
-          title="Artista"
-          aria-label="Artista"
+          placeholder={translate("artista")}
+          title={translate("artista")}
+          aria-label={translate("artista")}
           onChange={(event) => commit(setChartMeta(chart, { artist: event.target.value }))}
         />
         <div className="studio-measure-group" data-tour="studio-editor-measure">
@@ -485,11 +486,11 @@ export function SongEditor({
             />
           </label>
           <label className="studio-inline-field">
-            <span>Compasso</span>
+            <span>{translate("compasso")}</span>
             <select
               className="studio-meter-input"
-              title="Compasso"
-              aria-label="Compasso"
+              title={translate("compasso")}
+              aria-label={translate("compasso")}
               value={`${meter[0]}/${meter[1]}`}
               onChange={(event) => {
                 const [num, den] = event.target.value.split("/").map(Number);
@@ -504,32 +505,32 @@ export function SongEditor({
             </select>
           </label>
         </div>
-        <label className="studio-visibility" title={visibility === "private" ? "Privado" : "Público"}>
+        <label className="studio-visibility" title={visibility === "private" ? translate("privado") : translate("publico")}>
           {visibility === "private" ? <LockIcon /> : <GlobeIcon />}
           <input
             type="checkbox"
             checked={visibility === "private"}
-            aria-label="Privado"
-            title="Privado"
+            aria-label={translate("privado")}
+            title={translate("privado")}
             onChange={(event) => {
               setError("");
               setVisibility(event.target.checked ? "private" : "public");
             }}
           />
-          <span>{visibility === "private" ? "Privado" : "Público"}</span>
+          <span>{visibility === "private" ? translate("privado") : translate("publico")}</span>
         </label>
         <TourHelpButton tourId="studio-editor" onBeforeStart={pauseEditorForTour} />
       </header>
 
       {error ? <p className="studio-error" role="alert">{error}</p> : null}
 
-      <div className="studio-toolbar flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Ações do editor">
-        <div className="studio-toolbar-group" role="group" aria-label="Transporte" data-tour="studio-editor-preview">
+      <div className="studio-toolbar flex flex-wrap items-center gap-1.5" role="toolbar" aria-label={translate("acoes_do_editor")}>
+        <div className="studio-toolbar-group" role="group" aria-label={translate("transporte")} data-tour="studio-editor-preview">
           <button
             type="button"
             className="studio-btn studio-icon-btn"
-            aria-label={previewPlaying ? "Pausar" : "Tocar"}
-            title={previewPlaying ? "Pausar" : "Tocar"}
+            aria-label={previewPlaying ? translate("pausar") : translate("tocar")}
+            title={previewPlaying ? translate("pausar") : translate("tocar")}
             aria-pressed={previewPlaying}
             onClick={() => void togglePlay()}
           >
@@ -539,8 +540,8 @@ export function SongEditor({
             type="button"
             className={`studio-btn studio-icon-btn${recording ? " is-on" : ""}`}
             data-tour="studio-editor-record"
-            aria-label={recording ? "Parar gravação" : "Gravar"}
-            title={recording ? "Parar gravação" : "Gravar"}
+            aria-label={recording ? translate("parar_gravacao") : translate("gravar")}
+            title={recording ? translate("parar_gravacao") : translate("gravar")}
             aria-pressed={recording}
             onClick={() => void toggleRecord()}
           >
@@ -549,15 +550,15 @@ export function SongEditor({
           <button
             type="button"
             className={`studio-btn studio-icon-btn${metronome ? " is-on" : ""}`}
-            aria-label="Metrônomo"
-            title="Metrônomo"
+            aria-label={translate("metronomo")}
+            title={translate("metronomo")}
             aria-pressed={metronome}
             onClick={() => setMetronome((value) => !value)}
           >
             <MetronomeIcon />
           </button>
           <button type="button" className={`studio-btn${countIn ? " is-on" : ""}`} aria-pressed={countIn} onClick={() => setCountIn((value) => !value)}>
-            Contagem
+            {translate("contagem")}
           </button>
           <button
             type="button"
@@ -565,17 +566,17 @@ export function SongEditor({
             data-loop-mode={loopMode}
             aria-label={
               loopMode === "off"
-                ? "Loop desligado (clique para repetir o groove inteiro)"
+                ? translate("loop_desligado_clique_para_repetir_o_groove_inteiro")
                 : loopMode === "all"
-                  ? "Loop: groove inteiro (clique para repetir 1 compasso)"
-                  : "Loop: 1 compasso (clique para desligar)"
+                  ? translate("loop_groove_inteiro_clique_para_repetir_1_compasso")
+                  : translate("loop_1_compasso_clique_para_desligar")
             }
             title={
               loopMode === "off"
-                ? "Loop desligado"
+                ? translate("loop_desligado")
                 : loopMode === "all"
-                  ? "Loop: groove inteiro"
-                  : "Loop: 1 compasso"
+                  ? translate("loop_groove_inteiro")
+                  : translate("loop_1_compasso")
             }
             aria-pressed={loopMode !== "off"}
             onClick={() => setLoopMode((current) => nextStudioLoopMode(current))}
@@ -590,13 +591,13 @@ export function SongEditor({
           <button
             type="button"
             className={`studio-btn studio-icon-btn${hearAudio && hasBackingAudio ? " is-on" : ""}`}
-            aria-label="Ouvir áudio"
+            aria-label={translate("ouvir_audio")}
             title={
               hasBackingAudio
                 ? hearAudio
-                  ? "Ouvir áudio da música (ligado)"
-                  : "Ouvir áudio da música (desligado)"
-                : "Esta música não possui faixa de áudio"
+                  ? translate("ouvir_audio_da_musica_ligado")
+                  : translate("ouvir_audio_da_musica_desligado")
+                : translate("esta_musica_nao_possui_faixa_de_audio")
             }
             aria-pressed={hearAudio && hasBackingAudio}
             disabled={!hasBackingAudio}
@@ -608,63 +609,63 @@ export function SongEditor({
 
         <span className="studio-toolbar-sep" aria-hidden="true" />
 
-        <div className="studio-toolbar-group" role="group" aria-label="Edição e histórico" data-tour="studio-editor-tools">
-          <button type="button" className="studio-btn studio-icon-btn" aria-label="Desfazer" title="Desfazer" disabled={!canUndo(history)} onClick={() => setHistory((current) => undoChart(current))}>
+        <div className="studio-toolbar-group" role="group" aria-label={translate("edicao_e_historico")} data-tour="studio-editor-tools">
+          <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("desfazer")} title={translate("desfazer")} disabled={!canUndo(history)} onClick={() => setHistory((current) => undoChart(current))}>
             <UndoIcon />
           </button>
-          <button type="button" className="studio-btn studio-icon-btn" aria-label="Refazer" title="Refazer" disabled={!canRedo(history)} onClick={() => setHistory((current) => redoChart(current))}>
+          <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("refazer")} title={translate("refazer")} disabled={!canRedo(history)} onClick={() => setHistory((current) => redoChart(current))}>
             <RedoIcon />
           </button>
           <button type="button" className="studio-btn" onClick={() => commit(autoStickChart(chart))}>
-            Auto R/L
+            {translate("auto_r_l")}
           </button>
           <button type="button" className={`studio-btn${tool === "hand" ? " is-on" : ""}`} aria-pressed={tool === "hand"} onClick={() => setTool((value) => (value === "hand" ? "note" : "hand"))}>
-            Mão R/L
+            {translate("mao_r_l")}
           </button>
           <button type="button" className={`studio-btn${tool === "flam" ? " is-on" : ""}`} aria-pressed={tool === "flam"} onClick={() => setTool((value) => (value === "flam" ? "note" : "flam"))}>
-            Flam
+            {translate("flam")}
           </button>
           <button type="button" className={`studio-btn${dynamicsBrush ? " is-on" : ""}`} aria-pressed={dynamicsBrush} onClick={() => setDynamicsBrush((value) => !value)}>
-            Dinâmica
+            {translate("dinamica")}
           </button>
         </div>
 
         <span className="studio-toolbar-sep" aria-hidden="true" />
 
-        <div className="studio-toolbar-group" role="group" aria-label="Compasso e estrutura">
-          <button type="button" className="studio-btn studio-icon-btn" aria-label="Adicionar compasso" title="Adicionar compasso" onClick={() => { commit(addBar(chart, activeBar)); setBar(activeBar + 1); }}>
+        <div className="studio-toolbar-group" role="group" aria-label={translate("compasso_e_estrutura")}>
+          <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("adicionar_compasso")} title={translate("adicionar_compasso")} onClick={() => { commit(addBar(chart, activeBar)); setBar(activeBar + 1); }}>
             <PlusIcon />
           </button>
-          <button type="button" className="studio-btn studio-icon-btn" aria-label="Duplicar" title="Duplicar" onClick={() => { commit(duplicateBar(chart, activeBar)); setBar(activeBar + 1); }}>
+          <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("duplicar")} title={translate("duplicar")} onClick={() => { commit(duplicateBar(chart, activeBar)); setBar(activeBar + 1); }}>
             <DuplicateIcon />
           </button>
-          <button type="button" className="studio-btn studio-icon-btn" aria-label="Excluir compasso" title="Excluir compasso" onClick={() => { commit(removeBar(chart, activeBar)); setBar(Math.max(0, activeBar - (activeBar >= bars - 1 ? 1 : 0))); }}>
+          <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("excluir_compasso")} title={translate("excluir_compasso")} onClick={() => { commit(removeBar(chart, activeBar)); setBar(Math.max(0, activeBar - (activeBar >= bars - 1 ? 1 : 0))); }}>
             <TrashIcon />
           </button>
           <label className="studio-inline-field studio-compact-pick">
-            <span>Subdivisão</span>
+            <span>{translate("subdivisao")}</span>
             <select
-              title="Subdivisão"
-              aria-label="Subdivisão"
+              title={translate("subdivisao")}
+              aria-label={translate("subdivisao")}
               value={subdivision}
               onChange={(event) => commit(setBarSubdivision(chart, activeBar, event.target.value === "triplet" ? "triplet" : "sixteenth"))}
             >
-              <option value="sixteenth">Semicolcheias</option>
-              <option value="triplet">Tercinas</option>
+              <option value="sixteenth">{translate("semicolcheias")}</option>
+              <option value="triplet">{translate("tercinas")}</option>
             </select>
           </label>
           <label className="studio-inline-field studio-compact-pick">
-            <span>Seção</span>
+            <span>{translate("secao")}</span>
             <select
-              title="Seção"
-              aria-label="Seção"
+              title={translate("secao")}
+              aria-label={translate("secao")}
               value={activeSectionName}
               onChange={(event) => {
                 setSectionName(event.target.value);
                 commit(upsertSection(chart, activeBar, event.target.value));
               }}
             >
-              {SECTION_PRESETS.map((name) => (
+              {SECTION_PRESETS().map((name) => (
                 <option key={name} value={name}>
                   {name}
                 </option>
@@ -675,22 +676,22 @@ export function SongEditor({
 
         <span className="studio-toolbar-sep studio-toolbar-sep-end" aria-hidden="true" />
 
-        <div className="studio-toolbar-group is-file-actions" role="group" aria-label="Ações de arquivo" data-tour="studio-editor-actions">
-          <button type="button" className="studio-btn studio-icon-btn" aria-label="Exportar JSON" title="Exportar JSON" onClick={() => downloadChart(chart)}>
+        <div className="studio-toolbar-group is-file-actions" role="group" aria-label={translate("acoes_de_arquivo")} data-tour="studio-editor-actions">
+          <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("exportar_json")} title={translate("exportar_json")} onClick={() => downloadChart(chart)}>
             <ExportIcon />
           </button>
-          <button type="button" className="studio-btn studio-icon-btn" aria-label="Testar no treino" title="Testar no treino" onClick={handleTestInGame}>
+          <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("testar_no_treino")} title={translate("testar_no_treino")} onClick={handleTestInGame}>
             <GamepadIcon />
           </button>
-          <button type="button" className="studio-btn is-primary studio-save-btn" aria-label="Salvar" title="Salvar" disabled={saving} onClick={() => void handleSave()}>
+          <button type="button" className="studio-btn is-primary studio-save-btn" aria-label={translate("salvar")} title={translate("salvar")} disabled={saving} onClick={() => void handleSave()}>
             <SaveIcon />
-            <span>{saving ? "Salvando..." : "Salvar"}</span>
+            <span>{saving ? translate("salvando") : translate("salvar")}</span>
           </button>
         </div>
       </div>
 
       <div className="studio-stage" data-tour="studio-editor-grid">
-        <div className="studio-grid-wrap" role="grid" aria-label="Grade rítmica">
+        <div className="studio-grid-wrap" role="grid" aria-label={translate("grade_ritmica")}>
           <div
             className="studio-grid"
             style={{
@@ -702,8 +703,8 @@ export function SongEditor({
               <button
                 type="button"
                 className="studio-btn studio-icon-btn studio-clear-bar"
-                aria-label="Limpar notas do compasso"
-                title="Limpar notas do compasso"
+                aria-label={translate("limpar_notas_do_compasso")}
+                title={translate("limpar_notas_do_compasso")}
                 onClick={() => commit(clearBar(chart, activeBar))}
               >
                 <EraserIcon />
@@ -725,7 +726,7 @@ export function SongEditor({
                       key={`${voice}-${step}`}
                       type="button"
                       className={`studio-cell${note ? " is-on" : ""}${playheadStep === step ? " is-playhead" : ""}${dyn ? ` is-${dyn}` : ""}${note?.graceHand ? " is-flam" : ""}`}
-                      aria-label={`${VOICE_LABELS[voice]} passo ${step + 1}`}
+                      aria-label={translate("passo_2", { v0: VOICE_LABELS[voice], v1: step + 1 })}
                       aria-pressed={Boolean(note)}
                       onClick={() => {
                         if (skipClickRef.current) {
@@ -764,12 +765,12 @@ export function SongEditor({
         </div>
         <div className="studio-staff" ref={staffRef}>
           <div className="studio-staff-head">
-            <span>Partitura</span>
+            <span>{translate("partitura")}</span>
             <button
               type="button"
               className={`studio-btn studio-icon-btn${colored ? " is-on" : ""}`}
-              aria-label="Notas coloridas"
-              title="Notas coloridas"
+              aria-label={translate("notas_coloridas")}
+              title={translate("notas_coloridas")}
               aria-pressed={colored}
               onClick={() => onColored?.(!colored)}
             >
@@ -785,7 +786,7 @@ export function SongEditor({
             looping={loopMode !== "off"}
             clock={previewClock ?? { currentBeat: () => 0, beatsPerBar: beats }}
             selection={{ start: activeBar, end: activeBar }}
-            collapseLabel="Partitura"
+            collapseLabel={translate("partitura")}
             experienceMode={experienceMode}
             theme={theme.id}
             showSticking

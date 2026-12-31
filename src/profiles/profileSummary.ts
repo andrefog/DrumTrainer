@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { STARTER_CURRICULUM } from "../learn/content";
 import { isoDay, practiceStreak, type PlayerProfile } from "../learn/progress";
 import {
@@ -75,11 +76,11 @@ export function buildProfileCardSummary(player: PlayerProfile, now = new Date())
   const levelSubtitle =
     experienceMode === "kids"
       ? completedLessons > 0
-        ? `${completedLessons}/${totalCurriculumLessons} aulas`
-        : "Pronto para tocar"
+        ? translate("aulas", { completedLessons, totalCurriculumLessons })
+        : translate("pronto_para_tocar")
       : completedLessons > 0
-        ? `${completedLessons} ${completedLessons === 1 ? "lição concluída" : "lições concluídas"}`
-        : "Novo baterista";
+        ? translate("msg_8f7800b7", { completedLessons, v1: completedLessons === 1 ? translate("licao_concluida") : translate("licoes_concluidas_2") })
+        : translate("novo_baterista");
 
   const { streak } = practiceStreak(player.practiceDays, isoDay(now));
 

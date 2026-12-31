@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { albumArtUrl, chartPageUrl, sngDownloadUrl } from "./links";
 
 export type DrumDifficultyId = "easy" | "medium" | "hard" | "expert" | "expert+";
@@ -31,16 +32,16 @@ export type EnchorPage = {
 const DIFFICULTY_ORDER: DrumDifficultyId[] = ["easy", "medium", "hard", "expert", "expert+"];
 
 const DIFFICULTY_LABEL: Record<DrumDifficultyId, string> = {
-  easy: "Fácil",
-  medium: "Médio",
-  hard: "Difícil",
-  expert: "Expert",
-  "expert+": "Expert+",
+  get easy() { return translate("facil"); },
+  get medium() { return translate("medio"); },
+  get hard() { return translate("dificil"); },
+  get expert() { return translate("expert"); },
+  get "expert+"() { return translate("expert_2"); },
 };
 
 export function mapEnchorSearch(payload: unknown): EnchorPage {
   if (!isRecord(payload) || !Array.isArray(payload.data)) {
-    throw new Error("Resposta de busca do Enchor em formato inesperado.");
+    throw new Error(translate("resposta_de_busca_do_enchor_em_formato_inesperado"));
   }
   const hits: DrumChartHit[] = [];
   for (const item of payload.data) {
@@ -71,7 +72,7 @@ function mapHit(value: unknown): DrumChartHit | null {
   if (!isRecord(value)) return null;
   const md5 = typeof value.md5 === "string" ? value.md5.trim().toLowerCase() : "";
   if (!/^[a-f0-9]{32}$/.test(md5)) return null;
-  const title = text(value.name) || "Sem título";
+  const title = text(value.name) || translate("sem_titulo");
   const artist = text(value.artist);
   const charter = text(value.charter);
   const durationMs = typeof value.song_length === "number" && Number.isFinite(value.song_length) ? value.song_length : null;

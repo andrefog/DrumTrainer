@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useState } from "react";
 import { METERS, MAX_BARS } from "../editor/document";
 import { createExercise, EXERCISE_DEFAULTS, TEMPLATES, type ExerciseInput, type TemplateId } from "../editor/templates";
@@ -24,11 +25,11 @@ export function ExerciseForm({ onCreate, onCancel }: Props) {
       }}
     >
       <div>
-        <h2>Criar exercício</h2>
-        <p>Escolha o compasso, o andamento e um modelo. Dá para trocar qualquer nota depois.</p>
+        <h2>{translate("criar_exercicio")}</h2>
+        <p>{translate("escolha_o_compasso_o_andamento_e_um_modelo_da_para_troca")}</p>
       </div>
       <label>
-        Título
+        {translate("titulo")}
         <input
           value={draft.title}
           maxLength={80}
@@ -36,11 +37,11 @@ export function ExerciseForm({ onCreate, onCancel }: Props) {
         />
       </label>
       <label>
-        Artista
+        {translate("artista")}
         <input
           value={draft.artist}
           maxLength={80}
-          placeholder="Opcional"
+          placeholder={translate("opcional")}
           onChange={(event) => patch({ artist: event.target.value })}
         />
       </label>
@@ -55,7 +56,7 @@ export function ExerciseForm({ onCreate, onCancel }: Props) {
         />
       </label>
       <label>
-        Compasso
+        {translate("compasso")}
         <select
           value={`${draft.numerator}/${draft.denominator}`}
           onChange={(event) => {
@@ -71,7 +72,7 @@ export function ExerciseForm({ onCreate, onCancel }: Props) {
         </select>
       </label>
       <label>
-        Compassos
+        {translate("compassos")}
         <input
           type="number"
           min={1}
@@ -81,7 +82,7 @@ export function ExerciseForm({ onCreate, onCancel }: Props) {
         />
       </label>
       <fieldset>
-        <legend>Modelo</legend>
+        <legend>{translate("modelo")}</legend>
         {TEMPLATES.map((template) => (
           <label key={template.id} className={`template-card${draft.template === template.id ? " on" : ""}`}>
             <input
@@ -100,11 +101,11 @@ export function ExerciseForm({ onCreate, onCancel }: Props) {
       </fieldset>
       <div className="editor-actions">
         <button type="submit" className="btn primary">
-          Criar exercício
+          {translate("criar_exercicio")}
         </button>
         {onCancel && (
           <button type="button" className="btn" onClick={onCancel}>
-            Cancelar
+            {translate("cancelar")}
           </button>
         )}
       </div>

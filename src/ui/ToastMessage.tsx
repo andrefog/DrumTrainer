@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { getThemeById, type ThemeId } from "../theme/themes";
 import "./toastMessage.css";
 
@@ -46,7 +47,7 @@ export function ToastMessage({
           <button
             type="button"
             className="app-toast-close"
-            aria-label="Fechar aviso"
+            aria-label={translate("fechar_aviso")}
             onClick={onDismiss}
           >
             ✕

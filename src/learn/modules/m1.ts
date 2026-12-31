@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { STICKERS } from "../copy";
 import { defineModule } from "../factory";
 import { cell, hatEighths, layer, rideEighths, rockBackbeat } from "../patterns";
@@ -57,8 +58,8 @@ const backInBlack = [
 export const MODULE_1 = defineModule(
   {
     id: "m1",
-    title: "Grooves Base",
-    description: "Rock e pop em colcheias: chimbal, bumbo, caixa e a primeira troca para o ride.",
+    get title() { return translate("grooves_base"); },
+    get description() { return translate("rock_e_pop_em_colcheias_chimbal_bumbo_caixa_e_a_primeira"); },
     order: 2,
     unlockStickerId: STICKERS.unitHats.id,
   },
@@ -66,8 +67,8 @@ export const MODULE_1 = defineModule(
     LEGACY_DRAFTS["c3-groove"],
     {
       id: "rock-8-facil",
-      title: "Rock das colcheias e resposta",
-      description: "Groove de rock em colcheias; no segundo compasso o bumbo responde no contratempo.",
+      get title() { return translate("rock_das_colcheias_e_resposta"); },
+      get description() { return translate("groove_de_rock_em_colcheias_no_segundo_compasso_o_bumbo_"); },
       badge: "rock",
       bpmMin: 80,
       bpmTarget: 104,
@@ -75,8 +76,8 @@ export const MODULE_1 = defineModule(
     },
     {
       id: "m1-arena-kick",
-      title: "Bumbo duplo no 1 (Rock de Arena)",
-      description: "Dois bumbos no 1 e no 'e' do 1, com o chimbal constante.",
+      get title() { return translate("bumbo_duplo_no_1_rock_de_arena"); },
+      get description() { return translate("dois_bumbos_no_1_e_no_e_do_1_com_o_chimbal_constante"); },
       badge: "arena",
       bpmMin: 76,
       bpmTarget: 108,
@@ -85,8 +86,8 @@ export const MODULE_1 = defineModule(
     },
     {
       id: "disco-facil",
-      title: "Pista de dança / Four on the Floor",
-      description: "Bumbo em todos os tempos, caixa no 2 e no 4, chimbal em colcheias.",
+      get title() { return translate("pista_de_danca_four_on_the_floor"); },
+      get description() { return translate("bumbo_em_todos_os_tempos_caixa_no_2_e_no_4_chimbal_em_co"); },
       badge: "disco",
       bpmMin: 108,
       bpmTarget: 108,
@@ -94,8 +95,8 @@ export const MODULE_1 = defineModule(
     },
     {
       id: "kick-8-medio",
-      title: "Bumbo nas colcheias",
-      description: "O pé direito toca todas as colcheias. Mantenha o pulso igual.",
+      get title() { return translate("bumbo_nas_colcheias"); },
+      get description() { return translate("o_pe_direito_toca_todas_as_colcheias_mantenha_o_pulso_ig"); },
       badge: "bumbo",
       bpmMin: 80,
       bpmTarget: 80,
@@ -103,8 +104,8 @@ export const MODULE_1 = defineModule(
     },
     {
       id: "pegada-billie-jean",
-      title: "Pegada de Música: Billie Jean — groove principal",
-      description: "Chimbal fechado em colcheias, bumbo no 1 e no 3, caixa seca no 2 e no 4.",
+      get title() { return translate("pegada_de_musica_billie_jean_groove_principal"); },
+      get description() { return translate("chimbal_fechado_em_colcheias_bumbo_no_1_e_no_3_caixa_sec"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 114,
@@ -114,8 +115,8 @@ export const MODULE_1 = defineModule(
     },
     {
       id: "kick-sync-medio",
-      title: "Bumbo no contratempo",
-      description: "Bumbo no 1 e nos contratempos. O pé entra no meio do tempo.",
+      get title() { return translate("bumbo_no_contratempo"); },
+      get description() { return translate("bumbo_no_1_e_nos_contratempos_o_pe_entra_no_meio_do_temp"); },
       badge: "bumbo",
       bpmMin: 88,
       bpmTarget: 88,
@@ -123,8 +124,8 @@ export const MODULE_1 = defineModule(
     },
     {
       id: "m1-ride",
-      title: "Condução no Ride",
-      description: "Migre a mão direita do chimbal para o ride e mantenha o groove.",
+      get title() { return translate("conducao_no_ride"); },
+      get description() { return translate("migre_a_mao_direita_do_chimbal_para_o_ride_e_mantenha_o_"); },
       badge: "ride",
       bpmMin: 84,
       bpmTarget: 116,
@@ -133,8 +134,8 @@ export const MODULE_1 = defineModule(
     },
     {
       id: "halftime-facil",
-      title: "Meio-tempo / Half-Time",
-      description: "A caixa cai no 3. O tempo parece mais largo, o pulso continua.",
+      get title() { return translate("meio_tempo_half_time"); },
+      get description() { return translate("a_caixa_cai_no_3_o_tempo_parece_mais_largo_o_pulso_conti"); },
       badge: "meio-tempo",
       bpmMin: 76,
       bpmTarget: 92,
@@ -142,8 +143,8 @@ export const MODULE_1 = defineModule(
     },
     {
       id: "m1-pop-sync",
-      title: "Groove Pop com Bumbo Sincopado",
-      description: "Bumbo no 1, no 'e' do 2 e no 3. Caixa firme no 2 e no 4.",
+      get title() { return translate("groove_pop_com_bumbo_sincopado"); },
+      get description() { return translate("bumbo_no_1_no_e_do_2_e_no_3_caixa_firme_no_2_e_no_4"); },
       badge: "pop",
       bpmMin: 90,
       bpmTarget: 116,
@@ -152,8 +153,8 @@ export const MODULE_1 = defineModule(
     },
     {
       id: "m1-hat-ride",
-      title: "Transição Chimbal para Ride",
-      description: "Dois compassos no chimbal e dois no ride, sem tropeçar no tempo 1.",
+      get title() { return translate("transicao_chimbal_para_ride"); },
+      get description() { return translate("dois_compassos_no_chimbal_e_dois_no_ride_sem_tropecar_no"); },
       badge: "ride",
       bpmMin: 85,
       bpmTarget: 110,
@@ -165,8 +166,8 @@ export const MODULE_1 = defineModule(
     },
     {
       id: "pegada-back-in-black",
-      title: "Pegada de Música: Back in Black — levada",
-      description: "Contagem no chimbal e levada cravada: bumbo no 1, no 'e' do 2 e no 3, caixa no 2 e no 4.",
+      get title() { return translate("pegada_de_musica_back_in_black_levada"); },
+      get description() { return translate("contagem_no_chimbal_e_levada_cravada_bumbo_no_1_no_e_do_"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 90,
