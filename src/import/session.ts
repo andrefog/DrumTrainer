@@ -3,7 +3,7 @@ import { melodicPartsFromChart, melodicPartsFromMidi, type InstrumentPart } from
 import { expandSng } from "../sng/expandSng";
 import { LANES, type LaneId, type Song, type SongAudio, type UnmappedNote } from "../song/types";
 import { parseSong } from "../song/validate";
-import { pickAudioFiles, type AudioRole } from "./audioFiles";
+import { isAlbumArtName, isIgnoredPackagePath, pickAudioFiles, stemGroupForName, type AudioRole } from "./audioFiles";
 import { ImportError, type NamedBytes } from "./bytes";
 import { parseChart } from "./chart";
 import {
@@ -43,6 +43,11 @@ export type BuiltImport = {
   drumStyle: DrumStyle | null;
 };
 
+export type PackedArt = {
+  name: string;
+  data: Uint8Array;
+};
+
 export type ImportSession = {
   kind: "song" | "gm-midi" | "chart" | "chart-midi";
   tracks: ImportTrack[];
@@ -51,6 +56,7 @@ export type ImportSession = {
   defaultDifficulty: Difficulty;
   hasDoubleKick: boolean;
   audio: PackedAudio[];
+  art: PackedArt | null;
   build: (trackIndex: number, difficulty: Difficulty) => BuiltImport;
   /** Melodic tracks (guitar, bass, keys, vocals) for the synth mixer. */
   melodic: (difficulty: Difficulty, drumTrack: number) => InstrumentPart[];
@@ -66,6 +72,7 @@ export function openImport(files: NamedBytes[]): ImportSession {
   const mids = expanded.filter((file) => extOf(file) === "mid" || extOf(file) === "midi");
   const jsons = expanded.filter((file) => extOf(file) === "json");
   const audio = collectAudio(expanded);
+  const art = collectArt(expanded);
   const warnings: string[] = [];
 
   if (charts.length && mids.length) {
@@ -75,22 +82,22 @@ export function openImport(files: NamedBytes[]): ImportSession {
   if (charts.length) {
     const chart = prefer(charts, "notes.chart");
     if (charts.length > 1) warnings.push(`Vários .chart; usando ${chart.name}.`);
-    return sessionFromChart(decodeText(chart.data), chart.name, ini, audio, warnings);
+    return sessionFromChart(decodeText(chart.data), chart.name, ini, audio, warnings, art);
   }
   if (mids.length) {
     const chosen = prefer(mids, "notes.mid");
     if (mids.length > 1) warnings.push(`Vários MIDI; usando ${chosen.name}.`);
-    return sessionFromMidi(chosen.data, chosen.name, ini, audio, warnings);
+    return sessionFromMidi(chosen.data, chosen.name, ini, audio, warnings, art);
   }
   if (jsons.length) {
     const json = jsons[0];
     if (!json) throw new ImportError("Nenhum song.json encontrado.");
-    return sessionFromJson(decodeText(json.data), json.name, audio, warnings);
+    return sessionFromJson(decodeText(json.data), json.name, audio, warnings, art);
   }
   throw new ImportError("Nenhum .mid, .chart ou song.json encontrado.");
 }
 
-function sessionFromJson(text: string, fileName: string, audio: PackedAudio[], warnings: string[]): ImportSession {
+function sessionFromJson(text: string, fileName: string, audio: PackedAudio[], warnings: string[], art: PackedArt | null): ImportSession {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -110,6 +117,7 @@ function sessionFromJson(text: string, fileName: string, audio: PackedAudio[], w
     defaultDifficulty: "expert",
     hasDoubleKick: false,
     audio,
+    art,
     build: () => decorate(song, extra, null, fileName, "song"),
     melodic: () => [],
   };
@@ -121,6 +129,7 @@ function sessionFromChart(
   ini: SongIni | null,
   audio: PackedAudio[],
   warnings: string[],
+  art: PackedArt | null,
 ): ImportSession {
   const chart = parseChart(text);
   const title = ini?.name || chart.title || stem(fileName);
@@ -150,6 +159,7 @@ function sessionFromChart(
     defaultDifficulty: "expert",
     hasDoubleKick,
     audio,
+    art,
     build: (_track, difficulty) => {
       const key = difficulty === "expert+" ? "expert" : difficulty;
       const mapped = mapChartDrums({
@@ -196,6 +206,7 @@ function sessionFromMidi(
   ini: SongIni | null,
   audio: PackedAudio[],
   warnings: string[],
+  art: PackedArt | null,
 ): ImportSession {
   let midi: ParsedMidi;
   try {
@@ -225,6 +236,7 @@ function sessionFromMidi(
     defaultDifficulty: "expert",
     hasDoubleKick: kind === "chart-midi" && hasDoubleKick,
     audio,
+    art,
     build: (trackIndex, difficulty) => {
       const track = midi.tracks[trackIndex] ?? midi.tracks[defaultTrack];
       if (!track) {
@@ -356,6 +368,16 @@ function audioRefs(files: PackedAudio[]): SongAudio | undefined {
     if (file.role === "backing" && !audio.backing) audio.backing = file.name;
     if (file.role === "no_drums" && !audio.no_drums) audio.no_drums = file.name;
   }
+  if (files.length >= 2) {
+    audio.stems = files.map((file) => ({
+      name: file.name,
+      group: stemGroupForName(file.name) ?? (file.role === "drums" ? "drums" : "backing"),
+    }));
+    if (!audio.backing) {
+      const backing = files.find((file) => file.role !== "drums" && file.role !== "mix");
+      if (backing) audio.backing = backing.name;
+    }
+  }
   return Object.keys(audio).length ? audio : undefined;
 }
 
@@ -416,6 +438,11 @@ function collectAudio(files: NamedBytes[]): PackedAudio[] {
   }));
 }
 
+function collectArt(files: NamedBytes[]): PackedArt | null {
+  const found = files.find((file) => isAlbumArtName(file.path || file.name));
+  return found ? { name: baseName(found), data: found.data } : null;
+}
+
 function expandArchives(files: NamedBytes[]): NamedBytes[] {
   const flat: NamedBytes[] = [];
   for (const file of files) {
@@ -450,10 +477,7 @@ function prefer(files: NamedBytes[], preferred: string): NamedBytes {
 }
 
 function isJunk(file: NamedBytes): boolean {
-  const path = (file.path || file.name).replace(/\\/g, "/");
-  if (path.split("/").includes("__MACOSX")) return true;
-  const base = baseName(file);
-  return base === ".ds_store" || base === "desktop.ini" || base.startsWith("._");
+  return isIgnoredPackagePath(file.path || file.name);
 }
 
 function baseName(file: NamedBytes): string {

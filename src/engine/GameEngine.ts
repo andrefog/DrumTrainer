@@ -293,6 +293,10 @@ export class GameEngine {
     this.frames.stop(this.render);
   }
 
+  releaseAudio() {
+    this.stems.release();
+  }
+
   async loadScore(score: Score, once = false, keepAudio = false): Promise<boolean> {
     this.firstNoteSec = null;
     this.parkedIntro = false;
@@ -359,6 +363,7 @@ export class GameEngine {
         bass: playback.bass ?? null,
         other: playback.other ?? null,
         vocals: playback.vocals ?? null,
+        layers: playback.layers,
       };
     }
     this.clock.setTransport(transportFromSong(song));

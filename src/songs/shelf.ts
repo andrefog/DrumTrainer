@@ -71,8 +71,9 @@ export function localChartSongId(chartId: string): string {
 export function sanitizeCoverUrl(url: unknown): string | null {
   if (typeof url !== "string") return null;
   const trimmed = url.trim();
-  if (!trimmed.startsWith("/enchor-files/")) return null;
-  return trimmed;
+  if (trimmed.startsWith("/enchor-files/")) return trimmed;
+  if (trimmed.startsWith("blob:")) return trimmed;
+  return null;
 }
 
 /** Record a song open: promotes to top of history (max 10) and updates `lastSongId`. */

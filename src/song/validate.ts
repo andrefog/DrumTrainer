@@ -181,6 +181,29 @@ function parseAudio(value: unknown, errors: string[]): SongAudio | undefined {
     const name = item.trim();
     if (name) audio[key] = name;
   }
+  if (value.stems != null) {
+    if (!Array.isArray(value.stems)) {
+      errors.push("audio.stems deve ser uma lista");
+    } else {
+      const stems: NonNullable<SongAudio["stems"]> = [];
+      for (let i = 0; i < value.stems.length; i++) {
+        const item = value.stems[i];
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+          errors.push(`audio.stems[${i}]: esperado { name, group }`);
+          continue;
+        }
+        const rec = item as { name?: unknown; group?: unknown };
+        const name = typeof rec.name === "string" ? rec.name.trim() : "";
+        const group = rec.group === "drums" || rec.group === "backing" ? rec.group : null;
+        if (!name || !group) {
+          errors.push(`audio.stems[${i}]: esperado { name, group }`);
+          continue;
+        }
+        stems.push({ name, group });
+      }
+      if (stems.length) audio.stems = stems;
+    }
+  }
   return Object.keys(audio).length ? audio : undefined;
 }
 

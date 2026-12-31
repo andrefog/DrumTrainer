@@ -37,6 +37,13 @@ export type Note = {
   stickingOrigin?: "explicit" | "auto";
 };
 
+/** One decoded package stem. Multitrack songs keep every file here. */
+export type ScoreStemLayer = {
+  name: string;
+  bus: StemId;
+  url: string;
+};
+
 /** Per-stem URLs or object URLs (+ drumless mix as backing). */
 export type ScoreAudio = {
   drums: string | null;
@@ -44,6 +51,8 @@ export type ScoreAudio = {
   bass?: string | null;
   other?: string | null;
   vocals?: string | null;
+  /** Every playable stem when a package has two or more audio files. */
+  layers?: ScoreStemLayer[];
 };
 
 export type StemId = "drums" | "bass" | "other" | "vocals";
