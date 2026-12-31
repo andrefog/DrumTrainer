@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { useRef, useState } from "react";
 import { formatBuildStamp } from "../../buildInfo";
 import {
@@ -32,7 +33,7 @@ export function GlobalSystemTab({
       const result = onImportBackup(text);
       setStatusMsg({ tone: result.ok ? "ok" : "error", text: result.message });
     } catch {
-      setStatusMsg({ tone: "error", text: "Não foi possível ler o arquivo selecionado." });
+      setStatusMsg({ tone: "error", text: translate("nao_foi_possivel_ler_o_arquivo_selecionado") });
     }
   }
 
@@ -45,8 +46,8 @@ export function GlobalSystemTab({
         tone: "ok",
         text:
           result.clearedStems || result.clearedModel
-            ? "Cache local de separação de áudio limpo com sucesso."
-            : "Nenhum item de cache encontrado para limpar.",
+            ? translate("cache_local_de_separacao_de_audio_limpo_com_sucesso")
+            : translate("nenhum_item_de_cache_encontrado_para_limpar"),
       });
     } finally {
       setClearing(false);
@@ -56,18 +57,19 @@ export function GlobalSystemTab({
   return (
     <div className="gset-panel" data-tab="system">
       <section className="gset-card">
-        <h3 className="gset-card-title">Idioma do aplicativo</h3>
+        <h3 className="gset-card-title">{translate("home_language")}</h3>
+        <p className="gset-card-sub">{translate("home_language_hint")}</p>
         <label className="gset-field">
-          <span className="gset-field-label">Idioma da interface e notação localizada</span>
+          <span className="gset-field-label">{translate("home_language")}</span>
           <select
             className="gset-select"
-            aria-label="Idioma do aplicativo"
+            aria-label={translate("home_language")}
             value={settings.locale}
             onChange={(event) => onChange({ locale: event.target.value as AppLocale })}
           >
             {SUPPORTED_LOCALES.map((loc) => (
-              <option key={loc.id} value={loc.id} disabled={!loc.available}>
-                {loc.label}
+              <option key={loc.id} value={loc.id}>
+                {loc.endonym}
               </option>
             ))}
           </select>
@@ -75,9 +77,9 @@ export function GlobalSystemTab({
       </section>
 
       <section className="gset-card">
-        <h3 className="gset-card-title">Backup e Restauração</h3>
+        <h3 className="gset-card-title">{translate("backup_e_restauracao")}</h3>
         <p className="gset-card-sub">
-          Exporte ou restaure todos os perfis ({profileCount}), progresso de aulas/treinos e configurações globais em um arquivo <code>.json</code>.
+          {translate("exporte_ou_restaure_todos_os_perfis")}{profileCount}{translate("progresso_de_aulas_treinos_e_configuracoes_globais_em_um")} <code>.json</code>.
         </p>
 
         <div className="gset-action-row">
@@ -86,10 +88,10 @@ export function GlobalSystemTab({
             className="gset-btn is-accent"
             onClick={() => {
               onExportBackup();
-              setStatusMsg({ tone: "ok", text: "Backup .json exportado com sucesso." });
+              setStatusMsg({ tone: "ok", text: translate("backup_json_exportado_com_sucesso") });
             }}
           >
-            Exportar Backup (.json)
+            {translate("exportar_backup_json")}
           </button>
 
           <button
@@ -97,7 +99,7 @@ export function GlobalSystemTab({
             className="gset-btn"
             onClick={() => importRef.current?.click()}
           >
-            Restaurar Backup (.json)
+            {translate("restaurar_backup_json")}
           </button>
 
           <input
@@ -115,20 +117,20 @@ export function GlobalSystemTab({
       </section>
 
       <section className="gset-card">
-        <h3 className="gset-card-title">Armazenamento local</h3>
+        <h3 className="gset-card-title">{translate("armazenamento_local")}</h3>
         <p className="gset-card-sub">
-          Status: <strong className="is-ok">Local no navegador (offline-first)</strong>
+          {translate("status_2")} <strong className="is-ok">{translate("local_no_navegador_offline_first")}</strong>
         </p>
         <p className="gset-card-sub" data-build-stamp>
-          Versão instalada: <code>{formatBuildStamp()}</code>
+          {translate("versao_instalada")} <code>{formatBuildStamp()}</code>
         </p>
 
         <div className="gset-divider" />
 
         <div className="gset-card-row">
           <div>
-            <h4 className="gset-sub-title">Cache de separação de faixas</h4>
-            <p className="gset-card-sub">Remove arquivos temporários de áudio separado sem apagar seus perfis.</p>
+            <h4 className="gset-sub-title">{translate("cache_de_separacao_de_faixas")}</h4>
+            <p className="gset-card-sub">{translate("remove_arquivos_temporarios_de_audio_separado_sem_apagar")}</p>
           </div>
           {confirmClear ? (
             <div className="gset-confirm-row">
@@ -138,15 +140,15 @@ export function GlobalSystemTab({
                 disabled={clearing}
                 onClick={() => void handleClearCache()}
               >
-                {clearing ? "Limpando…" : "Confirmar limpeza"}
+                {clearing ? translate("limpando") : translate("confirmar_limpeza")}
               </button>
               <button type="button" className="gset-btn" onClick={() => setConfirmClear(false)}>
-                Cancelar
+                {translate("cancelar")}
               </button>
             </div>
           ) : (
             <button type="button" className="gset-btn" onClick={() => setConfirmClear(true)}>
-              Limpar cache
+              {translate("limpar_cache")}
             </button>
           )}
         </div>

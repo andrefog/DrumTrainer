@@ -1,3 +1,5 @@
+import { tendencyLabelText } from "../i18n/labels";
+import { translate } from "../i18n/runtime";
 import type { CSSProperties } from "react";
 import {
   bestRunStatusCopy,
@@ -59,10 +61,10 @@ export function SummaryModal({
   const hasRealTiming =
     validity.isValidPlay && summary.averageMs !== null && summary.tendency !== "sem batidas";
   const tendency = !hasRealTiming
-    ? "sem batidas"
+    ? tendencyLabelText("sem batidas")
     : summary.tendency === "no tempo"
-      ? "no tempo"
-      : `${summary.tendency} ${Math.abs(summary.averageMs!)} ms`;
+      ? tendencyLabelText("no tempo")
+      : translate("ms_9", { v0: tendencyLabelText(summary.tendency), v1: Math.abs(summary.averageMs!) });
   const expression = summaryMascotExpression(summary.accuracy);
   const hasMascot = Boolean(showMascot && mascotId);
 
@@ -130,32 +132,32 @@ export function SummaryModal({
               experienceMode="kids"
             />
             <details className="summary-kids-details" data-kids-details="1">
-              <summary>Ver detalhes</summary>
+              <summary>{translate("ver_detalhes")}</summary>
               <div className="summary-kids-details-body">
                 <div className="summary-kids-details-grid">
                   <span>
-                    Pontuação: <strong>{summary.score}</strong>
+                    {translate("pontuacao_2")} <strong>{summary.score}</strong>
                     {deltas ? <DeltaChip value={deltas.score} suffix=" pts" /> : null}
                   </span>
                   <span>
-                    Precisão: <strong>{summary.accuracy}%</strong>
+                    {translate("precisao_2")} <strong>{summary.accuracy}%</strong>
                     {deltas ? <DeltaChip value={deltas.accuracy} suffix="%" /> : null}
                   </span>
                   <span>
-                    Combo máximo: <strong>{summary.maxCombo}</strong>
+                    {translate("combo_maximo")} <strong>{summary.maxCombo}</strong>
                   </span>
                   <span>
-                    Tendência: <strong>{tendency}</strong>
+                    {translate("tendencia")} <strong>{tendency}</strong>
                   </span>
                 </div>
                 <div className="summary-kids-counts-row">
-                  <span>Incrível: <strong>{currentCounts.perfect}</strong></span>
-                  <span>Bom: <strong>{currentCounts.good}</strong></span>
-                  <span>Quase: <strong>{currentCounts.bad}</strong></span>
-                  <span>Escapou: <strong>{currentCounts.miss}</strong></span>
+                  <span>{translate("incrivel_2")} <strong>{currentCounts.perfect}</strong></span>
+                  <span>{translate("bom_2")} <strong>{currentCounts.good}</strong></span>
+                  <span>{translate("quase_2")} <strong>{currentCounts.bad}</strong></span>
+                  <span>{translate("escapou_2")} <strong>{currentCounts.miss}</strong></span>
                   {extraHits > 0 ? (
                     <span data-extra-hits={extraHits}>
-                      Batidas extras: <strong>{extraHits}</strong>
+                      {translate("batidas_extras")} <strong>{extraHits}</strong>
                     </span>
                   ) : null}
                 </div>
@@ -166,14 +168,14 @@ export function SummaryModal({
           <>
             <div className="summary-metrics">
               <div className="summary-score">
-                <span>Pontuação</span>
+                <span>{translate("pontuacao")}</span>
                 <div className="summary-score-val">
                   <strong>{summary.score}</strong>
                   {deltas ? <DeltaChip value={deltas.score} suffix=" pts" /> : null}
                 </div>
               </div>
               <div className="summary-score">
-                <span>Precisão</span>
+                <span>{translate("precisao")}</span>
                 <div className="summary-score-val">
                   <strong>{summary.accuracy}%</strong>
                   {deltas ? <DeltaChip value={deltas.accuracy} suffix="%" /> : null}
@@ -189,19 +191,19 @@ export function SummaryModal({
 
             <div className="summary-details-list">
               <p className="summary-detail">
-                Combo máximo: <strong>{summary.maxCombo}</strong>
+                {translate("combo_maximo")} <strong>{summary.maxCombo}</strong>
                 {deltas && deltas.maxCombo !== 0 ? (
                   <DeltaChip value={deltas.maxCombo} />
                 ) : null}
               </p>
               <p className="summary-detail">
-                Tendência: <strong>{tendency}</strong>
+                {translate("tendencia")} <strong>{tendency}</strong>
               </p>
               {extraHits > 0 ? (
                 <p className="summary-detail is-extra-hits" data-extra-hits={extraHits}>
-                  Batidas extras: <strong>{extraHits}</strong>
+                  {translate("batidas_extras")} <strong>{extraHits}</strong>
                   {penalizedExtraHits > 0 ? (
-                    <small className="summary-extra-note"> (descontou combo/precisão)</small>
+                    <small className="summary-extra-note"> {translate("descontou_combo_precisao")}</small>
                   ) : null}
                 </p>
               ) : null}
@@ -219,8 +221,8 @@ export function SummaryModal({
             <div className="summary-achievements-head">
               <span className="summary-achievements-kicker">
                 {visibleAchievements.length === 1
-                  ? "Nova conquista desbloqueada!"
-                  : `${visibleAchievements.length} novas conquistas desbloqueadas!`}
+                  ? translate("nova_conquista_desbloqueada")
+                  : translate("novas_conquistas_desbloqueadas", { v0: visibleAchievements.length })}
               </span>
             </div>
             <ul className="summary-achievements-list">
@@ -268,7 +270,7 @@ export function SummaryModal({
             <div
               className="summary-auto-restart-track"
               role="progressbar"
-              aria-label="Tempo restante para reinício automático"
+              aria-label={translate("tempo_restante_para_reinicio_automatico")}
               aria-valuemin={0}
               aria-valuemax={autoRestart.totalSeconds}
               aria-valuenow={autoRestart.secondsLeft}
@@ -292,7 +294,7 @@ export function SummaryModal({
             role="status"
           >
             <span className="summary-auto-restart-cancelled-text">
-              Reinício automático cancelado
+              {translate("reinicio_automatico_cancelado")}
             </span>
           </div>
         ) : null}
@@ -301,12 +303,12 @@ export function SummaryModal({
           <button
             type="button"
             className="btn primary"
-            aria-label={autoRestart?.active ? "Tocar novamente agora" : "Tocar novamente"}
-            title={autoRestart?.active ? "Tocar novamente agora" : "Tocar novamente"}
+            aria-label={autoRestart?.active ? translate("tocar_novamente_agora") : translate("tocar_novamente")}
+            title={autoRestart?.active ? translate("tocar_novamente_agora") : translate("tocar_novamente")}
             onClick={onReplay}
           >
             <PlayIcon />
-            <span>Jogar novamente</span>
+            <span>{translate("jogar_novamente")}</span>
           </button>
           {autoRestart?.active ? (
             <button
@@ -315,17 +317,17 @@ export function SummaryModal({
               data-action="cancel-auto-restart"
               onClick={autoRestart.onCancel}
             >
-              Cancelar reinício
+              {translate("cancelar_reinicio")}
             </button>
           ) : null}
           <button
             type="button"
             className="btn"
-            aria-label="Fechar"
-            title="Fechar"
+            aria-label={translate("fechar")}
+            title={translate("fechar")}
             onClick={onClose}
           >
-            Fechar
+            {translate("fechar")}
           </button>
         </div>
       </div>

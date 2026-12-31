@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { editedLabel, matchingLocalCharts, type LocalChart } from "../charts/library";
@@ -73,7 +74,7 @@ export function SongSearch({
           setResult({
             query: trimmed,
             hits: unique,
-            error: unique.length ? "" : "Nenhuma música encontrada para esse título.",
+            error: unique.length ? "" : translate("nenhuma_musica_encontrada_para_esse_titulo"),
           });
         })
         .catch((err: unknown) => {
@@ -81,7 +82,7 @@ export function SongSearch({
           setResult({
             query: trimmed,
             hits: [],
-            error: err instanceof Error ? err.message : "Não foi possível buscar.",
+            error: err instanceof Error ? err.message : translate("nao_foi_possivel_buscar"),
           });
         });
     }, 280);
@@ -99,8 +100,8 @@ export function SongSearch({
       onPick({ name: sngFileName(hit), data }, hit);
     } catch (err) {
       const link = err instanceof EnchorError ? err.directUrl : hit.downloadUrl;
-      const msg = err instanceof Error ? err.message : "Não foi possível baixar.";
-      setDownloadError(link ? `${msg} ${link}` : msg);
+      const msg = err instanceof Error ? err.message : translate("nao_foi_possivel_baixar");
+      setDownloadError(link ? translate("msg_11a87741", { msg, link }) : msg);
     } finally {
       setBusy("");
     }
@@ -124,19 +125,19 @@ export function SongSearch({
     <aside
       className={`menu-results-panel ${themeClass}`}
       role="region"
-      aria-label="Resultados da busca"
+      aria-label={translate("resultados_da_busca")}
     >
       <div className="menu-results-head">
         <div className="menu-results-title">
-          <span>Resultados</span>
+          <span>{translate("resultados")}</span>
           <span className="menu-results-count">
-            {searching ? "Buscando…" : `${totalCount} ${totalCount === 1 ? "música" : "músicas"}`}
+            {searching ? translate("buscando") : translate("msg_da4ac274", { totalCount, v1: totalCount === 1 ? translate("musica_2") : translate("musicas") })}
           </span>
         </div>
         <button
           type="button"
           className="menu-results-close"
-          aria-label="Fechar resultados"
+          aria-label={translate("fechar_resultados")}
           onClick={clearSearch}
         >
           ✕
@@ -145,7 +146,7 @@ export function SongSearch({
 
       <div className="menu-results-body">
         {searching && edited.length === 0 ? (
-          <p className="menu-results-status">Buscando no enchor.us…</p>
+          <p className="menu-results-status">{translate("buscando_no_enchor_us")}</p>
         ) : null}
 
         {message ? <p className="menu-error" role="alert">{message}</p> : null}
@@ -163,8 +164,8 @@ export function SongSearch({
                       setRenameId(null);
                     }}
                   >
-                    <input aria-label="Novo nome" value={renameValue} onChange={(event) => setRenameValue(event.target.value)} />
-                    <button type="submit" className="btn tiny">Salvar</button>
+                    <input aria-label={translate("novo_nome")} value={renameValue} onChange={(event) => setRenameValue(event.target.value)} />
+                    <button type="submit" className="btn tiny">{translate("salvar")}</button>
                   </form>
                 ) : (
                   <button type="button" className="menu-hit-btn" disabled={Boolean(busy)} onClick={() => onOpenLocal(chart.song, chart.id)}>
@@ -172,7 +173,7 @@ export function SongSearch({
                     <span className="menu-hit-body">
                       <strong>{editedLabel(chart)}</strong>
                       {chart.artist ? <span className="menu-hit-artist">{chart.artist}</span> : null}
-                      <span className="menu-hit-meta">Editada localmente</span>
+                      <span className="menu-hit-meta">{translate("editada_localmente")}</span>
                     </span>
                   </button>
                 )}
@@ -185,10 +186,10 @@ export function SongSearch({
                       setRenameValue(chart.label);
                     }}
                   >
-                    Renomear
+                    {translate("renomear")}
                   </button>
                   <button type="button" className="btn tiny" onClick={() => onRemoveLocal(chart.id)}>
-                    Apagar
+                    {translate("apagar")}
                   </button>
                 </span>
               </li>
@@ -223,9 +224,9 @@ export function SongSearch({
       </div>
 
       <div className="menu-results-credit">
-        <span>Catálogo de músicas por</span>
+        <span>{translate("catalogo_de_musicas_por")}</span>
         <a href={ENCHOR_SITE} target="_blank" rel="noopener noreferrer">
-          enchor.us ↗
+          {translate("enchor_us")}
         </a>
       </div>
     </aside>
@@ -252,8 +253,8 @@ export function SongSearch({
           <input
             type="text"
             value={query}
-            placeholder="Buscar música (enchor.us)"
-            aria-label="Buscar música no enchor.us"
+            placeholder={translate("buscar_musica_enchor_us")}
+            aria-label={translate("buscar_musica_no_enchor_us")}
             disabled={disabled || Boolean(busy)}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -264,7 +265,7 @@ export function SongSearch({
             <button
               type="button"
               className="menu-search-clear"
-              aria-label="Limpar busca"
+              aria-label={translate("limpar_busca")}
               onClick={clearSearch}
             >
               ✕

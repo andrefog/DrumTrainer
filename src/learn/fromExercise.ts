@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { isFootPiece } from "../notation/sticking";
 import { pieceToLane } from "../song/lanes";
 import { quartersPerBar } from "../song/time";
@@ -14,16 +15,16 @@ export type ExerciseChart = {
 
 /** Turns one or more Treinos drills into a Learn pattern chart without copying note lists. */
 export function chartFromExercises(ids: readonly string[]): ExerciseChart {
-  if (!ids.length) throw new Error("Nenhum exercício de Treinos informado");
+  if (!ids.length) throw new Error(translate("nenhum_exercicio_de_treinos_informado"));
   const exercises = ids.map((id) => {
     const exercise = coreExerciseById(id);
-    if (!exercise) throw new Error(`Exercício de Treinos ausente: ${id}`);
+    if (!exercise) throw new Error(translate("exercicio_de_treinos_ausente", { id }));
     return exercise;
   });
   const meter = exercises[0].meter;
   for (const exercise of exercises) {
     if (exercise.meter[0] !== meter[0] || exercise.meter[1] !== meter[1]) {
-      throw new Error(`Métrica diferente ao juntar ${ids.join(", ")}`);
+      throw new Error(translate("metrica_diferente_ao_juntar", { v0: ids.join(", ") }));
     }
   }
   const layers: PatternLayer[] = [];

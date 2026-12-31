@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { SONG_VERSION, type Song } from "../song/types";
 import { parseSong } from "../song/validate";
 import type { EditorDoc } from "./types";
@@ -78,7 +79,7 @@ export function emptySong(input: {
 }): Song {
   return {
     version: SONG_VERSION,
-    title: input.title.trim() || "Exercício",
+    title: input.title.trim() || translate("exercicio"),
     artist: input.artist.trim(),
     resolution: EDITOR_RESOLUTION,
     offsetMs: 0,

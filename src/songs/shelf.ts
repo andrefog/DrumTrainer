@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { ListenMode, MixRow } from "../audio/mixRows";
 import type { TrackMix } from "../audio/trackMix";
 import type { DrumChartHit } from "../enchor/map";
@@ -87,7 +88,7 @@ export function recordSongOpened(
   const keptPrefs = mergePrefs(prevHistory?.prefs ?? prevFavorite?.prefs, entry.prefs);
   const clean: SavedSongEntry = {
     ...entry,
-    title: entry.title.trim() || "Sem título",
+    title: entry.title.trim() || translate("sem_titulo"),
     artist: entry.artist.trim(),
     albumArtUrl: sanitizeCoverUrl(entry.albumArtUrl),
     openedAt: nowMs,
@@ -192,7 +193,7 @@ export function toggleSongFavorite(
   const existingHistory = state.history.find((item) => item.id === entry.id);
   const fav: SavedSongEntry = {
     ...entry,
-    title: entry.title.trim() || "Sem título",
+    title: entry.title.trim() || translate("sem_titulo"),
     artist: entry.artist.trim(),
     albumArtUrl: sanitizeCoverUrl(entry.albumArtUrl ?? existingHistory?.albumArtUrl),
     openedAt: existingHistory?.openedAt ?? nowMs,
@@ -267,7 +268,7 @@ function parseEntry(value: unknown): SavedSongEntry | null {
   return {
     id: r.id,
     kind: r.kind,
-    title: r.title.trim() || "Sem título",
+    title: r.title.trim() || translate("sem_titulo"),
     artist: artist.trim(),
     charter: typeof r.charter === "string" ? r.charter : undefined,
     durationLabel: typeof r.durationLabel === "string" ? r.durationLabel : undefined,
@@ -316,7 +317,7 @@ function parseEnchorHit(value: unknown): DrumChartHit | undefined {
   if (typeof h.downloadUrl !== "string" || !h.downloadUrl) return undefined;
   return {
     md5: h.md5,
-    title: typeof h.title === "string" ? h.title : "Sem título",
+    title: typeof h.title === "string" ? h.title : translate("sem_titulo"),
     artist: typeof h.artist === "string" ? h.artist : "",
     charter: typeof h.charter === "string" ? h.charter : "",
     durationMs: typeof h.durationMs === "number" ? h.durationMs : null,

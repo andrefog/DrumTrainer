@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import "./offsetMsControl.css";
 
@@ -54,7 +55,7 @@ export function toggleDraftSign(
 
 export function formatRangeHint(min: number, max: number): string {
   const fmt = (n: number) => (n > 0 ? `+${n}` : `${n}`);
-  return `${fmt(min)} a ${fmt(max)} ms`;
+  return translate("a_ms", { v0: fmt(min), v1: fmt(max) });
 }
 
 export type OffsetMsControlProps = {
@@ -93,7 +94,7 @@ export function OffsetMsControl({
   const allowNegative = min < 0;
   const safeValue = clampOffsetMs(value, min, max);
   const safeReset = clampOffsetMs(resetValue, min, max);
-  const resolvedResetLabel = resetLabel ?? (safeReset === 0 ? "Zerar" : `${safeReset} ms`);
+  const resolvedResetLabel = resetLabel ?? (safeReset === 0 ? translate("zerar") : translate("ms_6", { safeReset }));
 
   const [draft, setDraft] = useState<string>(() => String(safeValue));
   const [focused, setFocused] = useState(false);
@@ -231,7 +232,7 @@ export function OffsetMsControl({
             autoComplete="off"
             spellCheck={false}
             className="offset-ms-input"
-            aria-label={ariaLabel ?? `${label} em milissegundos`}
+            aria-label={ariaLabel ?? translate("em_milissegundos", { label })}
             value={draft}
             onFocus={(event) => {
               setFocused(true);
@@ -253,8 +254,8 @@ export function OffsetMsControl({
           <button
             type="button"
             className="offset-ms-util-btn"
-            aria-label="Alternar sinal positivo ou negativo"
-            title="Alternar sinal (+/-)"
+            aria-label={translate("alternar_sinal_positivo_ou_negativo")}
+            title={translate("alternar_sinal")}
             onClick={handleToggleSign}
           >
             +/−
@@ -264,15 +265,15 @@ export function OffsetMsControl({
         <button
           type="button"
           className="offset-ms-util-btn is-reset"
-          aria-label={`Voltar ${label} para ${safeReset} ms`}
-          title={`Voltar para ${safeReset} ms`}
+          aria-label={translate("voltar_para_ms_2", { label, safeReset })}
+          title={translate("voltar_para_ms", { safeReset })}
           onClick={handleReset}
         >
           {resolvedResetLabel}
         </button>
       </div>
 
-      <div className="offset-ms-steppers" role="group" aria-label={`Ajuste rápido de ${label}`}>
+      <div className="offset-ms-steppers" role="group" aria-label={translate("ajuste_rapido_de", { label })}>
         {steps.map((delta) => {
           const text = delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`;
           return (
@@ -280,8 +281,8 @@ export function OffsetMsControl({
               key={delta}
               type="button"
               className="offset-ms-step-btn"
-              aria-label={`${delta > 0 ? "Aumentar" : "Diminuir"} ${Math.abs(delta)} ms`}
-              title={`Segure para repetir (${delta > 0 ? `+${delta}` : delta} ms)`}
+              aria-label={translate("ms_9", { v0: delta > 0 ? translate("aumentar") : translate("diminuir"), v1: Math.abs(delta) })}
+              title={translate("segure_para_repetir_ms", { v0: delta > 0 ? `+${delta}` : delta })}
               onPointerDown={(event) => {
                 if (event.button !== 0 && event.pointerType === "mouse") return;
                 event.preventDefault();

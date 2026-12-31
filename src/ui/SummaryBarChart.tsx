@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { formatSignedDelta, type BestRunCounts } from "../judge/bestRun";
 import type { ExperienceMode } from "../theme/themes";
 
@@ -21,10 +22,10 @@ const BUCKET_META: readonly {
   labelAdult: string;
   labelKids: string;
 }[] = [
-  { key: "perfect", cssClass: "is-perfect", labelAdult: "Perfeito", labelKids: "Incrível" },
-  { key: "good", cssClass: "is-good", labelAdult: "Bom", labelKids: "Bom" },
-  { key: "bad", cssClass: "is-poor", labelAdult: "Ruim", labelKids: "Quase" },
-  { key: "miss", cssClass: "is-miss", labelAdult: "Passou", labelKids: "Escapou" },
+  { key: "perfect", cssClass: "is-perfect", get labelAdult() { return translate("perfeito"); }, get labelKids() { return translate("incrivel"); } },
+  { key: "good", cssClass: "is-good", get labelAdult() { return translate("bom"); }, get labelKids() { return translate("bom"); } },
+  { key: "bad", cssClass: "is-poor", get labelAdult() { return translate("ruim"); }, get labelKids() { return translate("quase"); } },
+  { key: "miss", cssClass: "is-miss", get labelAdult() { return translate("passou"); }, get labelKids() { return translate("escapou"); } },
 ];
 
 const MIN_NONZERO_BAR_PCT = 4;
@@ -86,18 +87,18 @@ export function SummaryBarChart({
   return (
     <section
       className={`summary-chart${isKids ? " is-kids" : ""}${hasBest ? " has-best" : ""}`}
-      aria-label="Comparação de acertos por classificação"
+      aria-label={translate("comparacao_de_acertos_por_classificacao")}
       data-summary-chart="1"
     >
       {hasBest ? (
         <div className="summary-chart-legend" aria-hidden="true">
           <span className="summary-legend-item">
             <span className="summary-legend-swatch is-current" />
-            <span>Atual</span>
+            <span>{translate("atual")}</span>
           </span>
           <span className="summary-legend-item">
             <span className="summary-legend-swatch is-best" />
-            <span>Melhor</span>
+            <span>{translate("melhor")}</span>
           </span>
         </div>
       ) : null}
@@ -106,8 +107,8 @@ export function SummaryBarChart({
           const label = isKids ? item.labelKids : item.labelAdult;
           const tooltip =
             item.previous != null
-              ? `${label}: ${item.current} (melhor: ${item.previous}, ${formatSignedDelta(item.delta ?? 0)})`
-              : `${label}: ${item.current}`;
+              ? translate("melhor_2", { label, v1: item.current, v2: item.previous, v3: formatSignedDelta(item.delta ?? 0) })
+              : translate("msg_9af2b7fa", { label, v1: item.current });
           return (
             <div
               key={item.key}

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { LocalChart } from "../charts/library";
 import type { DrumChartHit } from "../enchor/map";
@@ -104,7 +105,7 @@ export function AppMenu({
     onClick: () => void;
   }> = [
     { icon: "learn", tourId: "menu-learn", label: learnLabel, color: "#F59E0B", onClick: onLearn },
-    { icon: "drills", tourId: "menu-drills", label: "Treinos", color: "#EC4899", onClick: onDrills },
+    { icon: "drills", tourId: "menu-drills", label: translate("treinos"), color: "#EC4899", onClick: onDrills },
   ];
 
   const kidsCompactCards: ReadonlyArray<{
@@ -114,25 +115,25 @@ export function AppMenu({
     color: string;
     onClick: () => void;
   }> = [
-    { icon: "studio", tourId: "menu-studio", label: "Estúdio", color: "#2563EB", onClick: onStudio },
+    { icon: "studio", tourId: "menu-studio", label: translate("estudio"), color: "#2563EB", onClick: onStudio },
     {
       icon: "achievements",
       tourId: "menu-achievements",
-      label: "Conquistas",
+      label: translate("conquistas"),
       color: "#FBBF24",
       onClick: () => onAchievements?.(),
     },
     {
       icon: "switch-profile",
       tourId: "menu-switch-profile",
-      label: "Trocar perfil",
+      label: translate("trocar_perfil"),
       color: "#8B5CF6",
       onClick: onProfiles,
     },
     {
       icon: "settings",
       tourId: "menu-settings",
-      label: "Ajustes",
+      label: translate("ajustes"),
       color: "#64748B",
       onClick: () => setSubview("settings"),
     },
@@ -146,21 +147,21 @@ export function AppMenu({
     onClick: () => void;
   }> = [
     { icon: "learn", tourId: "menu-learn", label: learnLabel, color: "#F59E0B", onClick: onLearn },
-    { icon: "drills", tourId: "menu-drills", label: "Treinos", color: "#EC4899", onClick: onDrills },
-    { icon: "studio", tourId: "menu-studio", label: "Estúdio", color: "#2563EB", onClick: onStudio },
+    { icon: "drills", tourId: "menu-drills", label: translate("treinos"), color: "#EC4899", onClick: onDrills },
+    { icon: "studio", tourId: "menu-studio", label: translate("estudio"), color: "#2563EB", onClick: onStudio },
     {
       icon: "achievements",
       tourId: "menu-achievements",
-      label: "Conquistas",
+      label: translate("conquistas"),
       color: "#FBBF24",
       onClick: () => onAchievements?.(),
     },
-    { icon: "device", tourId: "menu-device", label: "Dispositivo", color: "#38BDF8", onClick: onMapping },
-    { icon: "settings", tourId: "menu-settings", label: "Configurações", color: "#94A3B8", onClick: onSettings },
+    { icon: "device", tourId: "menu-device", label: translate("dispositivo"), color: "#38BDF8", onClick: onMapping },
+    { icon: "settings", tourId: "menu-settings", label: translate("configuracoes"), color: "#94A3B8", onClick: onSettings },
     {
       icon: "switch-profile",
       tourId: "menu-switch-profile",
-      label: "Trocar perfil",
+      label: translate("trocar_perfil"),
       color: "#8B5CF6",
       onClick: onProfiles,
     },
@@ -177,26 +178,26 @@ export function AppMenu({
 
   return (
     <div className="menu-layer" data-screen="menu">
-      <button type="button" className="menu-scrim" aria-label="Fechar menu" onClick={onClose} />
+      <button type="button" className="menu-scrim" aria-label={translate("fechar_menu")} onClick={onClose} />
       <nav
         className={`menu-drawer is-mode-${experienceMode} is-scheme-${themeDef.colorScheme}`}
         data-experience-mode={experienceMode}
         data-menu-layout={experienceMode}
         role="dialog"
-        aria-label="Menu principal"
+        aria-label={translate("menu_principal")}
       >
         {subview === "root" || !isKidsMode ? (
           <>
             <MidiUnsupportedBanner />
             <div className="menu-drawer-head">
-              <span className="menu-drawer-title">Menu</span>
+              <span className="menu-drawer-title">{translate("menu")}</span>
               <div className="menu-drawer-actions">
                 <TourHelpButton tourId="menu" />
                 <button
                   type="button"
                   className="menu-close-btn icon-action-btn"
-                  aria-label="Fechar menu"
-                  title="Fechar menu"
+                  aria-label={translate("fechar_menu")}
+                  title={translate("fechar_menu")}
                   onClick={onClose}
                 >
                   <CloseIcon />
@@ -223,12 +224,12 @@ export function AppMenu({
                     type="button"
                     className={`menu-file-btn${isKidsMode ? " candy-pill-white" : ""}`}
                     data-tour="menu-file"
-                    aria-label="Abrir arquivo"
-                    title="Abrir arquivo"
+                    aria-label={translate("abrir_arquivo")}
+                    title={translate("abrir_arquivo")}
                     onClick={() => fileRef.current?.click()}
                   >
                     <MenuArchiveIcon />
-                    <span>Arquivo</span>
+                    <span>{translate("arquivo")}</span>
                   </button>
                   <input
                     ref={fileRef}
@@ -246,7 +247,7 @@ export function AppMenu({
             />
             {error ? <p className="menu-error" role="alert">{error}</p> : null}
 
-            <div className="menu-shelf-tabs" role="group" aria-label="Listas de músicas">
+            <div className="menu-shelf-tabs" role="group" aria-label={translate("listas_de_musicas")}>
               <button
                 type="button"
                 className={`menu-shelf-tab${shelfTab === "history" && !searchActive ? " is-on" : ""}${isKidsMode ? " candy-pill-white" : ""}`}
@@ -255,7 +256,7 @@ export function AppMenu({
                 onClick={() => setShelfTab((cur) => (cur === "history" ? null : "history"))}
               >
                 <HistoryClockIcon />
-                <span>Histórico</span>
+                <span>{translate("historico")}</span>
                 <span className="menu-shelf-badge">{historySongs.length}</span>
               </button>
               <button
@@ -266,7 +267,7 @@ export function AppMenu({
                 onClick={() => setShelfTab((cur) => (cur === "favorites" ? null : "favorites"))}
               >
                 <FavoriteStarIcon filled={shelfTab === "favorites" && !searchActive} size={15} />
-                <span>Favoritos</span>
+                <span>{translate("favoritos")}</span>
                 <span className="menu-shelf-badge">{favoriteSongs.length}</span>
               </button>
               <button
@@ -275,7 +276,7 @@ export function AppMenu({
                 data-tour="menu-my-songs"
                 onClick={onStudio}
               >
-                <span>Minhas Músicas</span>
+                <span>{translate("minhas_musicas")}</span>
               </button>
             </div>
 
@@ -331,14 +332,14 @@ export function AppMenu({
                   ))}
                 </div>
 
-                <div className="menu-theme" role="group" aria-label="Tema" data-tour="menu-theme">
-                  <span className="menu-theme-label">Tema</span>
+                <div className="menu-theme" role="group" aria-label={translate("tema")} data-tour="menu-theme">
+                  <span className="menu-theme-label">{translate("tema")}</span>
                   <ThemePickerButton
                     value={theme}
                     previewScope="root"
                     placement="up"
                     align="right"
-                    ariaLabel="Tema"
+                    ariaLabel={translate("tema")}
                     onChange={onTheme}
                   />
                 </div>
@@ -351,14 +352,14 @@ export function AppMenu({
               <button
                 type="button"
                 className="menu-back-btn candy-pill-white icon-action-btn"
-                aria-label="Voltar"
-                title="Voltar"
+                aria-label={translate("voltar")}
+                title={translate("voltar")}
                 onClick={() => setSubview("root")}
               >
                 <BackIcon />
               </button>
-              <span className="menu-subview-title">Configurações</span>
-              <span className="menu-adult-badge">Adulto</span>
+              <span className="menu-subview-title">{translate("configuracoes")}</span>
+              <span className="menu-adult-badge">{translate("adulto")}</span>
             </div>
 
             <button
@@ -369,8 +370,8 @@ export function AppMenu({
             >
               <MenuCardIcon id="device" variant="kids-wide" />
               <div className="menu-card-copy">
-                <div className="menu-card-title label-stroke-sm">Dispositivo / MIDI</div>
-                <div className="menu-card-sub label-stroke-sm">Mapear pads e restaurar cores</div>
+                <div className="menu-card-title label-stroke-sm">{translate("dispositivo_midi")}</div>
+                <div className="menu-card-sub label-stroke-sm">{translate("mapear_pads_e_restaurar_cores")}</div>
               </div>
             </button>
 
@@ -382,8 +383,8 @@ export function AppMenu({
             >
               <MenuCardIcon id="settings" variant="kids-wide" />
               <div className="menu-card-copy">
-                <div className="menu-card-title label-stroke-sm">Preferências &amp; Áudio</div>
-                <div className="menu-card-sub label-stroke-sm">Latência, cores e volume guia</div>
+                <div className="menu-card-title label-stroke-sm">{translate("preferencias_amp_audio")}</div>
+                <div className="menu-card-sub label-stroke-sm">{translate("latencia_cores_e_volume_guia")}</div>
               </div>
             </button>
           </div>

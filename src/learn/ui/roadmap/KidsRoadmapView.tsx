@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n/runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { COPY } from "../../copy";
 import type { SessionSnapshot } from "../../session";
@@ -145,7 +146,7 @@ const BIOME_PALETTE: readonly ChapterBiomeTheme[] = [
     hillFront: "#D8B4FE",
     borderTint: "#C084FC",
   },
-];
+] as const;
 
 export function KidsRoadmapView({
   model,
@@ -282,7 +283,7 @@ export function KidsRoadmapView({
     if (board.wasDragged()) return;
     if (!lesson.unlocked) {
       flashMood("focused", 1300);
-      showToast("Complete a lição anterior para destravar!");
+      showToast(translate("complete_a_licao_anterior_para_destravar"));
       return;
     }
     onPlay(lesson.id);
@@ -294,8 +295,8 @@ export function KidsRoadmapView({
       flashMood("rock", 1600);
       showToast(
         checkpoint.stickerName
-          ? `Conquistado! Adesivo "${checkpoint.stickerName}" já está no seu álbum!`
-          : `Parabéns! Você completou ${checkpoint.kidsTitle}!`,
+          ? translate("conquistado_adesivo_ja_esta_no_seu_album", { v0: checkpoint.stickerName })
+          : translate("parabens_voce_completou", { v0: checkpoint.kidsTitle }),
       );
       return;
     }
@@ -305,7 +306,7 @@ export function KidsRoadmapView({
       return;
     }
     flashMood("focused", 1300);
-    showToast("Complete as fases anteriores para liberar este marco!");
+    showToast(translate("complete_as_fases_anteriores_para_liberar_este_marco"));
   };
 
   const elapsedMin = Math.floor(session.elapsedSec / 60);
@@ -343,7 +344,7 @@ export function KidsRoadmapView({
               {headerMascotSrc && headerMascotId ? (
                 <img
                   src={headerMascotSrc}
-                  alt={`Mascote ${playMascotName(headerMascotId)}`}
+                  alt={translate("mascote_2", { v0: playMascotName(headerMascotId) })}
                   draggable={false}
                   decoding="async"
                   className="kids-rm-header-mascot"
@@ -367,7 +368,7 @@ export function KidsRoadmapView({
               </div>
               <div className="kids-rm-level-row">
                 <span className="kids-rm-level">
-                  Nível {model.stats.levelNumber} {model.stats.levelLabel}
+                  {translate("nivel")} {model.stats.levelNumber} {model.stats.levelLabel}
                 </span>
                 <div className="kids-rm-xp-track" aria-hidden="true">
                   <div className="kids-rm-xp-fill" style={{ width: `${model.stats.levelProgressPct}%` }} />
@@ -399,7 +400,7 @@ export function KidsRoadmapView({
         </nav>
 
         <div className="kids-rm-header-right">
-          <div className="kids-rm-stars-pill" aria-label={`${model.stats.totalStars} de ${model.stats.maxStars} estrelas`}>
+          <div className="kids-rm-stars-pill" aria-label={translate("de_estrelas", { v0: model.stats.totalStars, v1: model.stats.maxStars })}>
             <StarIcon size={15} filled className="kids-rm-star-gold" />
             <span>
               {model.stats.totalStars}/{model.stats.maxStars}
@@ -421,7 +422,7 @@ export function KidsRoadmapView({
           {/* Chapter Quick-Jump Strip */}
           <div className="kids-rm-jumpbar">
             <div className="kids-rm-jump-pills" data-tour="learn-chapter-filters">
-              <span className="kids-rm-jump-label">Trilha de Aventura:</span>
+              <span className="kids-rm-jump-label">{translate("trilha_de_aventura")}</span>
               <button
                 type="button"
                 className={`kids-jelly-btn kids-rm-chapter-pill kids-rm-filter-pill${pathFilter === "all" ? " is-active" : ""}`}
@@ -467,7 +468,7 @@ export function KidsRoadmapView({
                   onClick={() => board.scrollToX(model.kidsStageWidth + 180)}
                 >
                   <span aria-hidden="true">👑</span>
-                  <span>FINAL BOSS</span>
+                  <span>{translate("final_boss")}</span>
                 </button>
               ) : null}
               {extraStageUnlocked && onExtraStage ? (
@@ -481,17 +482,17 @@ export function KidsRoadmapView({
                   onClick={() => board.scrollToX(model.kidsStageWidth + 540)}
                 >
                   <span aria-hidden="true">⚡</span>
-                  <span>EXTRA STAGE</span>
+                  <span>{translate("extra_stage")}</span>
                 </button>
               ) : null}
             </div>
 
             <div className="kids-rm-scroll-controls">
-              <span className="kids-rm-drag-hint">Role ou arraste para o lado</span>
+              <span className="kids-rm-drag-hint">{translate("role_ou_arraste_para_o_lado")}</span>
               <button
                 type="button"
                 className="kids-jelly-btn kids-rm-arrow-btn"
-                aria-label="Rolar trilha para a esquerda"
+                aria-label={translate("rolar_trilha_para_a_esquerda")}
                 onClick={() => board.scrollBy(-460)}
               >
                 <ChevronLeftIcon size={16} />
@@ -499,7 +500,7 @@ export function KidsRoadmapView({
               <button
                 type="button"
                 className="kids-jelly-btn kids-rm-arrow-btn"
-                aria-label="Rolar trilha para a direita"
+                aria-label={translate("rolar_trilha_para_a_direita")}
                 onClick={() => board.scrollBy(460)}
               >
                 <ChevronRightIcon size={16} />
@@ -553,11 +554,11 @@ export function KidsRoadmapView({
                         className="kids-rm-biome-badge"
                         style={{ backgroundColor: biome.accent, borderBottomColor: biome.accentDark }}
                       >
-                        CAPÍTULO {chapter.order}: {chapter.title.toUpperCase()} {biome.emoji}
+                        {translate("capitulo")} {chapter.order}: {chapter.title.toUpperCase()} {biome.emoji}
                       </span>
                       <span className="kids-rm-biome-progress">
-                        Progresso: {chapter.completedCount}/{chapter.totalCount}{" "}
-                        {chapter.totalCount === 1 ? "lição" : "lições"} • {chapter.progressPct}%
+                        {translate("progresso_2")} {chapter.completedCount}/{chapter.totalCount}{" "}
+                        {chapter.totalCount === 1 ? translate("licao") : translate("licoes")} • {chapter.progressPct}%
                       </span>
                     </div>
                   </section>
@@ -702,7 +703,7 @@ export function KidsRoadmapView({
                         <div className="kids-rm-label-pill is-checkpoint">
                           <div className="kids-rm-label-title">{item.kidsTitle}</div>
                           <div className="kids-rm-label-sub">
-                            {item.completed ? "Conquistado! 🎉" : item.kidsSubtitle}
+                            {item.completed ? translate("conquistado") : item.kidsSubtitle}
                           </div>
                         </div>
                       </div>
@@ -714,11 +715,11 @@ export function KidsRoadmapView({
                 const lessonAriaLabel = !item.unlocked
                   ? `${item.title}. ${COPY.trail.locked}`
                   : item.sharp || item.platinum
-                    ? `${item.title}. Platina — Afiado, maestria comprovada`
+                    ? translate("platina_afiado_maestria_comprovada", { v0: item.title })
                     : item.stars > 0
                       ? `${item.title}. ${COPY.debug.stars(item.stars)}`
                       : isActive
-                        ? `${item.title}. Próxima lição`
+                        ? translate("proxima_licao_3", { v0: item.title })
                         : item.title;
 
                 return (
@@ -734,7 +735,7 @@ export function KidsRoadmapView({
                     {isActive ? (
                       <div className="kids-rm-mascot-pin">
                         <MascotAvatar mood={effectiveMood} size={86} assets={mascotAssets} accessory={accessory} />
-                        <span className="kids-rm-here-pill">Você está aqui!</span>
+                        <span className="kids-rm-here-pill">{translate("voce_esta_aqui")}</span>
                       </div>
                     ) : null}
 
@@ -814,13 +815,13 @@ export function KidsRoadmapView({
           <div className="kids-rm-dock" data-tour="learn-footer-next">
             <div className="kids-rm-dock-card is-session">
               <div className="kids-rm-dock-row">
-                <span className="kids-rm-dock-heading">Sessão de Hoje ⏱️</span>
+                <span className="kids-rm-dock-heading">{translate("sessao_de_hoje")}</span>
                 <span className="kids-rm-dock-val">
                   {elapsedMin}/{limitMin} min
                 </span>
               </div>
               <div className="kids-rm-dock-sub">
-                {session.message ?? `Pratique até ${limitMin} minutos!`}
+                {session.message ?? translate("pratique_ate_minutos", { limitMin })}
               </div>
               <div className="kids-rm-bar-track">
                 <div className="kids-rm-bar-fill" style={{ width: `${Math.max(session.phase === "idle" ? 8 : 12, sessionPct)}%` }} />
@@ -831,7 +832,7 @@ export function KidsRoadmapView({
               <div className="kids-rm-dock-card is-next">
                 <div className="kids-rm-next-copy">
                   <div className="kids-rm-next-kicker">
-                    {model.activeLessonId ? "Próximo Desafio 🎯" : "Trilha Completa 🏆"}
+                    {model.activeLessonId ? translate("proximo_desafio_2") : translate("trilha_completa_2")}
                   </div>
                   <div className="kids-rm-next-title">{model.nextLesson.title}</div>
                 </div>
@@ -846,7 +847,7 @@ export function KidsRoadmapView({
                   }}
                 >
                   <PlayIcon size={14} />
-                  <span>{model.activeLessonId ? "Jogar!" : "Tocar de novo"}</span>
+                  <span>{model.activeLessonId ? translate("jogar") : translate("tocar_de_novo")}</span>
                 </button>
               </div>
             ) : null}
@@ -857,8 +858,8 @@ export function KidsRoadmapView({
           <div className="kids-rm-subpage-inner">
             <div className="kids-rm-subpage-head">
               <div>
-                <h2>Suas Medalhas 🏅</h2>
-                <p>Complete as lições da Trilha de Aventura para colecionar todas!</p>
+                <h2>{translate("suas_medalhas")}</h2>
+                <p>{translate("complete_as_licoes_da_trilha_de_aventura_para_colecionar")}</p>
               </div>
               <div className="kids-rm-subpage-count">
                 {earnedMedalsCount} / {model.medals.length} conquistadas
@@ -878,17 +879,17 @@ export function KidsRoadmapView({
                       <Badge kind={medal.badge} earned={medal.earned} />
                     </div>
                     <span className={`kids-rm-status-chip${medal.earned ? " is-earned" : ""}`}>
-                      {medal.earned ? "Conquistada!" : medal.unlocked ? "Disponível" : "Bloqueada"}
+                      {medal.earned ? translate("conquistada_2") : medal.unlocked ? translate("disponivel") : translate("bloqueada")}
                     </span>
                   </div>
                   <h3>{medal.title}</h3>
                   <p>{medal.description}</p>
                   <div
                     className={`kids-rm-medal-stars${medal.platinum ? " is-platinum" : ""}`}
-                    aria-label={medal.platinum ? "Afiado — Maestria comprovada" : COPY.debug.stars(medal.stars)}
+                    aria-label={medal.platinum ? translate("afiado_maestria_comprovada") : COPY.debug.stars(medal.stars)}
                   >
                     {medal.platinum ? (
-                      <PlatinumStar size={26} showText text="Afiado" label="Afiado — Maestria comprovada" />
+                      <PlatinumStar size={26} showText text={translate("afiado")} label={translate("afiado_maestria_comprovada")} />
                     ) : (
                       [1, 2, 3].map((s) => (
                         <StarIcon
@@ -910,10 +911,10 @@ export function KidsRoadmapView({
           <div className="kids-rm-subpage-inner">
             <div className="kids-rm-subpage-head">
               <div>
-                <h2>Álbum de Adesivos ⭐</h2>
+                <h2>{translate("album_de_adesivos")}</h2>
                 <p>
                   {ownedStickersCount > 0
-                    ? "Complete lições, conquiste 3 estrelas e mantenha sua sequência para colar todos!"
+                    ? translate("complete_licoes_conquiste_3_estrelas_e_mantenha_sua_sequ")
                     : COPY.trail.emptyAlbum}
                 </p>
               </div>

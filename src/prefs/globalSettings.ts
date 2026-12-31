@@ -1,4 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
+import { isAppLocale, type AppLocale } from "../i18n/locales";
+import { detectDeviceLocale } from "../i18n/resolveLocale";
 import {
   AUDIO_LATENCY_MAX_MS,
   AUDIO_LATENCY_MIN_MS,
@@ -24,17 +26,8 @@ export type {
   DrumKitSoundMode,
 };
 
-export type AppLocale = "pt-BR";
-
-export type LocaleOption = {
-  id: AppLocale;
-  label: string;
-  available: boolean;
-};
-
-export const SUPPORTED_LOCALES: readonly LocaleOption[] = [
-  { id: "pt-BR", label: "Português (Brasil)", available: true },
-];
+export type { AppLocale } from "../i18n/locales";
+export { LOCALE_OPTIONS as SUPPORTED_LOCALES } from "../i18n/locales";
 
 export type GlobalMidiSettings = {
   /** Persisted preferred Web MIDI input device id (empty = auto-select first connected). */
@@ -158,7 +151,7 @@ export function defaultGlobalSettings(): GlobalSettings {
       roomAmbience: DEFAULT_ROOM_AMBIENCE,
     },
     system: {
-      locale: "pt-BR",
+      locale: detectDeviceLocale(),
       backendUrl: "",
     },
   };
@@ -426,7 +419,7 @@ function readGlobalSettings(storage: KeyValueStorage): GlobalSettings {
 }
 
 function parseLocale(value: unknown): AppLocale {
-  return value === "pt-BR" ? "pt-BR" : "pt-BR";
+  return isAppLocale(value) ? value : detectDeviceLocale();
 }
 
 function parseOutputProfile(value: unknown, fallback: AudioOutputProfileId): AudioOutputProfileId {

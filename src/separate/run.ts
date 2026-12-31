@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { channelsToStereo, DEMUCS_SAMPLE_RATE, DEMUCS_WINDOW, padStereo, resampleStereo, type Stereo } from "./audio";
 import { reuseCachedStems } from "./cacheReuse";
 import {
@@ -92,7 +93,7 @@ export async function separateFile(options: {
 
   const cached = await readSeparation(hash).catch(() => null);
   if (options.cacheOnly && !reuseCachedStems(cached, options.keepFour)) {
-    throw new Error("Essa separação ainda não está no cache deste navegador.");
+    throw new Error(translate("essa_separacao_ainda_nao_esta_no_cache_deste_navegador"));
   }
   if (cached && reuseCachedStems(cached, options.keepFour)) {
     const fullMix = await options.context.decodeAudioData(source.slice(0));

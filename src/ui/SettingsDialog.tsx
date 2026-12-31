@@ -1,3 +1,6 @@
+import { LocaleChoiceGrid } from "../i18n/LocaleChoiceGrid";
+import type { AppLocale } from "../i18n/locales";
+import { translate } from "../i18n/runtime";
 import { useEffect, useState } from "react";
 import { START_MODES, type StartMode } from "../audio/leadIn";
 import { bindingLabel, type BindingBook } from "../input/bindings";
@@ -51,16 +54,16 @@ export type SettingsTabId = "gameplay" | "visual" | "device" | "profile";
 type DeviceSubTab = "keyboard" | "midi" | "audio" | "system";
 
 const EXPERIENCE_MODE_OPTIONS: readonly { id: ExperienceMode; label: string }[] = [
-  { id: "kids", label: "Infantil" },
-  { id: "adult", label: "Adulto" },
+  { id: "kids", get label() { return translate("infantil"); } },
+  { id: "adult", get label() { return translate("adulto"); } },
 ];
 
 const SHEET_BG_SWATCHES: readonly { hex: string; label: string }[] = [
-  { hex: "#ffffff", label: "Branco" },
-  { hex: "#fef9ef", label: "Creme" },
-  { hex: "#f1f5f9", label: "Cinza claro" },
-  { hex: "#1e293b", label: "Ardósia escuro" },
-  { hex: "#0f172a", label: "Noturno" },
+  { hex: "#ffffff", get label() { return translate("branco"); } },
+  { hex: "#fef9ef", get label() { return translate("creme"); } },
+  { hex: "#f1f5f9", get label() { return translate("cinza_claro"); } },
+  { hex: "#1e293b", get label() { return translate("ardosia_escuro"); } },
+  { hex: "#0f172a", get label() { return translate("noturno"); } },
 ];
 
 export function SettingsDialog({
@@ -91,6 +94,7 @@ export function SettingsDialog({
   timingTolerance,
   useUniversalStickingNotation,
   leftHanded,
+  profileLocale,
   autoStickingDefault,
   showGrooveCard,
   bandFollowDrummer = false,
@@ -126,6 +130,7 @@ export function SettingsDialog({
   onTimingTolerance,
   onUniversalStickingNotation,
   onLeftHanded,
+  onProfileLocale,
   onAutoStickingDefault,
   onShowGrooveCard,
   onBandFollowDrummer,
@@ -173,6 +178,7 @@ export function SettingsDialog({
   timingTolerance?: TimingToleranceId;
   useUniversalStickingNotation: boolean;
   leftHanded: boolean;
+  profileLocale: AppLocale;
   autoStickingDefault: boolean;
   showGrooveCard: boolean;
   bandFollowDrummer?: boolean;
@@ -208,6 +214,7 @@ export function SettingsDialog({
   onTimingTolerance?: (next: TimingToleranceId) => void;
   onUniversalStickingNotation: (on: boolean) => void;
   onLeftHanded: (on: boolean) => void;
+  onProfileLocale: (locale: AppLocale) => void;
   onAutoStickingDefault: (on: boolean) => void;
   onShowGrooveCard: (on: boolean) => void;
   onBandFollowDrummer?: (on: boolean) => void;
@@ -273,10 +280,10 @@ export function SettingsDialog({
   }
 
   return (
-    <Modal title="Configurações" className="is-settings-modal" onClose={onClose}>
+    <Modal title={translate("configuracoes")} className="is-settings-modal" onClose={onClose}>
       <div className="settings-modal-root" data-screen="settings" data-settings-tab={activeTab}>
         <div className="settings-tabs-bar">
-          <div className="settings-level-tabs is-four" role="tablist" aria-label="Abas de configurações">
+          <div className="settings-level-tabs is-four" role="tablist" aria-label={translate("abas_de_configuracoes")}>
             <button
               type="button"
               role="tab"
@@ -284,7 +291,7 @@ export function SettingsDialog({
               className={`settings-level-tab${activeTab === "gameplay" ? " is-active" : ""}`}
               onClick={() => setActiveTab("gameplay")}
             >
-              Jogabilidade
+              {translate("jogabilidade")}
             </button>
             <button
               type="button"
@@ -293,7 +300,7 @@ export function SettingsDialog({
               className={`settings-level-tab${activeTab === "visual" ? " is-active" : ""}`}
               onClick={() => setActiveTab("visual")}
             >
-              Visual
+              {translate("visual")}
             </button>
             <button
               type="button"
@@ -302,7 +309,7 @@ export function SettingsDialog({
               className={`settings-level-tab${activeTab === "device" ? " is-active" : ""}`}
               onClick={() => setActiveTab("device")}
             >
-              Dispositivo
+              {translate("dispositivo")}
             </button>
             <button
               type="button"
@@ -311,7 +318,7 @@ export function SettingsDialog({
               className={`settings-level-tab${activeTab === "profile" ? " is-active" : ""}`}
               onClick={() => setActiveTab("profile")}
             >
-              Perfil
+              {translate("perfil")}
             </button>
           </div>
         </div>
@@ -320,15 +327,15 @@ export function SettingsDialog({
         {/* ABA 4: PERFIL — apenas dados básicos definidos na criação do perfil (sem Tema) */}
         {activeTab === "profile" ? (
           <div className="settings" data-settings-panel="profile">
-            <h3 className="settings-section-title">Dados do Perfil</h3>
+            <h3 className="settings-section-title">{translate("dados_do_perfil")}</h3>
             <div className="gset-url-row">
               <input
                 type="text"
                 className="gset-input"
                 maxLength={24}
-                aria-label={PROFILE_NAME_ARIA_LABEL}
-                title={PROFILE_NAME_TITLE}
-                placeholder={PROFILE_NAME_PLACEHOLDER}
+                aria-label={PROFILE_NAME_ARIA_LABEL()}
+                title={PROFILE_NAME_TITLE()}
+                placeholder={PROFILE_NAME_PLACEHOLDER()}
                 value={nameDraft}
                 onChange={(event) => setNameDraft(event.target.value)}
                 onBlur={commitName}
@@ -340,12 +347,12 @@ export function SettingsDialog({
                 }}
               />
               <button type="button" className="gset-btn" onClick={commitName}>
-                Salvar nome
+                {translate("salvar_nome")}
               </button>
             </div>
 
-            <div className="choice-row" role="group" aria-label="Tipo de perfil">
-              <span>Tipo de perfil</span>
+            <div className="choice-row" role="group" aria-label={translate("tipo_de_perfil")}>
+              <span>{translate("tipo_de_perfil")}</span>
               {EXPERIENCE_MODE_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
@@ -359,15 +366,15 @@ export function SettingsDialog({
               ))}
             </div>
 
-            <div className="choice-row" role="group" aria-label="Mão dominante">
-              <span>Mão dominante</span>
+            <div className="choice-row" role="group" aria-label={translate("mao_dominante")}>
+              <span>{translate("mao_dominante")}</span>
               <button
                 type="button"
                 className={`choice${!leftHanded ? " is-on" : ""}`}
                 aria-pressed={!leftHanded}
                 onClick={() => onLeftHanded(false)}
               >
-                Destro (R / L)
+                {translate("destro_r_l")}
               </button>
               <button
                 type="button"
@@ -375,31 +382,40 @@ export function SettingsDialog({
                 aria-pressed={leftHanded}
                 onClick={() => onLeftHanded(true)}
               >
-                Canhoto (L / R)
+                {translate("canhoto_l_r")}
               </button>
             </div>
 
             <div className="gset-field">
-              <span className="gset-field-label">Mascote do perfil</span>
+              <span className="gset-field-label" id="settings-profile-language">{translate("profile_language")}</span>
+              <LocaleChoiceGrid
+                value={profileLocale}
+                labelledBy="settings-profile-language"
+                onChange={onProfileLocale}
+              />
+            </div>
+
+            <div className="gset-field">
+              <span className="gset-field-label">{translate("mascote_do_perfil")}</span>
               <MascotPicker
                 value={mascotId}
                 compact
-                ariaLabel="Mascote do perfil"
+                ariaLabel={translate("mascote_do_perfil")}
                 onChange={onMascot}
               />
             </div>
 
             {FESTIVITIES_ENABLED ? (
               <>
-                <div className="choice-row" role="group" aria-label="Região">
-                  <span>Região</span>
+                <div className="choice-row" role="group" aria-label={translate("regiao")}>
+                  <span>{translate("regiao")}</span>
                   <button
                     type="button"
                     className={`choice${regionChoice === "auto" ? " is-on" : ""}`}
                     aria-pressed={regionChoice === "auto"}
                     onClick={() => onRegion("auto")}
                   >
-                    Automático
+                    {translate("automatico")}
                   </button>
                   {(Object.keys(REGION_LABEL) as RegionId[]).map((id) => (
                     <button
@@ -414,18 +430,18 @@ export function SettingsDialog({
                   ))}
                   <small className="region-hint">
                     {regionLabel}
-                    {regionAutomatic ? " · detectado automaticamente" : ""}
+                    {regionAutomatic ? translate("detectado_automaticamente") : ""}
                   </small>
                 </div>
-                <div className="choice-row" role="group" aria-label="Decoração de festas">
-                  <span>Decoração de festas</span>
+                <div className="choice-row" role="group" aria-label={translate("decoracao_de_festas")}>
+                  <span>{translate("decoracao_de_festas")}</span>
                   <button
                     type="button"
                     className={`choice${festivity === "auto" ? " is-on" : ""}`}
                     aria-pressed={festivity === "auto"}
                     onClick={() => onFestivity("auto")}
                   >
-                    Automático
+                    {translate("automatico")}
                   </button>
                   <button
                     type="button"
@@ -433,7 +449,7 @@ export function SettingsDialog({
                     aria-pressed={festivity === "off"}
                     onClick={() => onFestivity("off")}
                   >
-                    Desligado
+                    {translate("desligado")}
                   </button>
                   {SEASONAL_THEMES.map((themeItem) => (
                     <button
@@ -455,7 +471,7 @@ export function SettingsDialog({
         {/* ABA 2: JOGABILIDADE (sem atalhos de teclado) */}
         {activeTab === "gameplay" ? (
           <div className="settings" data-settings-panel="gameplay">
-            <h3 className="settings-section-title">Leitura e Notação</h3>
+            <h3 className="settings-section-title">{translate("leitura_e_notacao")}</h3>
             <label className="touch-check">
               <input
                 type="checkbox"
@@ -463,8 +479,8 @@ export function SettingsDialog({
                 onChange={(event) => onUniversalStickingNotation(event.target.checked)}
               />
               <span>
-                Notação universal de mãos (R / L)
-                <small className="settings-hint">Quando desativado, usa o padrão do idioma (D / E).</small>
+                {translate("notacao_universal_de_maos_r_l")}
+                <small className="settings-hint">{translate("quando_desativado_usa_o_padrao_do_idioma_d_e")}</small>
               </span>
             </label>
             <label className="touch-check">
@@ -474,16 +490,16 @@ export function SettingsDialog({
                 onChange={(event) => onAutoStickingDefault(event.target.checked)}
               />
               <span>
-                Mãos auto (R / L) por padrão em músicas
-                <small className="settings-hint">Sugere manulação automática ao abrir músicas importadas.</small>
+                {translate("maos_auto_r_l_por_padrao_em_musicas")}
+                <small className="settings-hint">{translate("sugere_manulacao_automatica_ao_abrir_musicas_importadas")}</small>
               </span>
             </label>
 
-            <h3 className="settings-section-title">Dificuldade e Pista</h3>
+            <h3 className="settings-section-title">{translate("dificuldade_e_pista")}</h3>
             <DifficultyPicker value={judgeDifficulty} onChange={onJudgeDifficulty} variant="settings" />
             <div className="settings-tolerance-block" data-timing-tolerance={activeTimingTolerance}>
-              <div className="choice-row" role="group" aria-label="Tolerância de tempo">
-                <span>Tolerância de tempo</span>
+              <div className="choice-row" role="group" aria-label={translate("tolerancia_de_tempo")}>
+                <span>{translate("tolerancia_de_tempo")}</span>
                 {TIMING_TOLERANCE_ORDER.map((id) => {
                   const meta = TIMING_TOLERANCE_META[id];
                   const selected = activeTimingTolerance === id;
@@ -506,13 +522,13 @@ export function SettingsDialog({
               </small>
             </div>
             <label className="slider-row">
-              Velocidade / Zoom da pista
+              {translate("velocidade_zoom_da_pista")}
               <input
                 type="range"
                 min={0.8}
                 max={2}
                 step={0.1}
-                aria-label="Velocidade e Zoom da pista"
+                aria-label={translate("velocidade_e_zoom_da_pista")}
                 value={zoom}
                 onChange={(event) => onZoom(Number(event.target.value))}
               />
@@ -525,15 +541,15 @@ export function SettingsDialog({
                 onChange={(event) => onShowGrooveCard(event.target.checked)}
               />
               <span>
-                Cartão do groove
-                <small className="settings-hint">Exibe o resumo visual do ritmo quando disponível.</small>
+                {translate("cartao_do_groove")}
+                <small className="settings-hint">{translate("exibe_o_resumo_visual_do_ritmo_quando_disponivel")}</small>
               </span>
             </label>
             <label className="touch-check">
               <input type="checkbox" checked={pro} onChange={(event) => onPro(event.target.checked)} />
               <span>
-                Modo Pro
-                <small className="settings-hint">Exibe indicador de precisão (ms) e contadores P / B / E no HUD.</small>
+                {translate("modo_pro")}
+                <small className="settings-hint">{translate("exibe_indicador_de_precisao_ms_e_contadores_p_b_e_no_hud")}</small>
               </span>
             </label>
             <label className="touch-check">
@@ -543,16 +559,15 @@ export function SettingsDialog({
                 onChange={(event) => onBandFollowDrummer?.(event.target.checked)}
               />
               <span>
-                Baterista Noob — a banda precisa se adaptar ao tempo dele
+                {translate("baterista_noob_a_banda_precisa_se_adaptar_ao_tempo_dele")}
                 <small className="settings-hint">
-                  Se você tocar em um ritmo constante, mas um pouco adiantado, atrasado ou em outro andamento,
-                  os outros instrumentos ajustam suavemente a velocidade para correr atrás de você.
+                  {translate("se_voce_tocar_em_um_ritmo_constante_mas_um_pouco_adianta")}
                 </small>
               </span>
             </label>
 
-            <div className="choice-row" role="group" aria-label="Contagem">
-              <span>Contagem</span>
+            <div className="choice-row" role="group" aria-label={translate("contagem")}>
+              <span>{translate("contagem")}</span>
               {COUNT_IN_STYLES.map((style) => (
                 <button
                   key={style}
@@ -566,9 +581,9 @@ export function SettingsDialog({
               ))}
             </div>
             <label className="slider-row">
-              Início
+              {translate("inicio")}
               <select
-                aria-label="Início"
+                aria-label={translate("inicio")}
                 value={startMode}
                 onChange={(event) => onStartMode(event.target.value as StartMode)}
               >
@@ -581,7 +596,7 @@ export function SettingsDialog({
             </label>
             <label className="touch-check">
               <input type="checkbox" checked={colored} onChange={(event) => onColored(event.target.checked)} />
-              Notas coloridas
+              {translate("notas_coloridas")}
             </label>
           </div>
         ) : null}
@@ -589,28 +604,28 @@ export function SettingsDialog({
         {/* ABA 2: VISUAL */}
         {activeTab === "visual" ? (
           <div className="settings" data-settings-panel="visual">
-            <h3 className="settings-section-title">Tema</h3>
+            <h3 className="settings-section-title">{translate("tema")}</h3>
             <div className="gset-field">
-              <span className="gset-field-label">Tema visual</span>
+              <span className="gset-field-label">{translate("tema_visual")}</span>
               <ThemePickerButton
                 value={theme}
                 previewScope="root"
                 placement="down"
                 fullWidth
-                ariaLabel="Tema do perfil"
+                ariaLabel={translate("tema_do_perfil")}
                 onChange={onTheme}
               />
             </div>
 
-            <h3 className="settings-section-title">Exibição de trilhas</h3>
-            <div className="choice-row" role="group" aria-label="Exibição de trilhas">
+            <h3 className="settings-section-title">{translate("exibicao_de_trilhas")}</h3>
+            <div className="choice-row" role="group" aria-label={translate("exibicao_de_trilhas")}>
               <button
                 type="button"
                 className={`choice${laneLayout === "song" ? " is-on" : ""}`}
                 aria-pressed={laneLayout === "song"}
                 onClick={() => onLaneLayout("song")}
               >
-                Exibir apenas as trilhas da música
+                {translate("exibir_apenas_as_trilhas_da_musica")}
               </button>
               <button
                 type="button"
@@ -618,11 +633,11 @@ export function SettingsDialog({
                 aria-pressed={laneLayout === "kit"}
                 onClick={() => onLaneLayout("kit")}
               >
-                Seguir configuração do meu dispositivo
+                {translate("seguir_configuracao_do_meu_dispositivo")}
               </button>
             </div>
 
-            <h3 className="settings-section-title">Mascote e Efeitos</h3>
+            <h3 className="settings-section-title">{translate("mascote_e_efeitos")}</h3>
             <label className="touch-check">
               <input
                 type="checkbox"
@@ -630,8 +645,8 @@ export function SettingsDialog({
                 onChange={(event) => onShowSideMascot?.(event.target.checked)}
               />
               <span>
-                Mascote ao lado
-                <small className="settings-hint">Exibe o mascote ativo no palco e na tela de resumo.</small>
+                {translate("mascote_ao_lado")}
+                <small className="settings-hint">{translate("exibe_o_mascote_ativo_no_palco_e_na_tela_de_resumo")}</small>
               </span>
             </label>
             <label className="touch-check">
@@ -641,8 +656,8 @@ export function SettingsDialog({
                 onChange={(event) => onCountInAnimation(event.target.checked)}
               />
               <span>
-                Mascote no count-in
-                <small className="settings-hint">Anima o mascote tocando baquetas durante a contagem inicial.</small>
+                {translate("mascote_no_count_in")}
+                <small className="settings-hint">{translate("anima_o_mascote_tocando_baquetas_durante_a_contagem_inic")}</small>
               </span>
             </label>
             <label className="touch-check">
@@ -652,8 +667,8 @@ export function SettingsDialog({
                 onChange={(event) => onNoteParticles?.(event.target.checked)}
               />
               <span>
-                Estrelinhas/partículas junto das notas
-                <small className="settings-hint">Rastro cintilante e faíscas de impacto nas notas.</small>
+                {translate("estrelinhas_particulas_junto_das_notas")}
+                <small className="settings-hint">{translate("rastro_cintilante_e_faiscas_de_impacto_nas_notas")}</small>
               </span>
             </label>
             <label className={`touch-check${!hasThemeAnims ? " is-disabled" : ""}`}>
@@ -664,11 +679,11 @@ export function SettingsDialog({
                 onChange={(event) => onThemeAnimations?.(event.target.checked)}
               />
               <span>
-                Animações do tema
+                {translate("animacoes_do_tema")}
                 <small className="settings-hint">
                   {hasThemeAnims
-                    ? "Nuvens e notas musicais flutuantes do tema Céu Divertido."
-                    : `Indisponível para "${activeThemeDef.label}" — hoje apenas o tema Céu Divertido possui animações.`}
+                    ? translate("nuvens_e_notas_musicais_flutuantes_do_tema_ceu_divertido")
+                    : translate("indisponivel_para_hoje_apenas_o_tema_ceu_divertido_possu", { v0: activeThemeDef.label })}
                 </small>
               </span>
             </label>
@@ -679,32 +694,32 @@ export function SettingsDialog({
                 onChange={(event) => onStreakGlow?.(event.target.checked)}
               />
               <span>
-                Brilho nas trilhas (Modo Rock / Streak Glow)
+                {translate("brilho_nas_trilhas_modo_rock_streak_glow")}
                 <small className="settings-hint">
-                  Aura energética pulsante nas trilhas 3D e 2D ao alcançar estado Rock.
+                  {translate("aura_energetica_pulsante_nas_trilhas_3d_e_2d_ao_alcancar")}
                 </small>
               </span>
             </label>
 
-            <h3 className="settings-section-title">Partitura</h3>
+            <h3 className="settings-section-title">{translate("partitura")}</h3>
             <div className="settings-sheet-bg-row">
               <label className="settings-color-pick">
-                <span>Cor de fundo da partitura</span>
+                <span>{translate("cor_de_fundo_da_partitura")}</span>
                 <input
                   type="color"
-                  aria-label="Cor de fundo da partitura"
+                  aria-label={translate("cor_de_fundo_da_partitura")}
                   value={effectiveSheetColor}
                   onChange={(event) => onSheetBgColor?.(event.target.value)}
                 />
               </label>
-              <div className="settings-color-swatches" role="group" aria-label="Cores rápidas da partitura">
+              <div className="settings-color-swatches" role="group" aria-label={translate("cores_rapidas_da_partitura")}>
                 {SHEET_BG_SWATCHES.map((swatch) => (
                   <button
                     key={swatch.hex}
                     type="button"
                     className={`settings-color-swatch${sheetBgColor === swatch.hex ? " is-active" : ""}`}
                     style={{ background: swatch.hex }}
-                    aria-label={`Fundo ${swatch.label}`}
+                    aria-label={translate("fundo", { v0: swatch.label })}
                     title={swatch.label}
                     onClick={() => onSheetBgColor?.(swatch.hex)}
                   />
@@ -716,7 +731,7 @@ export function SettingsDialog({
                 disabled={sheetBgColor == null}
                 onClick={() => onSheetBgColor?.(null)}
               >
-                Usar padrão do tema
+                {translate("usar_padrao_do_tema")}
               </button>
             </div>
           </div>
@@ -725,7 +740,7 @@ export function SettingsDialog({
         {/* ABA 3: DISPOSITIVO (Áudio + MIDI + Teclado configurável + Sistema) */}
         {activeTab === "device" ? (
           <div className="gset-panel" data-settings-panel="device">
-            <div className="settings-subtabs is-four" role="tablist" aria-label="Seções de dispositivo">
+            <div className="settings-subtabs is-four" role="tablist" aria-label={translate("secoes_de_dispositivo")}>
               <button
                 type="button"
                 role="tab"
@@ -733,7 +748,7 @@ export function SettingsDialog({
                 className={`settings-subtab${deviceSubTab === "audio" ? " is-active" : ""}`}
                 onClick={() => setDeviceSubTab("audio")}
               >
-                Áudio
+                {translate("audio")}
               </button>
               <button
                 type="button"
@@ -751,7 +766,7 @@ export function SettingsDialog({
                 className={`settings-subtab${deviceSubTab === "keyboard" ? " is-active" : ""}`}
                 onClick={() => setDeviceSubTab("keyboard")}
               >
-                Teclado
+                {translate("teclado")}
               </button>
               <button
                 type="button"
@@ -760,7 +775,7 @@ export function SettingsDialog({
                 className={`settings-subtab${deviceSubTab === "system" ? " is-active" : ""}`}
                 onClick={() => setDeviceSubTab("system")}
               >
-                Sistema
+                {translate("sistema")}
               </button>
             </div>
 
@@ -769,20 +784,20 @@ export function SettingsDialog({
                 <section className="gset-card">
                   <div className="gset-card-head">
                     <div>
-                      <h3 className="gset-card-title">Atalhos de teclado</h3>
+                      <h3 className="gset-card-title">{translate("atalhos_de_teclado")}</h3>
                       <p className="gset-card-sub">
                         {capturingPiece
-                          ? `Pressione a nova tecla para "${PIECES[capturingPiece].label}" (Esc cancela)...`
-                          : "Toque em qualquer peça para redefinir a tecla de entrada."}
+                          ? translate("pressione_a_nova_tecla_para_esc_cancela", { v0: PIECES[capturingPiece].label })
+                          : translate("toque_em_qualquer_peca_para_redefinir_a_tecla_de_entrada")}
                       </p>
                     </div>
                     {onResetBindings ? (
                       <button type="button" className="gset-btn" onClick={onResetBindings}>
-                        Restaurar padrão
+                        {translate("restaurar_padrao")}
                       </button>
                     ) : null}
                   </div>
-                  <div className="settings-kbd-grid" aria-label="Atalhos de teclado configuráveis">
+                  <div className="settings-kbd-grid" aria-label={translate("atalhos_de_teclado_configuraveis")}>
                     {keyboardShortcuts.map((item) => {
                       const listening = capturingPiece === item.id;
                       return (
@@ -806,7 +821,7 @@ export function SettingsDialog({
                   {onOpenPadMapping ? (
                     <div className="settings-kbd-footer">
                       <button type="button" className="gset-btn is-accent" onClick={onOpenPadMapping}>
-                        Abrir mapeamento avançado (MIDI / Cores / Teclado) →
+                        {translate("abrir_mapeamento_avancado_midi_cores_teclado")}
                       </button>
                     </div>
                   ) : null}

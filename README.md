@@ -65,7 +65,11 @@ A busca de charts de bateria fala com o Chorus Encore pelos caminhos `/enchor-ap
 
 - Relógio: `AudioContext.currentTime` + agendador com lookahead (~120 ms). `requestAnimationFrame` só desenha.
 - Contrato JSON (`version`, `title`, `bpm`, `timeSignature`, `audio`, `sections[]`, `notes[]`). `t` é o tempo dentro do compasso.
-- Código e comentários em inglês. Texto da interface em português do Brasil.
+- Código e comentários em inglês.
+- Interface em duas camadas de idioma, com 8 línguas: `pt-BR`, `pt-PT`, `en`, `es`, `fr`, `de`, `ja` e `zh-Hans`.
+- A tela inicial usa o idioma do aparelho; se ele não for suportado, cai em inglês. A bandeira no canto superior direito troca só esse idioma da tela inicial. O seletor mostra bandeiras e o nome de cada língua escrito nela mesma.
+- Ao criar um perfil, o idioma padrão é o da tela inicial. Na criação, na edição e nas configurações do perfil dá para escolher outro idioma, que vale só dentro daquele perfil.
+- Texto ausente no catálogo ativo cai no inglês. Os catálogos ficam em `src/i18n/catalogs/`.
 
 ## Licença
 

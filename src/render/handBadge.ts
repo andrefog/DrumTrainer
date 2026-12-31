@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { formatHandLabel, HAND_VISUAL_COLORS, isFootPiece, resolveDisplayHand } from "../notation/sticking";
 import type { Hand, PieceId } from "../types/score";
 
@@ -51,8 +52,8 @@ export function drawHandBadge(
   const fontSize = Math.max(8, Math.round(size * 0.62));
   const family = isInfantil
     ? '"Fredoka", system-ui, sans-serif'
-    : 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-  ctx.font = `${isAuto ? "italic " : ""}900 ${fontSize}px ${family}`;
+    : translate("ui_monospace_sfmono_regular_menlo_consolas_monospace");
+  ctx.font = translate("n_900_px", { v0: isAuto ? "italic " : "", fontSize, family });
   ctx.fillStyle = colors.text;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";

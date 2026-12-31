@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { ScoreAudio, ScoreStemLayer, StemId } from "../types/score";
 import { isDrumStemSet, isMultitrackRoles, stemBusForName, type AudioRole } from "./audioFiles";
 
@@ -128,11 +129,11 @@ export function defaultAudioChoice(roles: AudioRole[]): AudioChoice {
 }
 
 export const AUDIO_ROLE_LABELS: Record<AudioRole, string> = {
-  mix: "Mix completo",
-  backing: "Playback",
-  no_drums: "Sem bateria",
-  drums: "Só a bateria",
-  bass: "Baixo",
-  vocals: "Voz",
-  other: "Guitarra / ritmo",
+  get mix() { return translate("mix_completo"); },
+  get backing() { return translate("playback"); },
+  get no_drums() { return translate("sem_bateria"); },
+  get drums() { return translate("so_a_bateria"); },
+  get bass() { return translate("baixo"); },
+  get vocals() { return translate("voz"); },
+  get other() { return translate("guitarra_ritmo"); },
 };

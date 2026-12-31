@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useEffect, useId, useRef, useState } from "react";
 import { WarningIcon } from "../ui/toolIcons";
 import {
@@ -107,7 +108,7 @@ export function CopyWarningBadge({
         ref={buttonRef}
         type="button"
         className={`studio-btn studio-icon-btn studio-copy-warning-btn${state.open ? " is-open" : ""}`}
-        aria-label="Aviso: editando como cópia"
+        aria-label={translate("aviso_editando_como_copia")}
         aria-expanded={state.open}
         aria-describedby={state.open ? tooltipId : undefined}
         onPointerDown={(event) => {

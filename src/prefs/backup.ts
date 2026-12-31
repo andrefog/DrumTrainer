@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { sanitizeProgressSave, type ProgressSave } from "../learn/progress";
 import { clearSeparations } from "../separate/idb";
 import { clearModelCache } from "../separate/modelCache";
@@ -64,33 +65,33 @@ export function exportAppBackup(input: {
  */
 export function parseAppBackup(rawJson: string): BackupImportResult {
   if (typeof rawJson !== "string" || rawJson.trim().length === 0) {
-    return { ok: false, error: "Arquivo de backup vazio." };
+    return { ok: false, error: translate("arquivo_de_backup_vazio") };
   }
   if (rawJson.length > MAX_BACKUP_BYTES) {
-    return { ok: false, error: "O arquivo é grande demais para um backup do DrumTrainer." };
+    return { ok: false, error: translate("o_arquivo_e_grande_demais_para_um_backup_do_drumtrainer") };
   }
 
   let parsed: unknown;
   try {
     parsed = safeJsonParse(rawJson);
   } catch {
-    return { ok: false, error: "Arquivo JSON inválido ou corrompido." };
+    return { ok: false, error: translate("arquivo_json_invalido_ou_corrompido") };
   }
 
   if (!isRecord(parsed)) {
-    return { ok: false, error: "Estrutura de backup inválida." };
+    return { ok: false, error: translate("estrutura_de_backup_invalida") };
   }
   if (parsed.app !== BACKUP_APP_ID && parsed.app !== LEGACY_BACKUP_APP_ID) {
-    return { ok: false, error: "Este arquivo não pertence ao DrumTrainer." };
+    return { ok: false, error: translate("este_arquivo_nao_pertence_ao_drumtrainer") };
   }
   if (parsed.version !== BACKUP_VERSION) {
-    return { ok: false, error: "Versão de backup não suportada." };
+    return { ok: false, error: translate("versao_de_backup_nao_suportada") };
   }
   if (!isRecord(parsed.profiles) || !Array.isArray(parsed.profiles.players)) {
-    return { ok: false, error: "Backup sem lista válida de perfis." };
+    return { ok: false, error: translate("backup_sem_lista_valida_de_perfis") };
   }
   if (!isRecord(parsed.globalSettings)) {
-    return { ok: false, error: "Backup sem configurações globais válidas." };
+    return { ok: false, error: translate("backup_sem_configuracoes_globais_validas") };
   }
 
   const profiles = sanitizeProgressSave(parsed.profiles);

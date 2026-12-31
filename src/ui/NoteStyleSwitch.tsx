@@ -1,11 +1,12 @@
+import { translate } from "../i18n/runtime";
 import type { NoteStyle } from "../prefs/uiPrefs";
 import { getThemeById, type ThemeId } from "../theme/themes";
 import { NoteStyleIcon } from "./NoteStyleIcons";
 
 const MODES: { id: NoteStyle; label: string }[] = [
-  { id: "instruments", label: "Instrumentos" },
-  { id: "shapes", label: "Formas" },
-  { id: "notation", label: "Notação" },
+  { id: "instruments", get label() { return translate("instrumentos"); } },
+  { id: "shapes", get label() { return translate("formas"); } },
+  { id: "notation", get label() { return translate("notacao"); } },
 ];
 
 /** Icon group for the three note drawings. Lives on the highway, not in settings. */
@@ -21,7 +22,7 @@ export function NoteStyleSwitch({
   // Dark studio themes use the outlined drawing; light themes use the filled drawing.
   const look = getThemeById(theme).colorScheme === "dark" ? "dark" : "infantil";
   return (
-    <div className="note-style" role="group" aria-label="Estilo das notas">
+    <div className="note-style" role="group" aria-label={translate("estilo_das_notas")}>
       {MODES.map((mode) => (
         <button
           key={mode.id}

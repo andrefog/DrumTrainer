@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { PLAY_MASCOTS, type PlayMascotId } from "../mascot/mood";
 import { playMascotName } from "../mascot/art";
 import type { CastMember, CountCharacterId } from "./castMember";
@@ -14,7 +15,7 @@ const SHEET_LOADERS = import.meta.glob<string>("../../assets/countin/*-countin.w
 
 function sheetLoaderFor(id: PlayMascotId): () => Promise<string> {
   const loader = SHEET_LOADERS[`../../assets/countin/${id}-countin.webp`];
-  if (!loader) throw new Error(`Missing count-in sheet for mascot "${id}"`);
+  if (!loader) throw new Error(translate("missing_count_in_sheet_for_mascot", { id }));
   return loader;
 }
 
@@ -22,7 +23,7 @@ function sheetLoaderFor(id: PlayMascotId): () => Promise<string> {
 export const CAST: readonly CastMember[] = PLAY_MASCOTS.map((id) => ({
   id,
   label: playMascotName(id),
-  aria: `${playMascotName(id)} tocando baquetas`,
+  aria: translate("tocando_baquetas", { v0: playMascotName(id) }),
   loadSheet: sheetLoaderFor(id),
 }));
 

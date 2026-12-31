@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import type { MidiDevice, MidiMonitorEvent } from "../../input/InputHub";
 import type { MidiStatus } from "../../input/midiMap";
 import {
@@ -54,9 +55,9 @@ export function GlobalMidiTab({
       <section className="gset-card">
         <div className="gset-card-head">
           <div>
-            <h3 className="gset-card-title">Dispositivo de entrada Web MIDI</h3>
+            <h3 className="gset-card-title">{translate("dispositivo_de_entrada_web_midi")}</h3>
             <p className="gset-card-sub">
-              Status atual: <strong className={summary.connected ? "is-ok" : "is-warn"}>{summary.label}</strong>
+              {translate("status_atual")} <strong className={summary.connected ? "is-ok" : "is-warn"}>{summary.label}</strong>
             </p>
           </div>
           <div className="gset-card-actions" style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -64,41 +65,41 @@ export function GlobalMidiTab({
               type="button"
               className={`gset-btn${midiStatus === "denied" || midiStatus === "error" ? " is-accent" : ""}`}
               onClick={handleReconnect}
-              aria-label="Tentar conectar MIDI novamente"
+              aria-label={translate("tentar_conectar_midi_novamente")}
             >
-              Tentar conectar MIDI novamente
+              {translate("tentar_conectar_midi_novamente")}
             </button>
             <button
               type="button"
               className="gset-btn"
               onClick={onRefreshDevices}
-              aria-label="Atualizar lista de dispositivos MIDI"
+              aria-label={translate("atualizar_lista_de_dispositivos_midi")}
             >
-              Atualizar
+              {translate("atualizar")}
             </button>
           </div>
         </div>
 
         {midiStatus === "error" && midiError ? (
           <p className="gset-midi-note is-ignored" role="alert" data-midi-error="1">
-            Erro reportado pelo navegador: <code>{midiError}</code>
+            {translate("erro_reportado_pelo_navegador")} <code>{midiError}</code>
           </p>
         ) : midiStatus === "denied" ? (
           <p className="gset-midi-note is-ignored" role="status">
-            O navegador recusou o acesso MIDI. Verifique se MIDI está permitido nas configurações do site e toque em{" "}
-            <strong>Tentar conectar MIDI novamente</strong>.
+            {translate("o_navegador_recusou_o_acesso_midi_verifique_se_midi_esta")}{" "}
+            <strong>{translate("tentar_conectar_midi_novamente")}</strong>.
           </p>
         ) : null}
 
         <label className="gset-field">
-          <span className="gset-field-label">Bateria / Módulo conectado</span>
+          <span className="gset-field-label">{translate("bateria_modulo_conectado")}</span>
           <select
             className="gset-select"
-            aria-label="Dispositivo de entrada Web MIDI"
+            aria-label={translate("dispositivo_de_entrada_web_midi")}
             value={effectiveSelectedId}
             onChange={(event) => onSelectDevice(event.target.value)}
           >
-            <option value="">— Modo teclado / sem dispositivo —</option>
+            <option value="">{translate("modo_teclado_sem_dispositivo")}</option>
             {devices.map((device) => (
               <option key={device.id} value={device.id}>
                 {device.name}
@@ -109,22 +110,22 @@ export function GlobalMidiTab({
       </section>
 
       <section className="gset-card">
-        <h3 className="gset-card-title">Monitor MIDI ao vivo</h3>
-        <p className="gset-card-sub">Bata em qualquer pad para verificar nota bruta, peça mapeada e intensidade.</p>
+        <h3 className="gset-card-title">{translate("monitor_midi_ao_vivo")}</h3>
+        <p className="gset-card-sub">{translate("bata_em_qualquer_pad_para_verificar_nota_bruta_peca_mape")}</p>
         <div className="gset-midi-monitor" role="status" aria-live="polite">
           {lastMidiEvent ? (
             <>
               <div className="gset-midi-metrics">
                 <div className="gset-midi-pill">
-                  <span>Nota MIDI</span>
+                  <span>{translate("nota_midi")}</span>
                   <strong>{lastMidiEvent.rawNote}</strong>
                 </div>
                 <div className="gset-midi-pill">
-                  <span>Voz mapeada</span>
+                  <span>{translate("voz_mapeada")}</span>
                   <strong>{lastMidiEvent.pieceLabel}</strong>
                 </div>
                 <div className="gset-midi-pill">
-                  <span>Velocity</span>
+                  <span>{translate("velocity")}</span>
                   <strong>{lastMidiEvent.velocity}</strong>
                 </div>
               </div>
@@ -132,11 +133,11 @@ export function GlobalMidiTab({
                 <span style={{ width: `${velPct}%` }} />
               </div>
               {lastMidiEvent.ignoredReason ? (
-                <p className="gset-midi-note is-ignored">Ignorado: {lastMidiEvent.ignoredReason}</p>
+                <p className="gset-midi-note is-ignored">{translate("ignorado")} {lastMidiEvent.ignoredReason}</p>
               ) : null}
             </>
           ) : (
-            <p className="gset-midi-empty">{midiMonitor || "Aguardando batida MIDI…"}</p>
+            <p className="gset-midi-empty">{midiMonitor || translate("aguardando_batida_midi")}</p>
           )}
         </div>
       </section>
@@ -144,25 +145,25 @@ export function GlobalMidiTab({
       {showPadMappingAction && onOpenPadMapping ? (
         <section className="gset-card gset-card-row">
           <div>
-            <h3 className="gset-card-title">Mapeamento de pads e cores</h3>
-            <p className="gset-card-sub">Personalize notas MIDI de cada peça e atalhos de teclado/joystick.</p>
+            <h3 className="gset-card-title">{translate("mapeamento_de_pads_e_cores")}</h3>
+            <p className="gset-card-sub">{translate("personalize_notas_midi_de_cada_peca_e_atalhos_de_teclado")}</p>
           </div>
           <button type="button" className="gset-btn is-accent" onClick={onOpenPadMapping}>
-            Mapear pads →
+            {translate("mapear_pads")}
           </button>
         </section>
       ) : (
         <p className="gset-inline-note">
-          O mapeamento de pads e cores fica no atalho dedicado <strong>Dispositivo</strong> do menu principal.
+          {translate("o_mapeamento_de_pads_e_cores_fica_no_atalho_dedicado")} <strong>{translate("dispositivo")}</strong> {translate("do_menu_principal")}
         </p>
       )}
 
       <section className="gset-card">
-        <h3 className="gset-card-title">Filtros anti-rebote e crosstalk</h3>
+        <h3 className="gset-card-title">{translate("filtros_anti_rebote_e_crosstalk")}</h3>
 
         <label className="gset-slider-block">
           <div className="gset-slider-top">
-            <span>Anti-rebote (Debounce)</span>
+            <span>{translate("anti_rebote_debounce")}</span>
             <strong>{settings.debounceMs} ms</strong>
           </div>
           <input
@@ -170,16 +171,16 @@ export function GlobalMidiTab({
             min={0}
             max={120}
             step={1}
-            aria-label="Anti-rebote (Debounce em ms)"
+            aria-label={translate("anti_rebote_debounce_em_ms")}
             value={settings.debounceMs}
             onChange={(event) => onChange({ debounceMs: Number(event.target.value) })}
           />
-          <small className="gset-hint">Evita disparos duplos no mesmo pad (padrão: 25 ms).</small>
+          <small className="gset-hint">{translate("evita_disparos_duplos_no_mesmo_pad_padrao_25_ms")}</small>
         </label>
 
         <label className="gset-slider-block">
           <div className="gset-slider-top">
-            <span>Velocity mínima</span>
+            <span>{translate("velocity_minima")}</span>
             <strong>{settings.minVelocity}</strong>
           </div>
           <input
@@ -187,26 +188,26 @@ export function GlobalMidiTab({
             min={1}
             max={40}
             step={1}
-            aria-label="Velocity mínima MIDI"
+            aria-label={translate("velocity_minima_midi")}
             value={settings.minVelocity}
             onChange={(event) => onChange({ minVelocity: Number(event.target.value) })}
           />
-          <small className="gset-hint">Ignora vibrações muito fracas abaixo desse limiar (padrão: 4).</small>
+          <small className="gset-hint">{translate("ignora_vibracoes_muito_fracas_abaixo_desse_limiar_padrao")}</small>
         </label>
 
         <div className="gset-kick-sensitivity" data-kick-min-velocity="1">
           <div className="gset-card-head">
             <div>
-              <h4 className="gset-sub-title">Ajuste de sensibilidade do bumbo</h4>
+              <h4 className="gset-sub-title">{translate("ajuste_de_sensibilidade_do_bumbo")}</h4>
               <p className="gset-card-sub">
-                Filtra pré-disparos mecânicos do pedal sem afetar ghost notes da caixa e pratos.
+                {translate("filtra_pre_disparos_mecanicos_do_pedal_sem_afetar_ghost_")}
               </p>
             </div>
             <button
               type="button"
               className="gset-btn"
               disabled={kickMinVelocity === DEFAULT_KICK_MIN_VELOCITY}
-              aria-label="Restaurar velocidade mínima padrão do bumbo"
+              aria-label={translate("restaurar_velocidade_minima_padrao_do_bumbo")}
               onClick={() =>
                 onChange({
                   minVelocityByPiece: {
@@ -216,12 +217,12 @@ export function GlobalMidiTab({
                 })
               }
             >
-              Restaurar padrão ({DEFAULT_KICK_MIN_VELOCITY})
+              {translate("restaurar_padrao_2")}{DEFAULT_KICK_MIN_VELOCITY})
             </button>
           </div>
           <label className="gset-slider-block">
             <div className="gset-slider-top">
-              <span>Velocity mínima do bumbo</span>
+              <span>{translate("velocity_minima_do_bumbo")}</span>
               <strong>{kickMinVelocity}</strong>
             </div>
             <input
@@ -229,7 +230,7 @@ export function GlobalMidiTab({
               min={0}
               max={60}
               step={1}
-              aria-label="Velocity mínima do bumbo"
+              aria-label={translate("velocity_minima_do_bumbo")}
               value={kickMinVelocity}
               onChange={(event) =>
                 onChange({
@@ -241,7 +242,7 @@ export function GlobalMidiTab({
               }
             />
             <small className="gset-hint">
-              Limiar dedicado apenas ao bumbo (padrão: {DEFAULT_KICK_MIN_VELOCITY}).
+              {translate("limiar_dedicado_apenas_ao_bumbo_padrao")} {DEFAULT_KICK_MIN_VELOCITY}).
             </small>
           </label>
         </div>
@@ -249,15 +250,14 @@ export function GlobalMidiTab({
         <label className="gset-toggle">
           <input
             type="checkbox"
-            aria-label="Filtro anti-crosstalk"
+            aria-label={translate("filtro_anti_crosstalk")}
             checked={settings.crosstalkFilter}
             onChange={(event) => onChange({ crosstalkFilter: event.target.checked })}
           />
           <span>
-            <strong>Filtro anti-crosstalk</strong>
+            <strong>{translate("filtro_anti_crosstalk")}</strong>
             <small>
-              Suprime vibrações fracas entre pads vizinhos e chick acidental do pedal (notas esperadas na
-              música são preservadas automaticamente).
+              {translate("suprime_vibracoes_fracas_entre_pads_vizinhos_e_chick_aci")}
             </small>
           </span>
         </label>

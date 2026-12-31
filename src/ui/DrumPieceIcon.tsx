@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { CSSProperties } from "react";
 
 /** Piece drawings. Only the shell or cymbal body uses `color`; the head, metal, shine, shadow, and outline stay fixed. */
@@ -34,26 +35,26 @@ export interface DrumPieceMeta {
 }
 
 export const DRUM_PIECE_CATALOG: Record<DrumPieceId, DrumPieceMeta> = {
-  kick: { id: "kick", label: "Bumbo", category: "kit", defaultColor: "#F97316" },
-  snare: { id: "snare", label: "Caixa", category: "kit", defaultColor: "#EF4444" },
-  hihat_closed: { id: "hihat_closed", label: "Chimbal", category: "kit", defaultColor: "#EAB308" },
-  hihat_open: { id: "hihat_open", label: "Chimbal aberto", category: "kit", defaultColor: "#EC4899" },
-  hihat_pedal: { id: "hihat_pedal", label: "Pedal do chimbal", category: "kit", defaultColor: "#06B6D4" },
-  tom_high: { id: "tom_high", label: "Tom 1", category: "kit", defaultColor: "#A855F7" },
-  tom_mid: { id: "tom_mid", label: "Tom 2", category: "kit", defaultColor: "#3B82F6" },
-  tom_floor: { id: "tom_floor", label: "Surdo", category: "kit", defaultColor: "#14B8A6" },
-  ride: { id: "ride", label: "Ride", category: "kit", defaultColor: "#6366F1" },
-  crash: { id: "crash", label: "Crash", category: "kit", defaultColor: "#22C55E" },
-  splash: { id: "splash", label: "Splash", category: "cymbals", defaultColor: "#38BDF8" },
-  china: { id: "china", label: "China", category: "cymbals", defaultColor: "#84CC16" },
-  rimshot: { id: "rimshot", label: "Aro", category: "percussion", defaultColor: "#FB7185" },
-  cowbell: { id: "cowbell", label: "Cowbell", category: "percussion", defaultColor: "#F59E0B" },
-  chimes: { id: "chimes", label: "Cortina", category: "percussion", defaultColor: "#2DD4BF" },
-  tambourine: { id: "tambourine", label: "Pandeiro", category: "percussion", defaultColor: "#F43F5E" },
-  woodblock: { id: "woodblock", label: "Bloco sonoro", category: "percussion", defaultColor: "#D946EF" },
-  triangle: { id: "triangle", label: "Triângulo", category: "percussion", defaultColor: "#60A5FA" },
-  conga: { id: "conga", label: "Congas", category: "percussion", defaultColor: "#EA580C" },
-  clap: { id: "clap", label: "Palmas", category: "percussion", defaultColor: "#FACC15" },
+  kick: { id: "kick", get label() { return translate("bumbo"); }, category: "kit", defaultColor: "#F97316" },
+  snare: { id: "snare", get label() { return translate("caixa"); }, category: "kit", defaultColor: "#EF4444" },
+  hihat_closed: { id: "hihat_closed", get label() { return translate("chimbal"); }, category: "kit", defaultColor: "#EAB308" },
+  hihat_open: { id: "hihat_open", get label() { return translate("chimbal_aberto"); }, category: "kit", defaultColor: "#EC4899" },
+  hihat_pedal: { id: "hihat_pedal", get label() { return translate("pedal_do_chimbal"); }, category: "kit", defaultColor: "#06B6D4" },
+  tom_high: { id: "tom_high", get label() { return translate("tom_1"); }, category: "kit", defaultColor: "#A855F7" },
+  tom_mid: { id: "tom_mid", get label() { return translate("tom_2"); }, category: "kit", defaultColor: "#3B82F6" },
+  tom_floor: { id: "tom_floor", get label() { return translate("surdo"); }, category: "kit", defaultColor: "#14B8A6" },
+  ride: { id: "ride", get label() { return translate("ride"); }, category: "kit", defaultColor: "#6366F1" },
+  crash: { id: "crash", get label() { return translate("crash"); }, category: "kit", defaultColor: "#22C55E" },
+  splash: { id: "splash", get label() { return translate("splash"); }, category: "cymbals", defaultColor: "#38BDF8" },
+  china: { id: "china", get label() { return translate("china"); }, category: "cymbals", defaultColor: "#84CC16" },
+  rimshot: { id: "rimshot", get label() { return translate("aro"); }, category: "percussion", defaultColor: "#FB7185" },
+  cowbell: { id: "cowbell", get label() { return translate("cowbell"); }, category: "percussion", defaultColor: "#F59E0B" },
+  chimes: { id: "chimes", get label() { return translate("cortina"); }, category: "percussion", defaultColor: "#2DD4BF" },
+  tambourine: { id: "tambourine", get label() { return translate("pandeiro"); }, category: "percussion", defaultColor: "#F43F5E" },
+  woodblock: { id: "woodblock", get label() { return translate("bloco_sonoro"); }, category: "percussion", defaultColor: "#D946EF" },
+  triangle: { id: "triangle", get label() { return translate("triangulo"); }, category: "percussion", defaultColor: "#60A5FA" },
+  conga: { id: "conga", get label() { return translate("congas"); }, category: "percussion", defaultColor: "#EA580C" },
+  clap: { id: "clap", get label() { return translate("palmas"); }, category: "percussion", defaultColor: "#FACC15" },
 };
 
 export interface DrumPieceIconProps {
@@ -497,7 +498,7 @@ function RackTomGlyph({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <g transform={`rotate(${tiltDeg} 48 48)`}>
+      <g transform={translate("rotate_48_48", { tiltDeg })}>
         <DrumCylinder cx={48} topY={32} rx={rx} ry={10} height={height} color={color} lugCount={3} />
       </g>
     </g>
@@ -529,7 +530,7 @@ function RideGlyph({ color }: { color: string }) {
   return (
     <g>
       <TripodStand x={40} topY={44} bottomY={86} />
-      <g transform="rotate(-14 48 42)">
+      <g transform={translate("rotate_14_48_42")}>
         <CymbalDisc cx={48} cy={42} rx={34} ry={11.5} color={color} bellWidth={17} bellHeight={8} />
         <circle cx="48" cy="34" r="2.6" fill={CHROME_DARK} stroke={OUTLINE} strokeWidth="1.8" />
       </g>
@@ -543,7 +544,7 @@ function CrashGlyph({ color }: { color: string }) {
   return (
     <g>
       <TripodStand x={48} topY={46} bottomY={86} />
-      <g transform="rotate(14 48 44)">
+      <g transform={translate("rotate_14_48_44")}>
         <CymbalDisc cx={48} cy={44} rx={32} ry={10.5} color={color} bellWidth={14} bellHeight={6.5} />
         <circle cx="48" cy="38" r="2.4" fill={CHROME_DARK} stroke={OUTLINE} strokeWidth="1.8" />
       </g>
@@ -571,7 +572,7 @@ function SplashGlyph({ color }: { color: string }) {
       {/* Slim boom arm */}
       <path d="M 32 86 L 44 48 L 54 38" stroke={OUTLINE} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M 32 86 L 44 48 L 54 38" stroke={CHROME} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      <g transform="rotate(-10 52 38)">
+      <g transform={translate("rotate_10_52_38")}>
         <CymbalDisc cx={52} cy={38} rx={22} ry={7.5} color={color} bellWidth={10} bellHeight={5} />
       </g>
       {/* Bright splash drops */}
@@ -586,7 +587,7 @@ function ChinaGlyph({ color }: { color: string }) {
   return (
     <g>
       <TripodStand x={48} topY={48} bottomY={86} />
-      <g transform="rotate(-10 48 44)">
+      <g transform={translate("rotate_10_48_44")}>
         {/* Flared upturned outer rim characteristic of a China cymbal */}
         <path
           d="M 13 38 Q 25 56 48 56 Q 71 56 83 38 Q 70 44 48 44 Q 26 44 13 38 Z"
@@ -667,7 +668,7 @@ function CowbellGlyph({ color }: { color: string }) {
         cy="68"
         rx="15"
         ry="7"
-        transform="rotate(40 32 68)"
+        transform={translate("rotate_40_32_68")}
         fill="#1E1B2E"
         stroke={OUTLINE}
         strokeWidth="3"
@@ -677,7 +678,7 @@ function CowbellGlyph({ color }: { color: string }) {
         cy="69"
         rx="10"
         ry="3.5"
-        transform="rotate(40 31 69)"
+        transform={translate("rotate_40_31_69")}
         fill={color}
         fillOpacity="0.35"
       />
@@ -757,7 +758,7 @@ function TambourineGlyph({ color }: { color: string }) {
         const cx = 48 + Math.cos(rad) * 28.5;
         const cy = 48 + Math.sin(rad) * 28.5;
         return (
-          <g key={deg} transform={`rotate(${deg + 90} ${cx} ${cy})`}>
+          <g key={deg} transform={translate("rotate", { v0: deg + 90, cx, cy })}>
             <rect x={cx - 5.5} y={cy - 3.2} width="11" height="6.4" rx="2.5" fill={CHROME} stroke={OUTLINE} strokeWidth="2" />
             <line x1={cx - 3.5} y1={cy} x2={cx + 3.5} y2={cy} stroke={OUTLINE} strokeWidth="1.4" />
           </g>
@@ -775,7 +776,7 @@ function WoodblockGlyph({ color }: { color: string }) {
       <path d="M 66 44 L 82 44 L 82 70" stroke={CHROME} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
 
       {/* Jam block / woodblock body */}
-      <g transform="rotate(-10 44 54)">
+      <g transform={translate("rotate_10_44_54")}>
         <rect x="16" y="38" width="54" height="32" rx="7" fill={color} />
         <path d="M 16 58 L 70 58 L 70 63 Q 70 70 63 70 L 23 70 Q 16 70 16 63 Z" fill="#000000" fillOpacity="0.22" />
         <rect x="22" y="42" width="40" height="5" rx="2.5" fill="#FFFFFF" fillOpacity="0.34" />

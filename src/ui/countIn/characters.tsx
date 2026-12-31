@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import type { CountCharacterId } from "./cast";
 import { castById } from "./cast";
 
@@ -9,7 +10,7 @@ const FRAME_COUNT = 6;
  * nearest frame, one sixth of the strip per step.
  */
 export function CountCharacter({ id, sheet }: { id: CountCharacterId; sheet: string }) {
-  const label = castById(id)?.aria ?? "Personagem da contagem";
+  const label = castById(id)?.aria ?? translate("personagem_da_contagem");
   return (
     <div
       className={`count-cast count-${id}`}

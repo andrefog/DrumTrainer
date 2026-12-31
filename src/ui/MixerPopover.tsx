@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type {
   DynamicMixPanelState,
@@ -91,8 +92,8 @@ export function MixerPopover({
       <button
         type="button"
         className={`round-btn${open ? " is-on" : ""}${masterMuted ? " is-master-muted" : ""}`}
-        aria-label={masterMuted ? "Mix (Volume Mestre silenciado)" : "Mix"}
-        title={masterMuted ? "Mix (Volume Mestre silenciado)" : "Mix"}
+        aria-label={masterMuted ? translate("mix_volume_mestre_silenciado") : translate("mix")}
+        title={masterMuted ? translate("mix_volume_mestre_silenciado") : translate("mix")}
         aria-pressed={open}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -104,16 +105,16 @@ export function MixerPopover({
         <MixIcon />
       </button>
       {open ? (
-        <div className="mixer-pop" role="dialog" aria-label="Mix" data-screen="mixer-pop">
+        <div className="mixer-pop" role="dialog" aria-label={translate("mix")} data-screen="mixer-pop">
           <div className="mixer-head">
-            <div className="mixer-tabs" role="tablist" aria-label="Mix">
+            <div className="mixer-tabs" role="tablist" aria-label={translate("mix")}>
               <button
                 type="button"
                 role="tab"
                 aria-selected={tab === "mix"}
                 onClick={() => setTab("mix")}
               >
-                Mix
+                {translate("mix")}
               </button>
               <button
                 type="button"
@@ -121,14 +122,14 @@ export function MixerPopover({
                 aria-selected={tab === "settings"}
                 onClick={() => setTab("settings")}
               >
-                Áudio / Sync
+                {translate("audio_sync")}
               </button>
             </div>
             <button
               type="button"
               className="mixer-close"
-              aria-label="Fechar"
-              title="Fechar"
+              aria-label={translate("fechar")}
+              title={translate("fechar")}
               onClick={() => setOpen(false)}
             >
               ×

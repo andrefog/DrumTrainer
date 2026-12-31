@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import type { MidiDevice } from "../../input/InputHub";
 import type { MidiStatus } from "../../input/midiMap";
 
@@ -15,40 +16,40 @@ export function midiStatusSummary(
     return {
       connected: true,
       deviceName: selected.name,
-      label: "USB-MIDI Conectado",
+      label: translate("usb_midi_conectado"),
     };
   }
   if (status === "available" && devices.length > 0) {
     return {
       connected: false,
       deviceName: devices[0].name,
-      label: "MIDI detectado (selecione abaixo)",
+      label: translate("midi_detectado_selecione_abaixo"),
     };
   }
   if (status === "unsupported") {
     return {
       connected: false,
-      deviceName: "Teclado / Toque",
-      label: "Web MIDI indisponível",
+      deviceName: translate("teclado_toque"),
+      label: translate("web_midi_indisponivel"),
     };
   }
   if (status === "denied") {
     return {
       connected: false,
-      deviceName: "Teclado / Toque",
-      label: "Permissão MIDI negada",
+      deviceName: translate("teclado_toque"),
+      label: translate("permissao_midi_negada"),
     };
   }
   if (status === "error") {
     return {
       connected: false,
-      deviceName: "Teclado / Toque",
-      label: "Erro ao conectar MIDI",
+      deviceName: translate("teclado_toque"),
+      label: translate("erro_ao_conectar_midi"),
     };
   }
   return {
     connected: false,
-    deviceName: "Modo Teclado / Toque",
-    label: "Nenhuma bateria USB-MIDI",
+    deviceName: translate("modo_teclado_toque"),
+    label: translate("nenhuma_bateria_usb_midi"),
   };
 }

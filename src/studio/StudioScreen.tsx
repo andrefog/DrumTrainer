@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ExperienceMode } from "../theme/types";
 import { useTheme } from "../theme/useTheme";
@@ -110,7 +111,7 @@ export function StudioScreen({
       setFilter("all");
     }
     await reload();
-    toast.show("Música salva em Minhas Músicas.");
+    toast.show(translate("musica_salva_em_minhas_musicas"));
     return savedSession;
   }
 

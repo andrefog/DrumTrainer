@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { CSSProperties } from "react";
 
 export type IconTheme = "dark" | "infantil";
@@ -32,19 +33,19 @@ export interface BandInstrumentMeta {
 }
 
 export const BAND_INSTRUMENT_CATALOG: Record<BandInstrumentId, BandInstrumentMeta> = {
-  drums: { id: "drums", label: "Bateria", defaultColor: "#F97316" },
-  guitar: { id: "guitar", label: "Guitarra", defaultColor: "#EF4444" },
-  acoustic_guitar: { id: "acoustic_guitar", label: "Violão", defaultColor: "#D97706" },
-  bass: { id: "bass", label: "Baixo", defaultColor: "#3B82F6" },
-  vocals: { id: "vocals", label: "Vocal", defaultColor: "#EC4899" },
-  backing_vocals: { id: "backing_vocals", label: "Back Vocal", defaultColor: "#A855F7" },
-  keyboard: { id: "keyboard", label: "Teclado", defaultColor: "#06B6D4" },
-  saxophone: { id: "saxophone", label: "Saxofone", defaultColor: "#EAB308" },
-  violin: { id: "violin", label: "Violino", defaultColor: "#EA580C" },
-  harmonica: { id: "harmonica", label: "Harmônica", defaultColor: "#14B8A6" },
-  trumpet: { id: "trumpet", label: "Trompete", defaultColor: "#F59E0B" },
-  percussion: { id: "percussion", label: "Percussão", defaultColor: "#22C55E" },
-  other: { id: "other", label: "Outros", defaultColor: "#8B5CF6" },
+  drums: { id: "drums", get label() { return translate("bateria"); }, defaultColor: "#F97316" },
+  guitar: { id: "guitar", get label() { return translate("guitarra"); }, defaultColor: "#EF4444" },
+  acoustic_guitar: { id: "acoustic_guitar", get label() { return translate("violao"); }, defaultColor: "#D97706" },
+  bass: { id: "bass", get label() { return translate("baixo"); }, defaultColor: "#3B82F6" },
+  vocals: { id: "vocals", get label() { return translate("vocal"); }, defaultColor: "#EC4899" },
+  backing_vocals: { id: "backing_vocals", get label() { return translate("back_vocal"); }, defaultColor: "#A855F7" },
+  keyboard: { id: "keyboard", get label() { return translate("teclado"); }, defaultColor: "#06B6D4" },
+  saxophone: { id: "saxophone", get label() { return translate("saxofone"); }, defaultColor: "#EAB308" },
+  violin: { id: "violin", get label() { return translate("violino"); }, defaultColor: "#EA580C" },
+  harmonica: { id: "harmonica", get label() { return translate("harmonica"); }, defaultColor: "#14B8A6" },
+  trumpet: { id: "trumpet", get label() { return translate("trompete"); }, defaultColor: "#F59E0B" },
+  percussion: { id: "percussion", get label() { return translate("percussao"); }, defaultColor: "#22C55E" },
+  other: { id: "other", get label() { return translate("outros"); }, defaultColor: "#8B5CF6" },
 };
 
 const OUTLINE_DARK = "#1E1B2E";
@@ -148,7 +149,7 @@ export function IconDrums({ theme = "dark", size = 24, color, className, style }
           <line x1="25.5" y1="8" x2="25.5" y2="26" stroke="#94A3B8" strokeWidth="2" />
           {/* Prato Crash (dir) e Chimbal (esq) */}
           <ellipse cx="6.5" cy="10" rx="4.5" ry="1.8" fill="#FACC15" />
-          <ellipse cx="25.5" cy="8.5" rx="5" ry="2" fill="#22C55E" transform="rotate(12 25.5 8.5)" />
+          <ellipse cx="25.5" cy="8.5" rx="5" ry="2" fill="#22C55E" transform={translate("rotate_12_25_5_8_5")} />
           {/* Caixa (esq) e Surdo (dir) */}
           <rect x="4" y="16" width="7" height="5" rx="1.5" fill="#EF4444" />
           <ellipse cx="7.5" cy="16" rx="3.5" ry="1.2" fill="#FAF4E6" />
@@ -166,7 +167,7 @@ export function IconDrums({ theme = "dark", size = 24, color, className, style }
           <line x1="25.5" y1="8.5" x2="25.5" y2="26" />
           {/* Pratos */}
           <ellipse cx="6.5" cy="10" rx="4.2" ry="1.5" fill={`${accent}25`} />
-          <ellipse cx="25.5" cy="8.5" rx="4.8" ry="1.7" fill={`${accent}25`} transform="rotate(12 25.5 8.5)" />
+          <ellipse cx="25.5" cy="8.5" rx="4.8" ry="1.7" fill={`${accent}25`} transform={translate("rotate_12_25_5_8_5")} />
           {/* Caixa & Surdo */}
           <rect x="4" y="16" width="6.5" height="4.5" rx="1" fill={`${accent}20`} />
           <rect x="21.5" y="17" width="6.5" height="6.5" rx="1" fill={`${accent}20`} />
@@ -200,7 +201,7 @@ export function IconGuitar({ theme = "dark", size = 24, color, className, style 
             fill={accent}
           />
           {/* Escudo branco e captadores */}
-          <ellipse cx="12.5" cy="19.5" rx="3.8" ry="2.6" transform="rotate(-45 12.5 19.5)" fill="#FFFFFF" />
+          <ellipse cx="12.5" cy="19.5" rx="3.8" ry="2.6" transform={translate("rotate_45_12_5_19_5")} fill="#FFFFFF" />
           <line x1="10" y1="22" x2="13.5" y2="18.5" stroke={OUTLINE_DARK} strokeWidth="1.8" />
         </g>
       ) : (
@@ -230,7 +231,7 @@ export function IconAcousticGuitar({ theme = "dark", size = 24, color, className
       {isInfantil ? (
         <g stroke={OUTLINE_DARK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <line x1="18" y1="14" x2="26" y2="6" stroke="#92400E" strokeWidth="3.2" />
-          <rect x="24.5" y="3.5" width="4" height="3.2" rx="1" transform="rotate(-45 26.5 5)" fill="#78350F" />
+          <rect x="24.5" y="3.5" width="4" height="3.2" rx="1" transform={translate("rotate_45_26_5_5")} fill="#78350F" />
           {/* Corpo em oito */}
           <path
             d="M11 11 C8.5 11.5 8 14 8.5 15.5 C6 16.5 4.5 19.5 6.5 23 C8.8 26.8 13.5 27.5 16.5 25 C19.5 22.5 19 19 17.5 17 C19 16 20 14 18.5 12 C17 10 14 10.5 11 11 Z"
@@ -243,7 +244,7 @@ export function IconAcousticGuitar({ theme = "dark", size = 24, color, className
       ) : (
         <g stroke={accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <line x1="18" y1="14" x2="26" y2="6" />
-          <rect x="24.5" y="3.5" width="4" height="3" rx="0.8" transform="rotate(-45 26.5 5)" fill={`${accent}25`} />
+          <rect x="24.5" y="3.5" width="4" height="3" rx="0.8" transform={translate("rotate_45_26_5_5")} fill={`${accent}25`} />
           <path
             d="M11 11 C8.5 11.5 8 14 8.5 15.5 C6 16.5 4.5 19.5 6.5 23 C8.8 26.8 13.5 27.5 16.5 25 C19.5 22.5 19 19 17.5 17 C19 16 20 14 18.5 12 C17 10 14 10.5 11 11 Z"
             fill={`${accent}20`}
@@ -308,7 +309,7 @@ export function IconVocals({ theme = "dark", size = 24, color, className, style 
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className} style={style}>
       {isInfantil ? (
         <g stroke={OUTLINE_DARK} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-          <g transform="rotate(35 16 16)">
+          <g transform={translate("rotate_35_16_16")}>
             {/* Cabo do microfone */}
             <path d="M13.5 15 L18.5 15 L17.6 27.5 C17.5 28.5 14.5 28.5 14.4 27.5 Z" fill={accent} />
             {/* Globo metálico */}
@@ -321,7 +322,7 @@ export function IconVocals({ theme = "dark", size = 24, color, className, style 
         </g>
       ) : (
         <g stroke={accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <g transform="rotate(35 16 16)">
+          <g transform={translate("rotate_35_16_16")}>
             <path d="M13.8 15 L18.2 15 L17.5 27.5 H14.5 Z" fill={`${accent}22`} />
             <circle cx="16" cy="10.5" r="5.2" fill={`${accent}18`} />
             <line x1="11" y1="10.5" x2="21" y2="10.5" />
@@ -344,13 +345,13 @@ export function IconBackingVocals({ theme = "dark", size = 24, color, className,
       {isInfantil ? (
         <g stroke={OUTLINE_DARK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           {/* Microfone de trás (direita) */}
-          <g transform="translate(5, -1) rotate(18 16 16)">
+          <g transform={translate("translate_5_1_rotate_18_16_16")}>
             <path d="M14 15.5 H18 L17.3 26.5 H14.7 Z" fill="#38BDF8" />
             <circle cx="16" cy="11.5" r="4.5" fill="#94A3B8" />
             <line x1="11.6" y1="11.5" x2="20.4" y2="11.5" />
           </g>
           {/* Microfone da frente (esquerda) */}
-          <g transform="translate(-4, 1) rotate(-14 16 16)">
+          <g transform={translate("translate_4_1_rotate_14_16_16")}>
             <path d="M13.8 15.5 H18.2 L17.5 27 H14.5 Z" fill={accent} />
             <circle cx="16" cy="11.2" r="4.8" fill="#E2E8F0" />
             <line x1="11.3" y1="11.2" x2="20.7" y2="11.2" />
@@ -362,12 +363,12 @@ export function IconBackingVocals({ theme = "dark", size = 24, color, className,
       ) : (
         <g stroke={accent} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
           {/* Mic 2 (fundo) */}
-          <g transform="translate(5, -1) rotate(18 16 16)">
+          <g transform={translate("translate_5_1_rotate_18_16_16")}>
             <path d="M14.2 15.5 H17.8 L17.2 26 H14.8 Z" fill={`${accent}15`} />
             <circle cx="16" cy="11.5" r="4.2" fill={`${accent}15`} />
           </g>
           {/* Mic 1 (frente) */}
-          <g transform="translate(-4, 1) rotate(-14 16 16)">
+          <g transform={translate("translate_4_1_rotate_14_16_16")}>
             <path d="M14 15.5 H18 L17.4 26.8 H14.6 Z" fill={`${accent}28`} />
             <circle cx="16" cy="11.2" r="4.5" fill={`${accent}25`} />
             <line x1="11.6" y1="11.2" x2="20.4" y2="11.2" />
@@ -439,7 +440,7 @@ export function IconSaxophone({ theme = "dark", size = 24, color, className, sty
             fill={accent}
           />
           {/* Borda da campana */}
-          <ellipse cx="9" cy="16.6" rx="3.4" ry="1.6" transform="rotate(30 9 16.6)" fill="#FEF08A" />
+          <ellipse cx="9" cy="16.6" rx="3.4" ry="1.6" transform={translate("rotate_30_9_16_6")} fill="#FEF08A" />
           {/* Chaves peroladas */}
           <circle cx="20.8" cy="13.5" r="1" fill="#FFFFFF" stroke="none" />
           <circle cx="20.4" cy="16.5" r="1" fill="#FFFFFF" stroke="none" />
@@ -479,7 +480,7 @@ export function IconViolin({ theme = "dark", size = 24, color, className, style 
             fill={accent}
           />
           {/* Queixeira e cavalete */}
-          <ellipse cx="8.5" cy="23.5" rx="2.4" ry="1.5" transform="rotate(-45 8.5 23.5)" fill={OUTLINE_DARK} />
+          <ellipse cx="8.5" cy="23.5" rx="2.4" ry="1.5" transform={translate("rotate_45_8_5_23_5")} fill={OUTLINE_DARK} />
           {/* Arco cruzando */}
           <line x1="5" y1="11" x2="25" y2="25" stroke="#FDE68A" strokeWidth="1.8" />
         </g>
@@ -509,7 +510,7 @@ export function IconHarmonica({ theme = "dark", size = 24, color, className, sty
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className} style={style}>
       {isInfantil ? (
         <g stroke={OUTLINE_DARK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <g transform="rotate(-24 16 16)">
+          <g transform={translate("rotate_24_16_16")}>
             {/* Capa metálica superior */}
             <rect x="4" y="10" width="24" height="12" rx="3.5" fill="#CBD5E1" />
             {/* Miolo colorido com os furos */}
@@ -523,7 +524,7 @@ export function IconHarmonica({ theme = "dark", size = 24, color, className, sty
         </g>
       ) : (
         <g stroke={accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <g transform="rotate(-24 16 16)">
+          <g transform={translate("rotate_24_16_16")}>
             <rect x="4" y="10.5" width="24" height="11" rx="3" fill={`${accent}20`} />
             <line x1="4.5" y1="14.5" x2="27.5" y2="14.5" />
             <line x1="4.5" y1="18.5" x2="27.5" y2="18.5" />

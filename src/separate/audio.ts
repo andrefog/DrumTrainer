@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 /** Pure audio helpers for browser Demucs. The model expects 44.1 kHz stereo. */
 
 export const DEMUCS_SAMPLE_RATE = 44100;
@@ -19,7 +20,7 @@ export function channelsToStereo(channels: Float32Array[]): Stereo {
 }
 
 export function resampleLinear(input: Float32Array, fromRate: number, toRate: number): Float32Array {
-  if (!(fromRate > 0) || !(toRate > 0)) throw new Error("Taxa de amostragem inválida");
+  if (!(fromRate > 0) || !(toRate > 0)) throw new Error(translate("taxa_de_amostragem_invalida"));
   if (input.length === 0 || fromRate === toRate) return input.slice();
   const outLength = Math.max(1, Math.round((input.length * toRate) / fromRate));
   const out = new Float32Array(outLength);

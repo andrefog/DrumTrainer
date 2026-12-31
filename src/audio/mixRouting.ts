@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { StemId } from "../types/score";
 
 export type BandId = "vocals" | "other" | "bass";
@@ -67,17 +68,17 @@ export function bandChoices(separated: boolean, stems: StemId[]): BandChoice[] {
   const has = (id: StemId) => stems.includes(id);
   if (separated && (has("vocals") || has("bass"))) {
     const items: BandChoice[] = [];
-    if (has("vocals")) items.push({ id: "vocals", label: "Voz" });
-    if (has("other")) items.push({ id: "other", label: "Guitarra / Outros" });
-    if (has("bass")) items.push({ id: "bass", label: "Baixo" });
+    if (has("vocals")) items.push({ id: "vocals", label: translate("voz") });
+    if (has("other")) items.push({ id: "other", label: translate("guitarra_outros") });
+    if (has("bass")) items.push({ id: "bass", label: translate("baixo") });
     return items;
   }
-  if (separated && has("other")) return [{ id: "other", label: "Banda (sem bateria)" }];
-  if (has("other")) return [{ id: "other", label: "Áudio do chart" }];
+  if (separated && has("other")) return [{ id: "other", label: translate("banda_sem_bateria") }];
+  if (has("other")) return [{ id: "other", label: translate("audio_do_chart") }];
   return [];
 }
 
 export function bandMenuLabel(route: MixRoute, choices: BandChoice[]): string {
   const on = choices.filter((choice) => route.band[choice.id]).length;
-  return `Faixas da banda (${on}/${choices.length})`;
+  return translate("faixas_da_banda", { on, v1: choices.length });
 }

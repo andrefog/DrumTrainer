@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { InstrumentPart } from "./instrumentParts";
 import { emptyTrackMix, type TrackMix } from "./trackMix";
 import type { StemId } from "../types/score";
@@ -25,7 +26,7 @@ export function buildMixRows(input: {
   if (input.hasChart || drumsStem) {
     rows.push({
       id: DRUM_TRACK_ID,
-      label: "Bateria",
+      label: translate("bateria"),
       stem: drumsStem ? "drums" : null,
       kind: drumsStem ? "audio" : "guide",
     });
@@ -33,14 +34,14 @@ export function buildMixRows(input: {
   if (input.mode === "song") {
     rows.push({
       id: "song",
-      label: "Música",
+      label: translate("musica"),
       stem: input.stemIds.includes("other") ? "other" : null,
       kind: "audio",
     });
   } else if (input.mode === "stems") {
-    if (input.stemIds.includes("vocals")) rows.push({ id: "vocals", label: "Voz", stem: "vocals", kind: "audio" });
-    if (input.stemIds.includes("bass")) rows.push({ id: "bass", label: "Baixo", stem: "bass", kind: "audio" });
-    if (input.stemIds.includes("other")) rows.push({ id: "other", label: "Guitarra", stem: "other", kind: "audio" });
+    if (input.stemIds.includes("vocals")) rows.push({ id: "vocals", label: translate("voz"), stem: "vocals", kind: "audio" });
+    if (input.stemIds.includes("bass")) rows.push({ id: "bass", label: translate("baixo"), stem: "bass", kind: "audio" });
+    if (input.stemIds.includes("other")) rows.push({ id: "other", label: translate("guitarra"), stem: "other", kind: "audio" });
   }
   const covered = coveredFamilies(rows);
   for (const part of input.parts) {
@@ -81,9 +82,9 @@ export function initialTrackMix(rows: readonly MixRow[], mode: ListenMode): Trac
 
 export function listenChoices(input: { hasSong: boolean; hasStems: boolean }): { id: ListenMode; label: string }[] {
   const choices: { id: ListenMode; label: string }[] = [];
-  if (input.hasStems) choices.push({ id: "stems", label: "Trilhas separadas" });
-  if (input.hasSong) choices.push({ id: "song", label: "Música" });
-  choices.push({ id: "none", label: "Tocar em MIDI" });
+  if (input.hasStems) choices.push({ id: "stems", label: translate("trilhas_separadas") });
+  if (input.hasSong) choices.push({ id: "song", label: translate("musica") });
+  choices.push({ id: "none", label: translate("tocar_em_midi") });
   return choices;
 }
 

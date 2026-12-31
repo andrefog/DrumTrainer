@@ -1,3 +1,5 @@
+import { useI18n } from "../i18n/I18nProvider";
+import { translate } from "../i18n/runtime";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useWakeLock } from "../hooks/useWakeLock";
 import { extractWaitPassage, type WaitPassage } from "../engine/waitPassage";
@@ -196,6 +198,7 @@ export function GameScreen({
   onToggleFavorite?: () => void;
 }) {
   const { engine, hud, gameRef, upperRef, activePieces, applyPieces, commitPieces, enableAllPieces, pieceHeld } = trainer;
+  const { locale: uiLocale } = useI18n();
   const shellRef = useRef<HTMLDivElement>(null);
   const [auxSheetWanted, setAuxSheetWanted] = useState(true);
   const budget = useViewportLayoutBudget(shellRef, {
@@ -630,7 +633,7 @@ export function GameScreen({
       setAutoSticking((prev) => {
         const next = !prev;
         if (shouldTriggerAutoStickingToast(prev, next)) {
-          toast.show(AUTO_STICKING_TOAST_MESSAGE);
+          toast.show(AUTO_STICKING_TOAST_MESSAGE());
         }
         return next;
       });
@@ -657,7 +660,7 @@ export function GameScreen({
         selection: activeSelection ? { start: activeSelection.start, end: activeSelection.end } : null,
         drumActiveRange,
       }),
-    [activeSelection, drumActiveRange],
+    [activeSelection, drumActiveRange, uiLocale],
   );
 
   const handleOpenWaitMode = useCallback(() => {
@@ -753,7 +756,7 @@ export function GameScreen({
           onForkCopy();
           return;
         }
-        toast.show("Não foi possível abrir o Estúdio agora.");
+        toast.show(translate("nao_foi_possivel_abrir_o_estudio_agora"));
         return;
       }
       try {
@@ -768,8 +771,8 @@ export function GameScreen({
       } catch (err) {
         toast.show(
           err instanceof Error
-            ? `Erro ao abrir no Estúdio: ${err.message}`
-            : "Erro inesperado ao abrir esta música no Estúdio.",
+            ? translate("erro_ao_abrir_no_estudio", { v0: err.message })
+            : translate("erro_inesperado_ao_abrir_esta_musica_no_estudio"),
         );
       }
     },
@@ -787,7 +790,7 @@ export function GameScreen({
 
   const handleWaitEditInStudio = useCallback(() => {
     if (!waitPassage) {
-      toast.show("Nenhum trecho carregado para editar no Estúdio.");
+      toast.show(translate("nenhum_trecho_carregado_para_editar_no_estudio"));
       return;
     }
     const decision = decideEditInStudioEntry({
@@ -864,7 +867,7 @@ export function GameScreen({
         onToggleHands={handleToggleHands}
         mode={trainer.mode}
         scoreOpen={scoreOpen}
-        scoreLabel={scoreOpen ? "Ocultar partitura" : "Mostrar partitura"}
+        scoreLabel={scoreOpen ? translate("ocultar_partitura") : translate("mostrar_partitura")}
         showScoreToggle={budget.showAuxSheetToggle}
         compact={budget.compactHeader}
         onMenu={onMenu}
@@ -982,7 +985,7 @@ export function GameScreen({
           onSheetForm,
           auxSheetOpen: scoreOpen,
           showAuxSheetToggle: budget.showAuxSheetToggle,
-          auxSheetLabel: scoreOpen ? "Ocultar partitura" : "Mostrar partitura",
+          auxSheetLabel: scoreOpen ? translate("ocultar_partitura") : translate("mostrar_partitura"),
           onToggleAuxSheet: toggleScore,
         }}
         lanes={lanes}
@@ -1131,5 +1134,5 @@ export function GameScreen({
 function songTitle(trainer: Trainer): string {
   const { chart, presetId } = trainer;
   if (chart) return chart.artist ? `${chart.artist} — ${chart.title}` : chart.title;
-  return scoreById(presetId)?.title ?? "Treino livre";
+  return scoreById(presetId)?.title ?? translate("treino_livre");
 }

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import {
   AUDIO_OUTPUT_PROFILE_META,
   formatOutputProfileBadge,
@@ -24,8 +25,8 @@ export function AudioOutputQuickControls({
         type="button"
         className={`output-profile-pill is-${outputProfile}`}
         data-output-profile={outputProfile}
-        aria-label={`Saída de áudio: ${meta.label} (${outputLatencyMs} ms). Toque para alternar`}
-        title={`Saída de áudio: ${meta.label} (${outputLatencyMs} ms) — clique para alternar`}
+        aria-label={translate("saida_de_audio_ms_toque_para_alternar", { v0: meta.label, outputLatencyMs })}
+        title={translate("saida_de_audio_ms_clique_para_alternar", { v0: meta.label, outputLatencyMs })}
         onClick={onToggleOutputProfile}
       >
         <span className="output-profile-dot" aria-hidden="true" />
@@ -36,8 +37,8 @@ export function AudioOutputQuickControls({
           type="button"
           className={`resync-pill-btn${compactLabel ? " is-icon-compact" : ""}`}
           data-action="resync-session"
-          aria-label="Re-sincronizar latência de áudio"
-          title="Re-sincronizar latência de áudio (1-2-3-4)"
+          aria-label={translate("re_sincronizar_latencia_de_audio")}
+          title={translate("re_sincronizar_latencia_de_audio_1_2_3_4")}
           onClick={onResyncSession}
         >
           <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
@@ -57,7 +58,7 @@ export function AudioOutputQuickControls({
               strokeLinejoin="round"
             />
           </svg>
-          <span className="resync-pill-label">Re-sincronizar</span>
+          <span className="resync-pill-label">{translate("re_sincronizar")}</span>
         </button>
       ) : null}
     </div>

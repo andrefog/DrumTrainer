@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { STAR_RULES } from "./stars";
 import { lessonSong, piecesInSong } from "./chart";
 import { getEnchorPegadaOverride } from "./enchorPegadas";
@@ -32,7 +33,7 @@ export function defineLesson(unitId: string, draft: LessonDraft, previousId: str
   const enchor = draft.pegada ? getEnchorPegadaOverride(draft.id) : null;
   const built = !enchor && draft.from ? chartFromExercises(Array.isArray(draft.from) ? draft.from : [draft.from]) : null;
   const chart = enchor?.chart ?? draft.chart ?? built?.chart;
-  if (!chart) throw new Error(`Lição ${draft.id} sem partitura`);
+  if (!chart) throw new Error(translate("licao_sem_partitura", { v0: draft.id }));
   const meter = enchor?.meter ?? draft.meter ?? built?.meter;
   const lesson: Lesson = {
     id: draft.id,

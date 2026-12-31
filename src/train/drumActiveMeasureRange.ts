@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { quartersPerBar } from "../song/time";
 import type { TimeSignatureEvent } from "../song/types";
 import type { PieceId } from "../types/score";
@@ -263,26 +264,26 @@ export function formatTrainButtonMeta(input: {
   if (input.selection) {
     const first = Math.min(input.selection.start, input.selection.end) + 1;
     const last = Math.max(input.selection.start, input.selection.end) + 1;
-    const span = first === last ? `c. ${first}` : `c. ${first}–${last}`;
+    const span = first === last ? translate("c", { first }) : translate("c_2", { first, last });
     return {
       disabled: false,
-      tooltip: `Treinar trecho (${span})`,
+      tooltip: translate("treinar_trecho", { span }),
       rangeLabel: span,
     };
   }
   if (!input.drumActiveRange) {
     return {
       disabled: true,
-      tooltip: "Esta música não possui notas de bateria",
+      tooltip: translate("esta_musica_nao_possui_notas_de_bateria"),
       rangeLabel: null,
     };
   }
   const first = input.drumActiveRange.firstDrumMeasure + 1;
   const last = input.drumActiveRange.lastDrumMeasure + 1;
-  const span = first === last ? `c. ${first}` : `c. ${first}–${last}`;
+  const span = first === last ? translate("c", { first }) : translate("c_2", { first, last });
   return {
     disabled: false,
-    tooltip: `Treinar música (${span}, só bateria)`,
+    tooltip: translate("treinar_musica_so_bateria", { span }),
     rangeLabel: span,
   };
 }

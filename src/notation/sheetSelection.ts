@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 /**
  * Pure helpers for touch-friendly sheet music range selection:
  * - Mouse vs. touch/pen pointer discrimination
@@ -175,7 +176,7 @@ export function computeEdgeAutoScrollVelocity(
 /** User-facing PT-BR helper copy when 2-tap marking mode is active. */
 export function twoTapHintLabel(state: TwoTapMarkState): string | null {
   if (!state.active) return null;
-  if (!state.firstBar) return "Toque no compasso inicial";
+  if (!state.firstBar) return translate("toque_no_compasso_inicial");
   const barNum = Math.min(state.firstBar.start, state.firstBar.end) + 1;
-  return `Início: c. ${barNum} — toque no compasso final`;
+  return translate("inicio_c_toque_no_compasso_final", { barNum });
 }

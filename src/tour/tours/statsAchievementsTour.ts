@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import type { StatsAchievementsTab } from "../../ui/StatsAchievementsScreen";
 import type { TourDefinition } from "../types";
 
@@ -8,17 +9,17 @@ import type { TourDefinition } from "../types";
  */
 export const STATS_ACHIEVEMENTS_TOUR: TourDefinition = {
   id: "stats-achievements",
-  label: "Tour de Conquistas e Estatísticas",
+  get label() { return translate("tour_de_conquistas_e_estatisticas"); },
   steps: [
     {
       id: "stats-tabs",
       target: "stats-tabs",
       placement: "bottom",
       copy: {
-        title: "Estatísticas e Conquistas",
-        body: "Alterne entre o painel de Estatísticas do seu desempenho e a coleção completa de Conquistas e medalhas do perfil ativo.",
-        kidsTitle: "Números e Medalhas 🏆",
-        kidsBody: "Aqui você troca entre ver seus números na bateria e todas as medalhas que pode ganhar!",
+        get title() { return translate("estatisticas_e_conquistas"); },
+        get body() { return translate("alterne_entre_o_painel_de_estatisticas_do_seu_desempenho"); },
+        get kidsTitle() { return translate("numeros_e_medalhas"); },
+        get kidsBody() { return translate("aqui_voce_troca_entre_ver_seus_numeros_na_bateria_e_toda"); },
       },
     },
     {
@@ -27,10 +28,10 @@ export const STATS_ACHIEVEMENTS_TOUR: TourDefinition = {
       placement: "bottom",
       deferredMount: true,
       copy: {
-        title: "Resumo do Seu Progresso",
-        body: "Acompanhe tempo real tocando (sem contar pausas no menu), total de notas acertadas, sequência de dias e músicas concluídas (70%, 90% e 100%).",
-        kidsTitle: "Seu Resumo Geral ⭐",
-        kidsBody: "Veja quanto tempo você já tocou, quantas notas acertou, seus dias seguidos e suas estrelas!",
+        get title() { return translate("resumo_do_seu_progresso"); },
+        get body() { return translate("acompanhe_tempo_real_tocando_sem_contar_pausas_no_menu_t"); },
+        get kidsTitle() { return translate("seu_resumo_geral"); },
+        get kidsBody() { return translate("veja_quanto_tempo_voce_ja_tocou_quantas_notas_acertou_se"); },
       },
     },
     {
@@ -39,10 +40,10 @@ export const STATS_ACHIEVEMENTS_TOUR: TourDefinition = {
       placement: "bottom",
       deferredMount: true,
       copy: {
-        title: "Calendário de Atividade",
-        body: "Visualize sua constância diária nos últimos 30 ou 90 dias. Cada quadradinho aceso mostra quantas sessões você concluiu naquele dia.",
-        kidsTitle: "Meus Dias de Bateria 📅",
-        kidsBody: "Cada quadradinho colorido é um dia em que você tocou! Dá para ver os últimos 30 ou 90 dias.",
+        get title() { return translate("calendario_de_atividade"); },
+        get body() { return translate("visualize_sua_constancia_diaria_nos_ultimos_30_ou_90_dia"); },
+        get kidsTitle() { return translate("meus_dias_de_bateria_2"); },
+        get kidsBody() { return translate("cada_quadradinho_colorido_e_um_dia_em_que_voce_tocou_da_"); },
       },
     },
     {
@@ -51,10 +52,10 @@ export const STATS_ACHIEVEMENTS_TOUR: TourDefinition = {
       placement: "top",
       deferredMount: true,
       copy: {
-        title: "Distribuição de Acertos",
-        body: "Compare a proporção de golpes julgados como Perfeito, Bom, Ruim e Errou em toda a sua jornada musical.",
-        kidsTitle: "Cores dos seus Acertos 🌈",
-        kidsBody: "Veja quantas notas foram Incrível, Bom, Quase ou Escapou em uma barra super colorida!",
+        get title() { return translate("distribuicao_de_acertos"); },
+        get body() { return translate("compare_a_proporcao_de_golpes_julgados_como_perfeito_bom"); },
+        get kidsTitle() { return translate("cores_dos_seus_acertos"); },
+        get kidsBody() { return translate("veja_quantas_notas_foram_incrivel_bom_quase_ou_escapou_e"); },
       },
     },
     {
@@ -63,10 +64,10 @@ export const STATS_ACHIEVEMENTS_TOUR: TourDefinition = {
       placement: "top",
       deferredMount: true,
       copy: {
-        title: "Sua Bateria em Números",
-        body: "Raio-X completo das 10 peças da bateria com percentual de precisão, volume de golpes e perfeitos acumulados em cada peça.",
-        kidsTitle: "Sua Bateria em Números 🥁",
-        kidsBody: "Descubra qual peça da bateria você mais acertou — do bumbo até os pratos!",
+        get title() { return translate("sua_bateria_em_numeros"); },
+        get body() { return translate("raio_x_completo_das_10_pecas_da_bateria_com_percentual_d"); },
+        get kidsTitle() { return translate("sua_bateria_em_numeros_2"); },
+        get kidsBody() { return translate("descubra_qual_peca_da_bateria_voce_mais_acertou_do_bumbo"); },
       },
     },
     {
@@ -76,8 +77,8 @@ export const STATS_ACHIEVEMENTS_TOUR: TourDefinition = {
       deferredMount: true,
       experienceModes: ["adult"],
       copy: {
-        title: "Assinatura Rítmica (ms e Jitter)",
-        body: "Analise sua tendência média de timing (adiantado, no tempo ou atrasado em ms), estabilidade (jitter geral), melhor combo, Full Combos e Platinas.",
+        get title() { return translate("assinatura_ritmica_ms_e_jitter"); },
+        get body() { return translate("analise_sua_tendencia_media_de_timing_adiantado_no_tempo"); },
       },
     },
     {
@@ -86,10 +87,10 @@ export const STATS_ACHIEVEMENTS_TOUR: TourDefinition = {
       placement: "bottom",
       deferredMount: true,
       copy: {
-        title: "Filtros de Conquistas",
-        body: "Filtre suas conquistas entre Todas, Em progresso ou Concluídas para planejar rapidamente seu próximo desafio.",
-        kidsTitle: "Filtrar Medalhas 🔎",
-        kidsBody: "Veja todas as medalhas, só as que você ainda está conquistando ou as que já completou!",
+        get title() { return translate("filtros_de_conquistas"); },
+        get body() { return translate("filtre_suas_conquistas_entre_todas_em_progresso_ou_concl"); },
+        get kidsTitle() { return translate("filtrar_medalhas"); },
+        get kidsBody() { return translate("veja_todas_as_medalhas_so_as_que_voce_ainda_esta_conquis"); },
       },
     },
     {
@@ -98,10 +99,10 @@ export const STATS_ACHIEVEMENTS_TOUR: TourDefinition = {
       placement: "top",
       deferredMount: true,
       copy: {
-        title: "Medalhas Progressivas",
-        body: "Cada conquista evolui pelos níveis Bronze → Prata → Ouro → Platina com barras de progresso atualizadas automaticamente ao final das sessões.",
-        kidsTitle: "Coleção de Medalhas 🏅",
-        kidsBody: "Cada cartão mostra sua barrinha crescendo de Bronze até Platina conforme você toca!",
+        get title() { return translate("medalhas_progressivas"); },
+        get body() { return translate("cada_conquista_evolui_pelos_niveis_bronze_prata_ouro_pla"); },
+        get kidsTitle() { return translate("colecao_de_medalhas"); },
+        get kidsBody() { return translate("cada_cartao_mostra_sua_barrinha_crescendo_de_bronze_ate_"); },
       },
     },
   ],

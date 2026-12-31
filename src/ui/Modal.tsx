@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useEffect, type ReactNode } from "react";
 import { CloseIcon } from "./toolIcons";
 
@@ -29,7 +30,7 @@ export function Modal({ title, className, onClose, children }: Props) {
       >
         <div className="modal-head">
           <h2>{title}</h2>
-          <button type="button" className="btn icon-action-btn" aria-label="Fechar" title="Fechar" onClick={onClose}>
+          <button type="button" className="btn icon-action-btn" aria-label={translate("fechar")} title={translate("fechar")} onClick={onClose}>
             <CloseIcon />
           </button>
         </div>

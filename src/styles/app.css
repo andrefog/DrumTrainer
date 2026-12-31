@@ -28,8 +28,8 @@
   --earlylate: #d97706;
   --miss: #dc2626;
   --panel: var(--control);
-  --font-ui: "Trebuchet MS", "Segoe UI", sans-serif;
-  --font-display: "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-ui: "Trebuchet MS", "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans SC", "PingFang SC", sans-serif;
+  --font-display: "Trebuchet MS", "Segoe UI", "Hiragino Sans", "Noto Sans JP", "Noto Sans SC", "PingFang SC", sans-serif;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

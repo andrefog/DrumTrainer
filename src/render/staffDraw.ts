@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { RollingVisibleStep, RollingWindowResult } from "../engine/rollingLoopWindow";
 import type { WaitStatus } from "../engine/waitMode";
 import {
@@ -193,7 +194,7 @@ export function drawRollingPracticeStaff(input: RollingPracticeStaffDrawInput) {
     ctx.stroke();
 
     if (marker.barNumber != null) {
-      drawBarPill(ctx, x, staffTop - gap * 1.45, `Comp. ${marker.barNumber}`, themeDef, false);
+      drawBarPill(ctx, x, staffTop - gap * 1.45, translate("comp_4", { v0: marker.barNumber }), themeDef, false);
     }
     ctx.restore();
   }
@@ -295,7 +296,7 @@ function drawCycleBoundarySeam(
   ctx.arc(x + 7, staffTop + gap * 2.5, dotR, 0, Math.PI * 2);
   ctx.fill();
 
-  const label = barNumber != null ? `Loop ${loopNumber} · C.${barNumber}` : `Loop ${loopNumber}`;
+  const label = barNumber != null ? translate("loop_c", { loopNumber, barNumber }) : translate("loop", { loopNumber });
   drawBarPill(ctx, x, staffTop - gap * 1.45, label, themeDef, true);
   ctx.restore();
 }
@@ -583,7 +584,7 @@ function drawRollingStep(
         ctx.fillText(label, x, markY + 0.5);
       } else {
         ctx.fillStyle = displayHand === "R" ? staff.stickingR : staff.stickingL;
-        ctx.font = `${isAuto ? "italic " : ""}800 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+        ctx.font = translate("n_800_12px_ui_monospace_sfmono_regular_menlo_consolas_mo", { v0: isAuto ? "italic " : "" });
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(label, x, markY);
@@ -710,7 +711,7 @@ export function drawUpperStaff(
   }
 
   soft.onSectionLabel?.(
-    `Seção: ${section.name} · compasso ${localBar - section.startBar + 1}/${section.barCount}`,
+    translate("secao_compasso", { v0: section.name, v1: localBar - section.startBar + 1, v2: section.barCount }),
   );
 }
 

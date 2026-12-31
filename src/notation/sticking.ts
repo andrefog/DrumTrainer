@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { Hand, Note, PieceId, Score } from "../types/score";
 import { optimizeBiomechanicalSticking } from "./biomechanicalSticking";
 
@@ -15,9 +16,20 @@ export const FOOT_PIECES: ReadonlySet<string> = new Set<PieceId>(["kick", "hihat
  */
 export const HAND_LABELS_BY_LOCALE: Readonly<Record<string, Readonly<Record<Hand, string>>>> = {
   "pt-BR": { R: "D", L: "E" },
+  "pt-PT": { R: "D", L: "E" },
   pt: { R: "D", L: "E" },
   en: { R: "R", L: "L" },
+  "en-US": { R: "R", L: "L" },
   es: { R: "D", L: "I" },
+  "es-419": { R: "D", L: "I" },
+  fr: { R: "D", L: "G" },
+  "fr-FR": { R: "D", L: "G" },
+  de: { R: "R", L: "L" },
+  "de-DE": { R: "R", L: "L" },
+  ja: { R: "右", L: "左" },
+  "ja-JP": { R: "右", L: "左" },
+  "zh-Hans": { R: "右", L: "左" },
+  "zh-CN": { R: "右", L: "左" },
 };
 
 /** Fixed high-contrast color coding for Right vs Left hand (especially helpful in Kids mode). */
@@ -92,8 +104,9 @@ export function shouldTriggerAutoStickingToast(previousEnabled: boolean, nextEna
   return !previousEnabled && nextEnabled;
 }
 
-export const AUTO_STICKING_TOAST_MESSAGE =
-  "As indicações de mãos são geradas automaticamente com base em regras e podem não estar 100% corretas.";
+export function AUTO_STICKING_TOAST_MESSAGE(): string {
+  return translate("as_indicacoes_de_maos_sao_geradas_automaticamente_com_ba");
+}
 
 /** Returns true if the score/notes already carry explicit pedagogical sticking. */
 export function hasExplicitSticking(notes: readonly { hand?: Hand; stickingOrigin?: StickingOrigin }[]): boolean {

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { parseChartFile, parseChartJson } from "./chartIo";
 import { transcribeSheetImage } from "./geminiSheet";
 import { parseMidiFile } from "./midiImport";
@@ -17,11 +18,11 @@ export async function parseStudioImportFile(file: File): Promise<ChartParseResul
   if (name.endsWith(".mid") || name.endsWith(".midi")) return parseMidiFile(file);
   if (name.endsWith(".musicxml") || name.endsWith(".xml")) return parseMusicXmlFile(file);
   if (isSheetImageFile(file)) return parseSheetImage(file);
-  return { ok: false, errors: ["Formato não suportado. Use JSON, MIDI, MusicXML ou imagem PNG/JPG/WEBP."] };
+  return { ok: false, errors: [translate("formato_nao_suportado_use_json_midi_musicxml_ou_imagem_p")] };
 }
 
 async function parseSheetImage(file: File): Promise<ChartParseResult> {
-  if (file.size > 4_000_000) return { ok: false, errors: ["A imagem é grande demais (máx. 4 MB)."] };
+  if (file.size > 4_000_000) return { ok: false, errors: [translate("a_imagem_e_grande_demais_max_4_mb")] };
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
   let binary = "";

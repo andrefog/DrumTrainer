@@ -1,6 +1,6 @@
 ---
 name: drum-rhythm-trainer
-description: Permanent project rules for DrumTrainer — 3-phase roadmap, AudioContext sync, JSON score contract, Web MIDI (Alesis Nitro Pro), PT-BR UI, modular audio/MIDI/judge/render architecture. Use when building, reviewing, or extending any DrumTrainer phase.
+description: Permanent project rules for DrumTrainer — 3-phase roadmap, AudioContext sync, JSON score contract, Web MIDI (Alesis Nitro Pro), 8-language i18n catalogs, modular audio/MIDI/judge/render architecture. Use when building, reviewing, or extending any DrumTrainer phase.
 ---
 
 # DrumTrainer — Project Skill
@@ -56,7 +56,7 @@ Decouple the game engine and renderers from note origin (hand-authored presets, 
 ### 4. Code standards
 
 - **Code, identifiers, technical comments:** English.
-- **User-facing UI copy:** Brazilian Portuguese (PT-BR).
+- **User-facing UI copy:** no hardcoded user-visible text. Every new string (including `aria-label` and `title`) goes through the i18n catalogs in `src/i18n/` and is translated into all 8 languages (`pt-BR`, `pt-PT`, `en`, `es`, `fr`, `de`, `ja`, `zh-Hans`) in the same change, with English as the fallback. Internal IDs used in comparisons must never be translated text. Home language follows the device (English if unsupported). Profile language applies only inside that profile.
 - **Modular architecture (SOLID/DRY)** even inside the Phase 1 single file — separate modules/sections for:
   - Audio clock / scheduler
   - MIDI + keyboard input

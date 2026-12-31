@@ -1,9 +1,10 @@
+import { translate } from "../../i18n/runtime";
 import type { ThemeDefinition } from "../types";
 
 export const KIDS_SKY_THEME: ThemeDefinition = {
   id: "kids-sky",
-  label: "Céu Divertido",
-  shortHint: "Azul-céu alegre e colorido",
+  get label() { return translate("ceu_divertido"); },
+  get shortHint() { return translate("azul_ceu_alegre_e_colorido"); },
   category: "kids",
   colorScheme: "light",
   previewSwatches: ["#38b6ff", "#fde047", "#a855f7"],
@@ -11,10 +12,10 @@ export const KIDS_SKY_THEME: ThemeDefinition = {
   badgeText: "#38bdf8",
   badgeBorder: "rgba(56, 189, 248, 0.55)",
   surface: {
-    appBg: "linear-gradient(180deg, #38b6ff 0%, #7cd4ff 52%, #d8f3ff 100%)",
+    get appBg() { return translate("linear_gradient_180deg_38b6ff_0_7cd4ff_52_d8f3ff_100"); },
     panelBg: "rgba(255, 255, 255, 0.94)",
     cardBg: "#ffffff",
-    cardFrame: "linear-gradient(135deg, #22d3ee 0%, #38bdf8 35%, #a855f7 75%, #ec4899 100%)",
+    get cardFrame() { return translate("linear_gradient_135deg_22d3ee_0_38bdf8_35_a855f7_75_ec48"); },
     elevatedBg: "#f0f9ff",
     border: "#93c5fd",
     borderAccent: "#38bdf8",
@@ -30,11 +31,11 @@ export const KIDS_SKY_THEME: ThemeDefinition = {
   },
   brand: {
     primary: "#0369a1",
-    primaryGradient: "linear-gradient(180deg, #a855f7 0%, #6d28d9 100%)",
+    get primaryGradient() { return translate("linear_gradient_180deg_a855f7_0_6d28d9_100"); },
     primaryHover: "#075985",
     secondary: "#6d28d9",
     accent: "#f59e0b",
-    streakBg: "linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%)",
+    get streakBg() { return translate("linear_gradient_180deg_fbbf24_0_f59e0b_100"); },
     streakText: "#451a03",
     streakBorder: "#fde68a",
   },

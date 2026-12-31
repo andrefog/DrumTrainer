@@ -3,6 +3,7 @@ import {
   detectMidiSupport,
   type MidiSupportState,
 } from "../input/midiSupport";
+import { translate } from "../i18n/runtime";
 import { midiUnsupportedCopy } from "./midiUnsupportedCopy";
 import "./midiUnsupportedNotice.css";
 
@@ -115,10 +116,10 @@ export function MidiUnsupportedNotice({
             type="button"
             className="midi-unsup-btn"
             onClick={() => void copyLink()}
-            aria-label={copied ? copy.copiedLabel : "Copiar link"}
-            title={copied ? copy.copiedLabel : "Copiar link"}
+            aria-label={copied ? copy.copiedLabel : translate("copiar_link")}
+            title={copied ? copy.copiedLabel : translate("copiar_link")}
           >
-            {copied ? copy.copiedLabel : "Copiar link"}
+            {copied ? copy.copiedLabel : translate("copiar_link")}
           </button>
           <button
             type="button"
@@ -127,10 +128,10 @@ export function MidiUnsupportedNotice({
               writeBannerDismissed();
               setBannerDismissed(true);
             }}
-            aria-label="Entendi"
-            title="Entendi"
+            aria-label={translate("entendi")}
+            title={translate("entendi")}
           >
-            Entendi
+            {translate("entendi")}
           </button>
           <button
             type="button"
@@ -139,8 +140,8 @@ export function MidiUnsupportedNotice({
               writeBannerDismissed();
               setBannerDismissed(true);
             }}
-            aria-label="Dispensar aviso de MIDI"
-            title="Dispensar aviso de MIDI"
+            aria-label={translate("dispensar_aviso_de_midi")}
+            title={translate("dispensar_aviso_de_midi")}
           >
             ×
           </button>

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 /**
  * Pure PLL-style adaptive band tempo follower ("Baterista Noob").
  * Tracks recent valid drummer hits and gently nudges the band's playbackRate multiplier
@@ -68,8 +69,8 @@ export function formatBandFollowerStatus(enabled: boolean, multiplier: number): 
   }
   const label =
     deltaPct < 0
-      ? `🎸 Banda te alcançando (${deltaPct}%)`
-      : `🎸 Banda acelerando (+${deltaPct}%)`;
+      ? translate("banda_te_alcancando", { deltaPct })
+      : translate("banda_acelerando", { deltaPct });
   return {
     enabled,
     multiplier: safeMult,

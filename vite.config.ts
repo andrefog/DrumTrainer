@@ -111,6 +111,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["src/i18n/testSetup.ts"],
   },
   server: {
     port: 5173,

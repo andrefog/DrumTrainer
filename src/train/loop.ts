@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 /** Minimum A–B span so a loop cannot collapse into a click. */
 export const MIN_LOOP_SEC = 0.25;
 
@@ -70,7 +71,7 @@ export function toggleLoop(marks: LoopMarks): { marks: LoopMarks; error: string 
     return { marks: { ...marks, enabled: true }, error: null };
   }
   if (hasLoopMarks(marks)) {
-    return { marks, error: "Arraste um trecho na partitura (pelo menos 0,25 s)." };
+    return { marks, error: translate("arraste_um_trecho_na_partitura_pelo_menos_0_25_s") };
   }
   return { marks: { aSec: null, bSec: null, enabled: true }, error: null };
 }

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 /** Seconds of count-in left before the first drum note. */
 export const LEAD_IN_SEC = 2;
 
@@ -15,9 +16,9 @@ const SILENCE_RMS = 10 ** (SILENCE_DBFS / 20);
 export type StartMode = "silence" | "drums" | "beginning";
 
 export const START_MODES: { id: StartMode; label: string }[] = [
-  { id: "silence", label: "Sem silêncio inicial" },
-  { id: "drums", label: "Entrada da bateria" },
-  { id: "beginning", label: "Desde o início (0:00)" },
+  { id: "silence", get label() { return translate("sem_silencio_inicial"); } },
+  { id: "drums", get label() { return translate("entrada_da_bateria"); } },
+  { id: "beginning", get label() { return translate("desde_o_inicio_0_00"); } },
 ];
 
 /**

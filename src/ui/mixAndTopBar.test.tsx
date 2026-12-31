@@ -202,7 +202,7 @@ describe("Dynamic Mix UI, Separation Balloon & Fullscreen TopBar", () => {
       />,
     );
 
-    expect(html).toContain(`title="${NO_AUDIO_TOOLTIP}"`);
+    expect(html).toContain(`title="${NO_AUDIO_TOOLTIP()}"`);
     expect(html).toContain("disabled");
     expect(html).toContain("Bateria");
     expect(html).toContain("Sem bateria");
@@ -222,7 +222,7 @@ describe("Dynamic Mix UI, Separation Balloon & Fullscreen TopBar", () => {
 
     expect(html).toContain("Separando… segmento 4/12");
     expect(html).toContain("33%");
-    expect(html).toContain(SEPARATION_WAKE_LOCK_TIP);
+    expect(html).toContain(SEPARATION_WAKE_LOCK_TIP());
     expect(html).toContain("Tocar em MIDI agora");
     expect(html).toContain("Cancelar");
   });

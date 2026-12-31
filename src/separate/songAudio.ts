@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { parseSong } from "../song/validate";
 import type { Song, SongAudio } from "../song/types";
 
@@ -36,7 +37,7 @@ export function sameChart(a: Song, b: Song): boolean {
 }
 
 export function shellSong(fileName: string): Song {
-  const title = fileName.replace(/\.[^.]+$/, "") || "Áudio local";
+  const title = fileName.replace(/\.[^.]+$/, "") || translate("audio_local");
   return {
     version: 1,
     title,
@@ -47,6 +48,6 @@ export function shellSong(fileName: string): Song {
     timeSignatures: [{ tick: 0, numerator: 4, denominator: 4 }],
     notes: [],
     audio: chartAudioRefs(undefined, fileName),
-    source: { format: "song", fileName, warnings: ["Áudio separado no navegador. O arquivo não foi enviado."] },
+    source: { format: "song", fileName, warnings: [translate("audio_separado_no_navegador_o_arquivo_nao_foi_enviado")] },
   };
 }

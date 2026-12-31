@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import type { SavedSongEntry } from "../songs/shelf";
@@ -7,9 +8,9 @@ export type ShelfTab = "history" | "favorites";
 
 const KIND_LABEL: Record<SavedSongEntry["kind"], string> = {
   enchor: "enchor.us",
-  file: "Arquivo local",
-  local: "Editada",
-  preset: "Treino",
+  get file() { return translate("arquivo_local"); },
+  get local() { return translate("editada"); },
+  get preset() { return translate("treino"); },
 };
 
 type Props = {
@@ -43,11 +44,11 @@ export function SongShelfPanel({
 }: Props) {
   const themeDef = getThemeById(theme);
   const themeClass = `is-mode-${experienceMode} is-scheme-${themeDef.colorScheme}`;
-  const heading = tab === "favorites" ? "Favoritos" : "Histórico";
+  const heading = tab === "favorites" ? translate("favoritos") : translate("historico");
   const emptyText =
     tab === "favorites"
-      ? "Nenhuma música favorita ainda. Clique na estrela ao lado do nome da música para salvar aqui."
-      : "As últimas 10 músicas abertas aparecerão aqui.";
+      ? translate("nenhuma_musica_favorita_ainda_clique_na_estrela_ao_lado_")
+      : translate("as_ultimas_10_musicas_abertas_aparecerao_aqui");
 
   const panel = (
     <aside
@@ -60,13 +61,13 @@ export function SongShelfPanel({
         <div className="menu-results-title">
           <span>{heading}</span>
           <span className="menu-results-count">
-            {items.length} {items.length === 1 ? "música" : "músicas"}
+            {items.length} {items.length === 1 ? translate("musica_2") : translate("musicas")}
           </span>
         </div>
         <button
           type="button"
           className="menu-results-close"
-          aria-label={`Fechar ${heading.toLowerCase()}`}
+          aria-label={translate("fechar_2", { v0: heading.toLowerCase() })}
           onClick={onClose}
         >
           ✕
@@ -107,8 +108,8 @@ export function SongShelfPanel({
                   <button
                     type="button"
                     className={`menu-shelf-fav${fav ? " is-on" : ""}`}
-                    aria-label={fav ? `Remover ${entry.title} dos favoritos` : `Favoritar ${entry.title}`}
-                    title={fav ? "Remover dos favoritos" : "Favoritar"}
+                    aria-label={fav ? translate("remover_dos_favoritos_2", { v0: entry.title }) : translate("favoritar_2", { v0: entry.title })}
+                    title={fav ? translate("remover_dos_favoritos") : translate("favoritar")}
                     aria-pressed={fav}
                     onClick={() => onToggleFavorite(entry)}
                   >

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import {
   defaultAudioChoice,
   scoreAudioFromLiveFiles,
@@ -46,7 +47,7 @@ export class ChartImport {
       this.override = null;
       this.artUrl = null;
       this.artName = null;
-      this.error = caught instanceof Error ? caught.message : "Falha ao importar.";
+      this.error = caught instanceof Error ? caught.message : translate("falha_ao_importar");
     } finally {
       this.busy = false;
     }
@@ -75,7 +76,7 @@ export class ChartImport {
     try {
       return { built: this.session.build(this.track, this.difficulty) };
     } catch (caught) {
-      return { error: caught instanceof Error ? caught.message : "Falha ao montar o chart." };
+      return { error: caught instanceof Error ? caught.message : translate("falha_ao_montar_o_chart") };
     }
   }
 
@@ -94,8 +95,8 @@ export class ChartImport {
   /** Compact pill for the main screen. */
   pill(): string {
     const result = this.built();
-    if (this.error) return "Chart com erro";
-    if (!result || "error" in result) return "Sem chart";
+    if (this.error) return translate("chart_com_erro");
+    if (!result || "error" in result) return translate("sem_chart");
     const song = result.built.song;
     return song.artist ? `${song.artist} — ${song.title}` : song.title;
   }

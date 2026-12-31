@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import type { TourDefinition } from "../types";
 import { MENU_TOUR_STEPS } from "./menuTour";
 
@@ -7,7 +8,7 @@ import { MENU_TOUR_STEPS } from "./menuTour";
  */
 export const GAME_TOUR: TourDefinition = {
   id: "game",
-  label: "Tour da Tela do Jogo",
+  get label() { return translate("tour_da_tela_do_jogo"); },
   steps: [
     {
       id: "game-incoming",
@@ -15,10 +16,10 @@ export const GAME_TOUR: TourDefinition = {
       placement: "right",
       padding: 10,
       copy: {
-        title: "A Pista de Notas",
-        body: "As notas descem (3D) ou rolam (2D) seguindo o ritmo da música. Cada cor e raia representa uma peça específica da sua bateria.",
-        kidsTitle: "Olha as Notas Chegando! 🥁",
-        kidsBody: "Cada cor e caminho é uma peça da bateria! Acompanhe as notas vindo até você no ritmo da música.",
+        get title() { return translate("a_pista_de_notas"); },
+        get body() { return translate("as_notas_descem_3d_ou_rolam_2d_seguindo_o_ritmo_da_music"); },
+        get kidsTitle() { return translate("olha_as_notas_chegando"); },
+        get kidsBody() { return translate("cada_cor_e_caminho_e_uma_peca_da_bateria_acompanhe_as_no"); },
       },
     },
     {
@@ -27,10 +28,10 @@ export const GAME_TOUR: TourDefinition = {
       placement: "top",
       padding: 8,
       copy: {
-        title: "A Hora Certa de Bater (Linha de Acerto)",
-        body: "Toque o pad ou pedal exatamente quando a nota cruzar esta linha de acerto. É a referência visual do tempo exato da batida.",
-        kidsTitle: "Hora de Bater! 🎯",
-        kidsBody: "Bata na bateria bem na hora em que a nota encostar nesta linha brilhante!",
+        get title() { return translate("a_hora_certa_de_bater_linha_de_acerto"); },
+        get body() { return translate("toque_o_pad_ou_pedal_exatamente_quando_a_nota_cruzar_est"); },
+        get kidsTitle() { return translate("hora_de_bater"); },
+        get kidsBody() { return translate("bata_na_bateria_bem_na_hora_em_que_a_nota_encostar_nesta"); },
       },
     },
     {
@@ -39,10 +40,10 @@ export const GAME_TOUR: TourDefinition = {
       placement: "right",
       padding: 8,
       copy: {
-        title: "Acerto \"Bom\" e Tempo em ms",
-        body: "Esta nota amarela (#fbbf24) foi julgada como Bom porque chegou um pouco atrasada (+ms) — fora da janela de Perfeito, mas ainda dentro da tolerância. Use o valor em ms (adiantado/no tempo/atrasado) para calibrar seu groove.",
-        kidsTitle: "Acerto \"Bom\" ⭐",
-        kidsBody: "Quando a nota fica amarela como Bom, você acertou quase na mosca — só um pouquinho depois do tempo exato!",
+        get title() { return translate("acerto_bom_e_tempo_em_ms"); },
+        get body() { return translate("esta_nota_amarela_fbbf24_foi_julgada_como_bom_porque_che"); },
+        get kidsTitle() { return translate("acerto_bom"); },
+        get kidsBody() { return translate("quando_a_nota_fica_amarela_como_bom_voce_acertou_quase_n"); },
       },
     },
     {
@@ -51,10 +52,10 @@ export const GAME_TOUR: TourDefinition = {
       placement: "right",
       padding: 8,
       copy: {
-        title: "Nota Perdida (\"Errou\")",
-        body: "Quando uma nota passa pela linha sem ser tocada (ou fora da janela máxima), ela fica marcada em vermelho (#f87171) como Errou, não pontua e zera o combo atual.",
-        kidsTitle: "Ops, Escapou! 😅",
-        kidsBody: "Se a nota passar da linha sem você bater, ela fica vermelha e o combo recomeça — mas é só continuar tocando!",
+        get title() { return translate("nota_perdida_errou"); },
+        get body() { return translate("quando_uma_nota_passa_pela_linha_sem_ser_tocada_ou_fora_"); },
+        get kidsTitle() { return translate("ops_escapou"); },
+        get kidsBody() { return translate("se_a_nota_passar_da_linha_sem_voce_bater_ela_fica_vermel"); },
       },
     },
     {
@@ -62,10 +63,10 @@ export const GAME_TOUR: TourDefinition = {
       target: "game-transport",
       placement: "bottom",
       copy: {
-        title: "Transporte, Velocidade e Loop",
-        body: "Controle Play/Pause, Parar, Loop (da música inteira ou de um trecho A–B), andamento/velocidade sem mudar o tom e rigor de julgamento ou latência.",
-        kidsTitle: "Play, Velocidade e Repetir 🎵",
-        kidsBody: "Aqui você dá Play, deixa a música mais devagar para treinar ou liga o botão de repetir!",
+        get title() { return translate("transporte_velocidade_e_loop"); },
+        get body() { return translate("controle_play_pause_parar_loop_da_musica_inteira_ou_de_u"); },
+        get kidsTitle() { return translate("play_velocidade_e_repetir"); },
+        get kidsBody() { return translate("aqui_voce_da_play_deixa_a_musica_mais_devagar_para_trein"); },
       },
     },
     {
@@ -73,10 +74,10 @@ export const GAME_TOUR: TourDefinition = {
       target: "game-view-train",
       placement: "bottom",
       copy: {
-        title: "Visualização e Modo Treino",
-        body: "Alterne entre pista 3D, pista 2D ou Partitura pura, e abra/recolha a partitura auxiliar para marcar compassos e praticar trechos no Modo Treino.",
-        kidsTitle: "3D, 2D e Partitura 👀",
-        kidsBody: "Troque o jeito de ver a pista entre 3D, 2D ou Partitura quando quiser!",
+        get title() { return translate("visualizacao_e_modo_treino"); },
+        get body() { return translate("alterne_entre_pista_3d_pista_2d_ou_partitura_pura_e_abra"); },
+        get kidsTitle() { return translate("n_3d_2d_e_partitura"); },
+        get kidsBody() { return translate("troque_o_jeito_de_ver_a_pista_entre_3d_2d_ou_partitura_q"); },
       },
     },
     {
@@ -84,10 +85,10 @@ export const GAME_TOUR: TourDefinition = {
       target: "game-aux-sheet",
       placement: "left",
       copy: {
-        title: "Partitura Auxiliar",
-        body: "Acompanhe a partitura sincronizada com a pista (3D ou 2D), ancorada na lateral ou embaixo. Na lateral você também pode marcar compassos e clicar em Treinar para praticar no Modo Espera.",
-        kidsTitle: "Partitura Junto com a Pista 🎼",
-        kidsBody: "Veja as notas na partitura junto com a pista 3D ou 2D! Você pode deixá-la do lado ou embaixo.",
+        get title() { return translate("partitura_auxiliar"); },
+        get body() { return translate("acompanhe_a_partitura_sincronizada_com_a_pista_3d_ou_2d_"); },
+        get kidsTitle() { return translate("partitura_junto_com_a_pista"); },
+        get kidsBody() { return translate("veja_as_notas_na_partitura_junto_com_a_pista_3d_ou_2d_vo"); },
       },
     },
     {
@@ -95,10 +96,10 @@ export const GAME_TOUR: TourDefinition = {
       target: "game-dock",
       placement: "top",
       copy: {
-        title: "Dock da Bateria",
-        body: "Toque em qualquer peça para ouvir o som de referência ou clique no olho para silenciar/desativar peças que você ainda não quer tocar nesta música.",
-        kidsTitle: "Sua Bateria embaixo 🥁",
-        kidsBody: "Toque nas peças para ouvir o som ou desligue alguma peça se quiser tocar mais fácil!",
+        get title() { return translate("dock_da_bateria"); },
+        get body() { return translate("toque_em_qualquer_peca_para_ouvir_o_som_de_referencia_ou"); },
+        get kidsTitle() { return translate("sua_bateria_embaixo"); },
+        get kidsBody() { return translate("toque_nas_pecas_para_ouvir_o_som_ou_desligue_alguma_peca"); },
       },
     },
     {
@@ -106,10 +107,10 @@ export const GAME_TOUR: TourDefinition = {
       target: "game-combo-hud",
       placement: "right",
       copy: {
-        title: "Combo, Pontuação e Mascote",
-        body: "Acompanhe seu combo consecutivo, pontuação e a reação ao vivo do mascote conforme sua precisão nos últimos 30 segundos.",
-        kidsTitle: "Seu Mascote e Combo 🔥",
-        kidsBody: "Quanto mais notas você acertar seguidas, mais animado seu mascote fica até entrar no Modo Rock!",
+        get title() { return translate("combo_pontuacao_e_mascote"); },
+        get body() { return translate("acompanhe_seu_combo_consecutivo_pontuacao_e_a_reacao_ao_"); },
+        get kidsTitle() { return translate("seu_mascote_e_combo"); },
+        get kidsBody() { return translate("quanto_mais_notas_voce_acertar_seguidas_mais_animado_seu"); },
       },
     },
     {
@@ -117,10 +118,10 @@ export const GAME_TOUR: TourDefinition = {
       target: "game-menu-button",
       placement: "bottom",
       copy: {
-        title: "Menu Principal (☰)",
-        body: "Aqui ficam todos os outros modos do app, busca de músicas, histórico, favoritos e ajustes. Vamos abrir o menu no próximo passo para conhecer cada opção.",
-        kidsTitle: "Botão do Menu ☰",
-        kidsBody: "Aqui ficam as aulas, treinos, conquistas e troca de jogador! No próximo passo vamos abrir o menu juntos.",
+        get title() { return translate("menu_principal_2"); },
+        get body() { return translate("aqui_ficam_todos_os_outros_modos_do_app_busca_de_musicas"); },
+        get kidsTitle() { return translate("botao_do_menu"); },
+        get kidsBody() { return translate("aqui_ficam_as_aulas_treinos_conquistas_e_troca_de_jogado"); },
       },
     },
     ...MENU_TOUR_STEPS.map((step) => ({

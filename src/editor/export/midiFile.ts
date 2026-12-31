@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { encodeMidi } from "../../import/encodeMidi";
 import { laneMidiNote } from "../../song/lanes";
 import type { Song, SongNote } from "../../song/types";
@@ -22,8 +23,8 @@ export function songToMidi(song: Song): Uint8Array {
       numerator: event.numerator,
       denominator: event.denominator,
     })),
-    texts: (song.sections ?? []).map((section) => ({ tick: section.tick, text: `section ${section.name}` })),
-    tracks: [{ name: "Drums", notes }],
+    texts: (song.sections ?? []).map((section) => ({ tick: section.tick, text: translate("section", { v0: section.name }) })),
+    tracks: [{ name: translate("drums"), notes }],
   });
 }
 

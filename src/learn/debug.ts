@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { COPY } from "./copy";
 import { createLearnKit } from "./kit";
 import { seedStarterPlayers } from "./progress";
@@ -31,7 +32,7 @@ function panel(doc: Document, kit: ReturnType<typeof createLearnKit>): HTMLEleme
     "width:220px",
     "max-height:40vh",
     "overflow:auto",
-    "padding:8px 10px",
+    translate("padding_8px_10px"),
     "border-radius:8px",
     "background:#111827",
     "color:#f9fafb",

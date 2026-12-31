@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { readMigratedItem } from "../prefs/legacyProductStorage";
 import type { PieceId } from "../types/score";
 
@@ -177,16 +178,16 @@ export type MidiStatus = "unsupported" | "denied" | "error" | "disconnected" | "
 export function midiStatusLabel(status: MidiStatus): string {
   switch (status) {
     case "connected":
-      return "Conectado";
+      return translate("conectado");
     case "available":
-      return "Disponível";
+      return translate("disponivel");
     case "denied":
-      return "Permissão negada";
+      return translate("permissao_negada");
     case "error":
-      return "Erro ao conectar MIDI";
+      return translate("erro_ao_conectar_midi");
     case "unsupported":
-      return "Web MIDI indisponível";
+      return translate("web_midi_indisponivel");
     default:
-      return "Desconectado";
+      return translate("desconectado");
   }
 }

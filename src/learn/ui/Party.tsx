@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ThemeBackdrop } from "../../theme/ThemeBackdrop";
 import {
@@ -113,7 +114,7 @@ export function Party({
     window.clearTimeout(mascotTimerRef.current);
     queueMicrotask(() => setBouncingMascot(true));
     mascotTimerRef.current = window.setTimeout(() => setBouncingMascot(false), 460);
-    showToast(`🤘 ${mascotName} arrasou na bateria hoje!`);
+    showToast(translate("arrasou_na_bateria_hoje", { mascotName }));
   }, [mascotName, showToast]);
 
   return (
@@ -172,8 +173,8 @@ export function PartyView({
       : "party-title";
 
   const subtitle = profileName.trim()
-    ? `Você praticou muito bem hoje, ${profileName.trim()}!`
-    : "Você praticou muito bem hoje!";
+    ? translate("voce_praticou_muito_bem_hoje_2", { v0: profileName.trim() })
+    : translate("voce_praticou_muito_bem_hoje");
 
   const rootVars = themeCssVariables(themeDef) as React.CSSProperties;
 
@@ -227,7 +228,7 @@ export function PartyView({
           </div>
 
           <div className="party-title-col">
-            <h1 className={titleClass}>{isKidsCategory ? "HORA DE DESCANSAR!" : "Hora de descansar"}</h1>
+            <h1 className={titleClass}>{isKidsCategory ? translate("hora_de_descansar_2") : translate("hora_de_descansar")}</h1>
             <div className="party-subtitle-wrap">
               {isKidsCategory ? (
                 <div className="party-kids-ribbon">
@@ -262,12 +263,12 @@ export function PartyView({
           </div>
 
           <div className="party-card-frame">
-            <section className="party-card-inner" aria-label="Resumo da prática de hoje">
+            <section className="party-card-inner" aria-label={translate("resumo_da_pratica_de_hoje")}>
               {/* 1. Compact Top Summary + 3 Golden Stars */}
               <div className="party-summary-head">
                 <div className="party-headline">{summary.headline}</div>
 
-                <div className="party-stars-row" aria-label={`${summary.stars} de 3 estrelas`}>
+                <div className="party-stars-row" aria-label={translate("de_3_estrelas_2", { v0: summary.stars })}>
                   {[0, 1, 2].map((index) => {
                     const filled = index < summary.stars;
                     const grad = `url(#${starGradId}-${index})`;
@@ -317,12 +318,12 @@ export function PartyView({
 
               {/* 2. Stickers Album Grid */}
               <div className="party-stickers-section">
-                <h2 className="party-section-title">Álbum de Adesivos Ganhos Hoje! 🎨</h2>
+                <h2 className="party-section-title">{translate("album_de_adesivos_ganhos_hoje")}</h2>
 
                 {summary.stickerGridLayout === "empty" ? (
                   <div className="party-empty-stickers" data-testid="party-empty-stickers">
                     <p>
-                      🥁 Treino rápido concluído! Na próxima sessão, complete uma lição para ganhar novos adesivos no álbum.
+                      {translate("treino_rapido_concluido_na_proxima_sessao_complete_uma_l")}
                     </p>
                   </div>
                 ) : (
@@ -367,7 +368,7 @@ export function PartyView({
               {/* 3. Unlocked Units (hidden when empty) */}
               {summary.units.length > 0 ? (
                 <div className="party-units-section" data-testid="party-units-section">
-                  <h2 className="party-section-title">Novas Unidades Desbloqueadas! 🚀</h2>
+                  <h2 className="party-section-title">{translate("novas_unidades_desbloqueadas")}</h2>
                   <div
                     className={`party-units-grid ${summary.units.length === 1 ? "is-single" : "is-multi"}`}
                   >

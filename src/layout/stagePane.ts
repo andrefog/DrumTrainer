@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 export const SIDE_BY_SIDE_MIN_WIDTH = 1100;
 
 export type StagePane = "both" | "sheet" | "highway";
@@ -28,7 +29,7 @@ export function toggleSheet(pane: StagePane): StagePane {
 }
 
 export function sheetToggleLabel(pane: StagePane): string {
-  return pane === "highway" ? "Mostrar partitura" : "Ocultar partitura";
+  return pane === "highway" ? translate("mostrar_partitura") : translate("ocultar_partitura");
 }
 
 export function cyclePane(pane: StagePane): StagePane {
@@ -38,7 +39,7 @@ export function cyclePane(pane: StagePane): StagePane {
 }
 
 export function paneLabel(pane: StagePane): string {
-  if (pane === "both") return "Partitura e pista";
-  if (pane === "sheet") return "Só partitura";
-  return "Só pista";
+  if (pane === "both") return translate("partitura_e_pista");
+  if (pane === "sheet") return translate("so_partitura");
+  return translate("so_pista");
 }

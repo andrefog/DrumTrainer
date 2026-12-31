@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { defineModule } from "../factory";
 import { cell, hatEighths, layer, swingHat, swingRide } from "../patterns";
 
@@ -119,16 +120,16 @@ const threeBirds = [
 export const MODULE_5 = defineModule(
   {
     id: "m5",
-    title: "Grooves por Estilo",
-    description: "Funk, shuffle, blues, reggae, bossa, samba, valsa, 6/8, jazz e baião.",
+    get title() { return translate("grooves_por_estilo"); },
+    get description() { return translate("funk_shuffle_blues_reggae_bossa_samba_valsa_6_8_jazz_e_b"); },
     order: 6,
     unlockStickerId: "sticker-unidade-estilos",
   },
   [
     {
       id: "funk-facil",
-      title: "Funk com Fantasminhas",
-      description: "Chimbal miúdo, bumbo sincopado e fantasmas na caixa.",
+      get title() { return translate("funk_com_fantasminhas_2"); },
+      get description() { return translate("chimbal_miudo_bumbo_sincopado_e_fantasmas_na_caixa"); },
       badge: "funk",
       bpmMin: 88,
       bpmTarget: 98,
@@ -136,8 +137,8 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "shuffle-facil",
-      title: "Shuffle Clássico",
-      description: "Ride em tercinas, bumbo e caixa no lugar do rock.",
+      get title() { return translate("shuffle_classico"); },
+      get description() { return translate("ride_em_tercinas_bumbo_e_caixa_no_lugar_do_rock"); },
       badge: "shuffle",
       bpmMin: 96,
       bpmTarget: 108,
@@ -145,8 +146,8 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "m5-half-shuffle",
-      title: "Half-Time Shuffle (Purdie / Rosanna)",
-      description: "Caixa no 3, fantasmas no swing e bumbo no 1.",
+      get title() { return translate("half_time_shuffle_purdie_rosanna"); },
+      get description() { return translate("caixa_no_3_fantasmas_no_swing_e_bumbo_no_1"); },
       badge: "shuffle",
       bpmMin: 76,
       bpmTarget: 96,
@@ -155,8 +156,8 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "m5-blues-128",
-      title: "Blues Lento em 12/8",
-      description: "Doze colcheias no ride, caixa no 4 e no 10.",
+      get title() { return translate("blues_lento_em_12_8"); },
+      get description() { return translate("doze_colcheias_no_ride_caixa_no_4_e_no_10"); },
       badge: "12/8",
       bpmMin: 56,
       bpmTarget: 76,
@@ -166,8 +167,8 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "m5-one-drop",
-      title: "Reggae One-Drop",
-      description: "O tempo 1 fica vazio. Bumbo e caixa caem juntos no 3.",
+      get title() { return translate("reggae_one_drop"); },
+      get description() { return translate("o_tempo_1_fica_vazio_bumbo_e_caixa_caem_juntos_no_3"); },
       badge: "reggae",
       bpmMin: 70,
       bpmTarget: 88,
@@ -176,8 +177,8 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "bossa-facil",
-      title: "Bossa Nova no Kit",
-      description: "Ride leve, bumbo e caixa macia, sem pesar a mão.",
+      get title() { return translate("bossa_nova_no_kit"); },
+      get description() { return translate("ride_leve_bumbo_e_caixa_macia_sem_pesar_a_mao"); },
       badge: "bossa",
       bpmMin: 112,
       bpmTarget: 124,
@@ -185,8 +186,8 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "pegada-superstition",
-      title: "Pegada de Música: Superstition — funk",
-      description: "Bumbo nos quatro tempos, chimbal funk em semicolcheias, caixa no 2 e no 4 e virada com chimbal aberto.",
+      get title() { return translate("pegada_de_musica_superstition_funk"); },
+      get description() { return translate("bumbo_nos_quatro_tempos_chimbal_funk_em_semicolcheias_ca"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 98,
@@ -196,8 +197,8 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "samba-facil",
-      title: "Samba Básico no Kit",
-      description: "Telecoteco na caixa, bumbo no 2 e no 4, chimbal em colcheias.",
+      get title() { return translate("samba_basico_no_kit"); },
+      get description() { return translate("telecoteco_na_caixa_bumbo_no_2_e_no_4_chimbal_em_colchei"); },
       badge: "samba",
       bpmMin: 96,
       bpmTarget: 108,
@@ -205,8 +206,8 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "valsa-facil",
-      title: "Valsa em 3/4",
-      description: "Três tempos: bumbo no 1, caixa no 2 e no 3.",
+      get title() { return translate("valsa_em_3_4"); },
+      get description() { return translate("tres_tempos_bumbo_no_1_caixa_no_2_e_no_3"); },
       badge: "valsa",
       bpmMin: 96,
       bpmTarget: 120,
@@ -215,8 +216,8 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "seis-facil",
-      title: "Balada em 6/8",
-      description: "Dois tempos grandes, cada um com três colcheias.",
+      get title() { return translate("balada_em_6_8"); },
+      get description() { return translate("dois_tempos_grandes_cada_um_com_tres_colcheias"); },
       badge: "6/8",
       bpmMin: 84,
       bpmTarget: 104,
@@ -225,8 +226,8 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "m5-jazz-ride",
-      title: "Swing / Jazz Ride Pattern",
-      description: "O desenho clássico do ride com o pedal do chimbal no 2 e no 4.",
+      get title() { return translate("swing_jazz_ride_pattern"); },
+      get description() { return translate("o_desenho_classico_do_ride_com_o_pedal_do_chimbal_no_2_e"); },
       badge: "jazz",
       bpmMin: 100,
       bpmTarget: 140,
@@ -235,9 +236,9 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "m5-baiao",
-      title: "Baião / Groove Latino",
-      description: "Bumbo no 1 e no 'a' do 1, surdo no meio, caixa respondendo.",
-      badge: "baião",
+      get title() { return translate("baiao_groove_latino"); },
+      get description() { return translate("bumbo_no_1_e_no_a_do_1_surdo_no_meio_caixa_respondendo"); },
+      get badge() { return translate("baiao"); },
       bpmMin: 96,
       bpmTarget: 120,
       bars: 4,
@@ -245,8 +246,8 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "pegada-rosanna",
-      title: "Pegada de Música: Rosanna — half-time shuffle",
-      description: "Half-time shuffle no chimbal (não no ride): caixa no 3, fantasmas nas tercinas e bumbo 1, 2-let, 4-let.",
+      get title() { return translate("pegada_de_musica_rosanna_half_time_shuffle"); },
+      get description() { return translate("half_time_shuffle_no_chimbal_nao_no_ride_caixa_no_3_fant"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 82,
@@ -256,8 +257,8 @@ export const MODULE_5 = defineModule(
     },
     {
       id: "pegada-three-little-birds",
-      title: "Pegada de Música: Three Little Birds — one-drop",
-      description: "One-drop: o tempo 1 fica vazio, bumbo e caixa caem juntos no 3, chimbal abrindo nos contratempos.",
+      get title() { return translate("pegada_de_musica_three_little_birds_one_drop"); },
+      get description() { return translate("one_drop_o_tempo_1_fica_vazio_bumbo_e_caixa_caem_juntos_"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 72,
