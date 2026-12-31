@@ -1,5 +1,6 @@
 import type { CatalogChart, ChartRequestRecord } from "./types";
 import { chartFromRow, requestFromRow, type ChartRow, type RequestRow } from "./rows";
+import { catalogRowMatchesNeedles, catalogSearchNeedles } from "./searchQuery";
 import { likeContains } from "./validate";
 
 /** In-memory stand-in for unit tests. Production uses D1. */
@@ -8,9 +9,9 @@ export class MemoryCatalogStore {
   requests: RequestRow[] = [];
 
   searchCharts(query: string, limit: number): CatalogChart[] {
-    const needle = query.toLowerCase();
+    const needles = catalogSearchNeedles(query);
     return this.charts
-      .filter((row) => row.title.toLowerCase().includes(needle) || row.artist.toLowerCase().includes(needle))
+      .filter((row) => catalogRowMatchesNeedles(row.title, row.artist, needles))
       .slice(0, limit)
       .map(chartFromRow);
   }
