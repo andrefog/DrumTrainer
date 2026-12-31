@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { handleAdminListRequests, handleAdminUploadChart, handleCatalogFile, handleCreateRequest } from "./handlers";
+import { handleAdminListRequests, handleAdminUploadChart, handleCatalogFile, handleCreateRequest, handleMusicLookup } from "./handlers";
 import { resetRateLimitForTests } from "./rateLimit";
 import { authorizeAdmin, tokensMatch } from "./token";
 import type { CatalogEnv, D1DatabaseLike, D1PreparedLike } from "./types";
@@ -150,5 +150,42 @@ describe("missing chart storage", () => {
     );
     expect(upload.status).toBe(503);
     expect(await upload.json()).toEqual({ error: "storage_unavailable" });
+  });
+});
+
+describe("music lookup handler", () => {
+  it("returns Audioslave hits for the title-case query", async () => {
+    const fetchImpl = async () =>
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              trackId: 208294773,
+              trackName: "Show Me How to Live",
+              artistName: "Audioslave",
+              collectionName: "Audioslave",
+              artworkUrl100: "https://example.com/cover.jpg",
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "text/javascript" } },
+      );
+    const response = await handleMusicLookup(
+      new Request("https://drumtrainer.test/api/music-lookup?q=Show%20Me%20How%20to%20Live"),
+      fetchImpl as typeof fetch,
+    );
+    expect(response.status).toBe(200);
+    const payload = (await response.json()) as { hits: Array<{ title: string; artist: string }> };
+    expect(payload.hits[0]).toMatchObject({ title: "Show Me How to Live", artist: "Audioslave" });
+  });
+
+  it("returns lookup_unavailable when iTunes keeps failing", async () => {
+    const fetchImpl = async () => new Response("blocked", { status: 403 });
+    const response = await handleMusicLookup(
+      new Request("https://drumtrainer.test/api/music-lookup?q=Show%20Me%20How%20to%20Live"),
+      fetchImpl as typeof fetch,
+    );
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "lookup_unavailable" });
   });
 });
