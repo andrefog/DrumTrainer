@@ -1,8 +1,9 @@
-declare const __APP_VERSION__: string | undefined;
+/** Injected by Vite from `package.json`, the only place where the version is set. */
+declare const __APP_VERSION__: string;
 declare const __APP_BUILD_COMMIT__: string | undefined;
 declare const __APP_BUILD_TIME__: string | undefined;
 
-export const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.2.0";
+export const APP_VERSION = __APP_VERSION__;
 export const APP_BUILD_COMMIT =
   typeof __APP_BUILD_COMMIT__ === "string" && __APP_BUILD_COMMIT__.trim()
     ? __APP_BUILD_COMMIT__.trim()

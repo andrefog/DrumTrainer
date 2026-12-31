@@ -64,6 +64,8 @@ describe("Profile name input placeholder & accessibility", () => {
       />,
     );
 
+    expect(createHtml).toMatch(/<footer class="start-footer">.*data-build-stamp/s);
+
     const createInputMatch = createHtml.match(/<input[^>]*aria-label="Nome do baterista"[^>]*>/);
     expect(createInputMatch).not.toBeNull();
     const createInput = createInputMatch![0];
