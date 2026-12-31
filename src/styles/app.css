@@ -4635,9 +4635,9 @@ html[data-experience-mode="kids"] {
   overflow: hidden;
   background: linear-gradient(
     180deg,
-    var(--dt-hw-track-top, #8ecbff) 0%,
-    var(--dt-hw-track-mid, #5b8ef2) 55%,
-    var(--dt-hw-track-bottom, #3a62d6) 100%
+    var(--dt-hw-sky-top, #8ecbff) 0%,
+    var(--dt-hw-sky-mid, #5b8ef2) 55%,
+    var(--dt-hw-sky-bottom, #3a62d6) 100%
   );
 }
 [data-experience-mode="kids"] .stage-split[data-pane="both"][data-axis="row"] {

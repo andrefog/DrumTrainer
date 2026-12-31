@@ -126,6 +126,12 @@ describe("central theme registry & design tokens", () => {
     expect(props.get("--dt-ctrl-secondary-text")).toBe(pink.controls.secondaryText);
     expect(props.get("--dt-staff-line")).toBe(pink.staff.lineColor);
     expect(props.get("--dt-highway-hitline")).toBe(pink.highway.hitLine);
+    expect(props.get("--dt-hw-sky-top")).toBe(pink.highway.skyTop);
+    expect(props.get("--dt-hw-sky-mid")).toBe(pink.highway.skyMid);
+    expect(props.get("--dt-hw-sky-bottom")).toBe(pink.highway.skyBottom);
+    expect(props.get("--dt-hw-track-top")).toBe(pink.highway.trackGradTop);
+    expect(props.get("--dt-hw-track-mid")).toBe(pink.highway.trackGradMid);
+    expect(props.get("--dt-hw-track-bottom")).toBe(pink.highway.trackGradBottom);
     expect(props.get("--dt-judge-platinum")).toBe(pink.judgement.platinum);
     expect(props.get("--dt-scrollbar-track")).toBe(pink.scrollbar.track);
     expect(props.get("--dt-scrollbar-thumb")).toBe(pink.scrollbar.thumb);
@@ -171,6 +177,10 @@ describe("central theme registry & design tokens", () => {
 
     for (const theme of getAllThemes()) {
       const vars = themeCssVariables(theme);
+      expect(vars["--dt-hw-sky-top"]).toBe(theme.highway.skyTop);
+      expect(vars["--dt-hw-sky-mid"]).toBe(theme.highway.skyMid ?? theme.highway.skyBottom);
+      expect(vars["--dt-hw-sky-bottom"]).toBe(theme.highway.skyBottom);
+      expect(vars["--dt-hw-track-top"]).toBe(theme.highway.trackGradTop);
       expect(vars["--accent-ink"]).toBe(theme.text.onPrimary);
       expect(
         contrastRatio(vars["--accent-ink"], theme.legacyTokens.accent),
