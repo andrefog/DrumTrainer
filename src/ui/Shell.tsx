@@ -488,6 +488,7 @@ export function Shell() {
             title: song.title || firstFile?.name || "Sem título",
             artist: song.artist ?? "",
             fileName: firstFile?.name,
+            albumArtUrl: trainer.importer.artUrl,
           });
     const savedPrefs = opts?.existingEntry?.prefs ?? shelf.entryById(entry.id)?.prefs;
     await trainer.openImported(song, trainer.importer.playback(), savedPrefs);

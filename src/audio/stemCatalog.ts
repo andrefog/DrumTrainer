@@ -1,4 +1,4 @@
-import type { ScoreAudio, StemId } from "../types/score";
+import type { ScoreAudio, ScoreStemLayer, StemId } from "../types/score";
 
 export type StemMuteState = Record<StemId, boolean>;
 
@@ -10,7 +10,7 @@ export const DEFAULT_STEM_MUTE: StemMuteState = {
   drums: true,
 };
 
-export const STEM_URL_KEYS: Record<StemId, keyof ScoreAudio> = {
+export const STEM_URL_KEYS: Record<StemId, "drums" | "bass" | "other" | "vocals"> = {
   drums: "drums",
   bass: "bass",
   other: "other",
@@ -25,6 +25,7 @@ export const MIXER_STEM_IDS: StemId[] = ["vocals", "bass", "other", "drums"];
  */
 export function scoreHasMixerAudio(audio: ScoreAudio | null | undefined): boolean {
   if (!audio) return false;
+  if (audio.layers && audio.layers.length >= 1) return true;
   const named = MIXER_STEM_IDS.map((id) => audio[STEM_URL_KEYS[id]]).filter(
     (url): url is string => typeof url === "string" && url.length > 0,
   );
@@ -41,8 +42,13 @@ export function distinctFullMix(audio: ScoreAudio, entries: { url: string }[]): 
   return audio.backing;
 }
 
-export function stemEntries(audio: ScoreAudio): { id: StemId; url: string }[] {
-  const entries: { id: StemId; url: string }[] = [];
+export function stemEntries(audio: ScoreAudio): { id: StemId; url: string; name?: string }[] {
+  if (audio.layers?.length) {
+    return audio.layers
+      .filter((layer): layer is ScoreStemLayer => Boolean(layer.url))
+      .map((layer) => ({ id: layer.bus, url: layer.url, name: layer.name }));
+  }
+  const entries: { id: StemId; url: string; name?: string }[] = [];
   for (const id of MIXER_STEM_IDS) {
     const url = audio[STEM_URL_KEYS[id]];
     if (url) entries.push({ id, url });

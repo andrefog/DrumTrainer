@@ -21,6 +21,13 @@ import { planStemStart } from "./stemSync";
 /** Master headroom before the soft limiter so summed stems + synth never clip digitally. */
 const MASTER_HEADROOM = 0.85;
 
+type LoadedLayer = {
+  key: string;
+  name: string;
+  bus: StemId;
+  buffer: AudioBuffer;
+};
+
 export {
   DEFAULT_STEM_MUTE,
   playbackSkipReason,
@@ -36,8 +43,9 @@ export class StemMixer {
   private clock: AudioClock;
   private router: StemRouter;
   private buffers = new Map<StemId, AudioBuffer>();
+  private layers: LoadedLayer[] = [];
   private gains = new Map<StemId, GainNode>();
-  private sources = new Map<StemId, AudioBufferSourceNode>();
+  private sources = new Map<string, AudioBufferSourceNode>();
   private fullMixBuffer: AudioBuffer | null = null;
   private master: GainNode | null = null;
   private stretcher = new StretchPlayer();
@@ -70,15 +78,22 @@ export class StemMixer {
   }
 
   hasStems(): boolean {
-    return MIXER_STEM_IDS.some((id) => this.buffers.has(id));
+    return this.layers.length > 0 || MIXER_STEM_IDS.some((id) => this.buffers.has(id));
   }
 
   hasMixerStems(): boolean {
+    if (this.layers.length >= 2) return true;
     return MIXER_STEM_IDS.filter((id) => this.buffers.has(id)).length >= 2;
   }
 
   loadedStemIds(): StemId[] {
+    const present = new Set(this.layers.map((layer) => layer.bus));
+    if (present.size) return MIXER_STEM_IDS.filter((id) => present.has(id));
     return MIXER_STEM_IDS.filter((id) => this.buffers.has(id));
+  }
+
+  loadedLayerNames(): string[] {
+    return this.layers.map((layer) => layer.name);
   }
 
   hasFullMix(): boolean {
@@ -86,7 +101,7 @@ export class StemMixer {
   }
 
   hasPlayableAudio(): boolean {
-    return this.fullMixBuffer != null || this.buffers.size > 0;
+    return this.fullMixBuffer != null || this.layers.length > 0 || this.buffers.size > 0;
   }
 
   /** Returns a decoded AudioBuffer suitable for Practice Mode song accompaniment. */
@@ -99,7 +114,7 @@ export class StemMixer {
       const stereo = sumStereoStems(inputs, ctx.sampleRate);
       if (stereo) return stereoToBuffer(ctx, stereo, ctx.sampleRate);
     }
-    const first = this.buffers.values().next().value;
+    const first = this.layers[0]?.buffer ?? this.buffers.values().next().value;
     return first ?? null;
   }
 
@@ -122,9 +137,11 @@ export class StemMixer {
       return false;
     }
     const entries = stemEntries(audio);
-    const fullMixUrl = distinctFullMix(audio, entries);
-    const key = `${entries.map((entry) => `${entry.id}:${entry.url}`).join("|")}|full:${fullMixUrl ?? ""}`;
-    if (key !== "|full:" && key === this.decodedKey && (this.buffers.size || this.fullMixBuffer)) return this.hasMixerStems();
+    const fullMixUrl = audio.layers?.length ? null : distinctFullMix(audio, entries);
+    const key = `${entries.map((entry) => `${entry.id}:${entry.name ?? ""}:${entry.url}`).join("|")}|full:${fullMixUrl ?? ""}`;
+    if (key !== "|full:" && key === this.decodedKey && (this.layers.length || this.buffers.size || this.fullMixBuffer)) {
+      return this.hasMixerStems();
+    }
 
     this.dropLoadedAudio();
     if (generation !== this.loadGeneration) return false;
@@ -132,9 +149,10 @@ export class StemMixer {
 
     const failures: string[] = [];
     await Promise.all([
-      ...entries.map(async ({ id, url }) => {
-        const buf = await this.decodeUrl(url, generation, failures, id);
-        if (buf && generation === this.loadGeneration) this.buffers.set(id, buf);
+      ...entries.map(async ({ id, url, name }, index) => {
+        const label = name || id;
+        const buf = await this.decodeUrl(url, generation, failures, label);
+        if (buf && generation === this.loadGeneration) this.addLayer(id, label, buf, `${id}:${index}:${label}`);
       }),
       (async () => {
         if (!fullMixUrl) return;
@@ -206,7 +224,7 @@ export class StemMixer {
   loadUserBacking(buffer: AudioBuffer, name: string) {
     this.loadGeneration += 1;
     this.dropLoadedAudio();
-    this.buffers.set("other", buffer);
+    this.addLayer("other", name, buffer, "other:user");
     this.userBackingName = name;
     this.router.reset(DEFAULT_STEM_MUTE);
     this.router.setMuted("other", false);
@@ -238,7 +256,7 @@ export class StemMixer {
     const ctx = this.clock.ensure();
     const put = (id: StemId, stereo?: Stereo) => {
       if (!stereo) return;
-      this.buffers.set(id, stereoToBuffer(ctx, stereo, parts.sampleRate));
+      this.addLayer(id, id, stereoToBuffer(ctx, stereo, parts.sampleRate), `${id}:local`);
     };
     if (parts.bass || parts.other || parts.vocals) {
       put("bass", parts.bass);
@@ -261,12 +279,32 @@ export class StemMixer {
 
   longestDuration(): number {
     let longest = this.fullMixBuffer?.duration ?? 0;
+    for (const layer of this.layers) longest = Math.max(longest, layer.buffer.duration);
     for (const buffer of this.buffers.values()) longest = Math.max(longest, buffer.duration);
     return longest;
   }
 
+  /** Attach already-decoded stems. Used by tests and by the package loader after decode. */
+  loadDecodedLayers(layers: { name: string; bus: StemId; buffer: AudioBuffer }[]) {
+    this.loadGeneration += 1;
+    this.dropLoadedAudio();
+    layers.forEach((layer, index) => {
+      this.addLayer(layer.bus, layer.name, layer.buffer, `${layer.bus}:${index}:${layer.name}`);
+    });
+    this.decodedKey = "decoded";
+    this.playbackError = this.layers.length ? null : "A separação não gerou áudio para tocar.";
+    this.ensureGraph();
+    if (this.clock.playing && !this.clock.paused) this.syncToTransport();
+  }
+
+  release() {
+    this.loadGeneration += 1;
+    this.dropLoadedAudio();
+    this.disconnectGraph();
+  }
+
   syncToTransport() {
-    if (!this.buffers.size && !this.fullMixBuffer) return;
+    if (!this.layers.length && !this.buffers.size && !this.fullMixBuffer) return;
     if (!this.clock.playing || this.clock.paused) {
       this.stopSources();
       return;
@@ -279,7 +317,7 @@ export class StemMixer {
    * Uses the cached AudioWorklet stretcher for glitch-free instant BPM updates when already stretched.
    */
   syncLiveRate() {
-    if (!this.buffers.size && !this.fullMixBuffer) return;
+    if (!this.layers.length && !this.buffers.size && !this.fullMixBuffer) return;
     if (!this.clock.playing || this.clock.paused) return;
     const rate = clampSpeed(this.clock.playbackRate);
     const ctx = this.clock.ctx;
@@ -310,7 +348,7 @@ export class StemMixer {
   }
 
   private noteDecode(entryCount: number, failures: string[], key: string) {
-    if (!this.buffers.size && (failures.length || entryCount)) {
+    if (!this.layers.length && !this.buffers.size && (failures.length || entryCount)) {
       this.playbackError = `Não foi possível decodificar o áudio (${failures.join("; ") || "formato não suportado"}). Nada será tocado além do metrônomo.`;
     } else if (failures.length) {
       this.playbackError = `Algumas faixas não abriram: ${failures.join("; ")}.`;
@@ -338,7 +376,8 @@ export class StemMixer {
         this.master.connect(this.clock.outputNode());
       }
     }
-    for (const id of this.buffers.keys()) {
+    const buses = new Set<StemId>([...this.buffers.keys(), ...this.layers.map((layer) => layer.bus)]);
+    for (const id of buses) {
       if (!this.gains.has(id)) {
         const gain = ctx.createGain();
         gain.connect(this.master);
@@ -416,7 +455,7 @@ export class StemMixer {
     const rate = clampSpeed(this.clock.playbackRate);
     const playable = this.router.fullMixEnabled && this.fullMixBuffer
       ? [this.fullMixBuffer.duration]
-      : [...this.buffers.values()].map((buf) => buf.duration);
+      : (this.layers.length ? this.layers.map((layer) => layer.buffer.duration) : [...this.buffers.values()].map((buf) => buf.duration));
     const anchorBeat =
       this.clock.silentBeforeBeat != null && beat < this.clock.silentBeforeBeat
         ? this.clock.silentBeforeBeat
@@ -503,7 +542,7 @@ export class StemMixer {
   ) {
     this.stopNativeSources();
     let started = 0;
-    const startOne = (sourceId: StemId, buf: AudioBuffer, gain: GainNode) => {
+    const startOne = (sourceId: string, buf: AudioBuffer, gain: GainNode) => {
       if (offsetSec >= buf.duration) return;
       try {
         const src = ctx.createBufferSource();
@@ -525,6 +564,11 @@ export class StemMixer {
     };
     if (this.router.fullMixEnabled && this.fullMixBuffer) {
       startOne("vocals", this.fullMixBuffer, this.fullMixGain(ctx));
+    } else if (this.layers.length) {
+      for (const layer of this.layers) {
+        const gain = this.gains.get(layer.bus);
+        if (gain) startOne(layer.key, layer.buffer, gain);
+      }
     } else {
       for (const [id, buf] of this.buffers) {
         const gain = this.gains.get(id);
@@ -532,7 +576,7 @@ export class StemMixer {
       }
     }
     if (started > 0) this.playbackError = null;
-    else if (!this.playbackError && (this.buffers.size || this.fullMixBuffer)) {
+    else if (!this.playbackError && (this.layers.length || this.buffers.size || this.fullMixBuffer)) {
       this.playbackError = "Nenhum áudio entrou no relógio.";
     }
     this.playing = started > 0;
@@ -560,6 +604,13 @@ export class StemMixer {
         : [];
     }
     const inputs: StemBufferInput[] = [];
+    if (this.layers.length) {
+      for (const layer of this.layers) {
+        const gain = this.router.gainFor(layer.bus);
+        if (gain > 1e-4) inputs.push({ buffer: layer.buffer, gain });
+      }
+      return inputs;
+    }
     for (const id of MIXER_STEM_IDS) {
       const buffer = this.buffers.get(id);
       if (!buffer) continue;
@@ -576,6 +627,12 @@ export class StemMixer {
   private currentMixKey(): string {
     if (this.router.fullMixEnabled && this.fullMixBuffer) {
       return `g${this.loadGeneration}:full:${this.router.fullMixVolume.toFixed(3)}:${this.fullMixBuffer.length}:${this.fullMixBuffer.sampleRate}`;
+    }
+    if (this.layers.length) {
+      const parts = this.layers.map(
+        (layer) => `${layer.key}:${this.router.gainFor(layer.bus).toFixed(3)}:${layer.buffer.length}`,
+      );
+      return `g${this.loadGeneration}:${parts.join("|")}`;
     }
     const parts = MIXER_STEM_IDS.map((id) => {
       const buf = this.buffers.get(id);
@@ -597,8 +654,16 @@ export class StemMixer {
       }
       const raw = await res.arrayBuffer();
       if (generation !== this.loadGeneration) return null;
+      if (!raw.byteLength) {
+        failures.push(`${label}: faixa vazia`);
+        return null;
+      }
       const buf = await this.clock.ensure().decodeAudioData(raw.slice(0));
       if (generation !== this.loadGeneration) return null;
+      if (!buf.length) {
+        failures.push(`${label}: faixa vazia`);
+        return null;
+      }
       return buf;
     } catch (err) {
       const detail = err instanceof Error ? err.message : "falha ao decodificar";
@@ -610,8 +675,10 @@ export class StemMixer {
   private dropLoadedAudio() {
     this.stopSources();
     this.stretcher.invalidate();
+    this.disconnectGraph();
     this.lastStretchMixKey = "";
     this.buffers.clear();
+    this.layers = [];
     this.fullMixBuffer = null;
     this.router.fullMixEnabled = false;
     this.userBackingName = "";
@@ -622,17 +689,54 @@ export class StemMixer {
 
   private mixForSilence(): { samples: Float32Array; sampleRate: number } | null {
     if (this.fullMixBuffer && this.fullMixBuffer.length > 1) return monoPrefix(this.fullMixBuffer);
-    const parts = [...this.buffers.values()].filter((buffer) => buffer.length > 1);
+    const parts = (this.layers.length ? this.layers.map((layer) => layer.buffer) : [...this.buffers.values()]).filter(
+      (buffer) => buffer.length > 1,
+    );
     if (!parts.length) return null;
-    if (parts.length === 1) return monoPrefix(parts[0]);
+    if (parts.length === 1) return monoPrefix(parts[0]!);
     return sumMono(parts);
   }
 
   private mixForAlignment(): { samples: Float32Array; sampleRate: number; kind: "drums" | "raw" } | null {
+    const drumLayers = this.layers.filter((layer) => layer.bus === "drums").map((layer) => layer.buffer);
+    if (drumLayers.length === 1 && drumLayers[0]!.length > 1) return { ...monoPrefix(drumLayers[0]!), kind: "drums" };
+    if (drumLayers.length > 1) return { ...sumMono(drumLayers), kind: "drums" };
     const drums = this.buffers.get("drums");
     if (drums && drums.length > 1) return { ...monoPrefix(drums), kind: "drums" };
     const raw = this.fullMixBuffer ?? this.buffers.get("other") ?? this.buffers.get("bass") ?? this.buffers.get("vocals") ?? null;
     if (!raw || raw.length <= 1) return null;
     return { ...monoPrefix(raw), kind: "raw" };
+  }
+
+  private addLayer(bus: StemId, name: string, buffer: AudioBuffer, key: string) {
+    this.layers.push({ key, name, bus, buffer });
+    if (!this.buffers.has(bus)) this.buffers.set(bus, buffer);
+  }
+
+  private disconnectGraph() {
+    for (const gain of this.gains.values()) {
+      try {
+        gain.disconnect();
+      } catch {
+        /* ignore */
+      }
+    }
+    this.gains.clear();
+    if (this.fullMixNode) {
+      try {
+        this.fullMixNode.disconnect();
+      } catch {
+        /* ignore */
+      }
+      this.fullMixNode = null;
+    }
+    if (this.master) {
+      try {
+        this.master.disconnect();
+      } catch {
+        /* ignore */
+      }
+      this.master = null;
+    }
   }
 }

@@ -71,7 +71,7 @@ import { resolveSavedTrackMix, type SongPlaybackPrefs } from "../songs/shelf";
 import type { ToastTone } from "./ToastMessage";
 import { emptyHud } from "./emptyHud";
 
-const EMPTY_AUDIO = { drums: null, backing: null, other: null, bass: null, vocals: null };
+const EMPTY_AUDIO = { drums: null, backing: null, other: null, bass: null, vocals: null, layers: undefined };
 const EMPTY_CHART_NOTES: readonly DrumChartNoteRef[] = [];
 
 /** Session state for the trainer shell. The screen components only render what this returns. */

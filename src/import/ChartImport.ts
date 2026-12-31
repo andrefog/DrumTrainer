@@ -1,8 +1,7 @@
 import {
   defaultAudioChoice,
-  scoreAudioFromChoice,
+  scoreAudioFromLiveFiles,
   type AudioChoice,
-  type AudioRole,
 } from "./playback";
 import { openImport, type BuiltImport, type ImportSession, type NamedBytes, type PackedAudio } from "./session";
 import type { Difficulty } from "./drumMap";
@@ -27,6 +26,8 @@ export class ChartImport {
   choice: AudioChoice = "none";
   liveAudio: LiveAudio[] = [];
   override: { name: string; url: string } | null = null;
+  artUrl: string | null = null;
+  artName: string | null = null;
   private urls: string[] = [];
 
   constructor(
@@ -43,6 +44,8 @@ export class ChartImport {
       this.session = null;
       this.liveAudio = [];
       this.override = null;
+      this.artUrl = null;
+      this.artName = null;
       this.error = caught instanceof Error ? caught.message : "Falha ao importar.";
     } finally {
       this.busy = false;
@@ -77,11 +80,7 @@ export class ChartImport {
   }
 
   playback(): ScoreAudio {
-    const map: Partial<Record<AudioRole, string>> = {};
-    for (const file of this.liveAudio) {
-      if (file.url) map[file.role] = file.url;
-    }
-    return scoreAudioFromChoice(map, this.choice, this.override?.url);
+    return scoreAudioFromLiveFiles(this.liveAudio, this.choice, this.override?.url);
   }
 
   songForDisk(): Song | null {
@@ -116,6 +115,17 @@ export class ChartImport {
     this.difficulty = next.defaultDifficulty;
     this.choice = defaultAudioChoice(this.liveAudio.map((file) => file.role));
     this.override = null;
+    this.artUrl = null;
+    this.artName = null;
+    if (next.art?.data.byteLength) {
+      const url = this.createUrl(next.art.data, next.art.name);
+      if (url) {
+        this.urls.push(url);
+        this.artUrl = url;
+        this.artName = next.art.name;
+      }
+      next.art.data = new Uint8Array(0);
+    }
   }
 }
 
@@ -150,6 +160,13 @@ function mimeFor(name: string): string {
       return "audio/flac";
     case "m4a":
       return "audio/mp4";
+    case "png":
+      return "image/png";
+    case "jpg":
+    case "jpeg":
+      return "image/jpeg";
+    case "webp":
+      return "image/webp";
     default:
       return "application/octet-stream";
   }

@@ -47,10 +47,12 @@ describe("sng container", () => {
     expect(built.song.source?.charter).toBe("Ana");
     expect(built.song.offsetMs).toBe(500);
     expect(built.song.notes.length).toBeGreaterThan(0);
-    expect(session.audio.map((file) => file.role).sort()).toEqual(["bass", "drums", "mix", "other", "vocals"]);
-    expect(session.audio.find((file) => file.role === "drums")?.data).toEqual(drums);
+    expect(session.audio.map((file) => file.role).sort()).toEqual(["bass", "drums", "drums", "mix", "other", "vocals"]);
+    expect(session.audio.find((file) => file.name === "drums.ogg")?.data).toEqual(drums);
+    expect(session.audio.find((file) => file.name === "drums_1.ogg")?.data).toEqual(drumsLayer);
     expect(session.audio.find((file) => file.role === "other")?.data).toEqual(guitar);
-    expect(session.audio.some((file) => file.name.includes("album") || file.name.includes("preview"))).toBe(false);
+    expect(session.audio.some((file) => file.name.includes("preview"))).toBe(false);
+    expect(session.art?.name).toBe("album.jpg");
   });
 
   it("rejects a file that is not SNGPKG, a newer version, and a short header", () => {
@@ -72,7 +74,7 @@ describe("sng container", () => {
 });
 
 describe("stem names inside a song folder", () => {
-  it("maps Clone Hero stem names and keeps the unsuffixed drum file", () => {
+  it("maps Clone Hero stem names and keeps every playable stem", () => {
     expect(audioRoleForName("Song.opus")).toBe("mix");
     expect(audioRoleForName("drums_1.ogg")).toBe("drums");
     expect(audioRoleForName("guitar.ogg")).toBe("other");
@@ -94,12 +96,14 @@ describe("stem names inside a song folder", () => {
     expect(picked.map((item) => `${item.role}:${item.file.name}`).sort()).toEqual([
       "bass:bass.ogg",
       "drums:drums.ogg",
+      "drums:drums_1.ogg",
       "mix:song.mp3",
       "other:guitar.ogg",
+      "other:rhythm.ogg",
       "vocals:vocals.ogg",
     ]);
     expect(isDrumStemSet(picked.map((item) => item.role))).toBe(true);
-    expect(isDrumStemSet(["drums", "mix", "no_drums"])).toBe(false);
+    expect(isDrumStemSet(["drums", "mix", "no_drums"])).toBe(true);
     expect(isDrumStemSet(["drums", "no_drums"])).toBe(true);
   });
 });

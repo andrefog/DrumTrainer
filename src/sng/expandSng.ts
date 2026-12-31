@@ -1,4 +1,4 @@
-import { audioRoleForName, fileBase } from "../import/audioFiles";
+import { audioRoleForName, fileBase, isAlbumArtName } from "../import/audioFiles";
 import { ImportError, type NamedBytes } from "../import/bytes";
 import { parseSng, readSngEntry, songIniFromMetadata, type SngEntry, type SngPackage } from "./parseSng";
 
@@ -38,6 +38,7 @@ function wanted(name: string): boolean {
   const base = fileBase(name);
   if (base === "notes.chart" || base === "notes.mid" || base === "notes.midi") return true;
   if (base.endsWith(".chart") || base.endsWith(".mid") || base.endsWith(".midi")) return true;
+  if (isAlbumArtName(base)) return true;
   return audioRoleForName(base) !== null;
 }
 

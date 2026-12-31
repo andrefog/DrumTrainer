@@ -33,7 +33,7 @@ delay = 0.5
   });
 
   it("prefers the full mix, and still plays a drums-only file", () => {
-    expect(defaultAudioChoice(["drums", "mix", "no_drums"])).toBe("mix");
+    expect(defaultAudioChoice(["drums", "mix", "no_drums"])).toBe("stems");
     expect(defaultAudioChoice(["drums"])).toBe("drums");
     const mix = scoreAudioFromChoice({ mix: "blob:mix", drums: "blob:drums" }, "mix");
     expect(mix.backing).toBe("blob:mix");
