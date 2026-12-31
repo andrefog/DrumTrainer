@@ -197,6 +197,11 @@ export class Render {
   /** Clear transient 2D/3D visual effects (floor magic, sparks, burst timestamps, section cache) between attempts. */
   resetVisualState() {
     this._magic.clear();
+    this.invalidateLocalizedLabels();
+  }
+
+  /** Drop cached section labels so the next frame re-reads names in the active locale. */
+  invalidateLocalizedLabels() {
     this._lastSoftBar = -1;
     this._lastSoftScore = null;
   }

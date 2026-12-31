@@ -196,6 +196,21 @@
   flex-shrink: 0;
 }
 
+@media (max-width: 720px) {
+  .ps-title {
+    max-width: 100%;
+    white-space: normal;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .ps-title-name,
+  .ps-title-sub {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+  }
+}
+
 .play-stage-progress-slot {
   display: flex;
   align-items: center;

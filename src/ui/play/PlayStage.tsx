@@ -1,3 +1,4 @@
+import { useI18n } from "../../i18n/I18nProvider";
 import { translate } from "../../i18n/runtime";
 import {
   forwardRef,
@@ -215,6 +216,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
     onToggleAuxSheet,
   } = viewControls;
 
+  const { locale } = useI18n();
   const isGame = context === "game";
   const capabilities = useMemo(
     () => resolvePlayStageCapabilities(context, sheetDock, mode),
@@ -618,6 +620,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
           aria-label={translate("partitura")}
         >
           <SheetView
+            locale={locale}
             score={sheetScore}
             form={sheetForm}
             colored={coloredNotes}

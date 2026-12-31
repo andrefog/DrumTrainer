@@ -52,6 +52,12 @@
   z-index: 40;
 }
 
+.locale-flag-menu.is-ported {
+  position: fixed;
+  right: auto;
+  z-index: 80;
+}
+
 .locale-flag-picker.is-left .locale-flag-menu {
   right: auto;
   left: 0;
@@ -86,8 +92,8 @@
 }
 
 .locale-choice-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
   gap: 8px;
 }
 

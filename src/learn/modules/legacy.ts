@@ -71,8 +71,8 @@ export const crashOnOne: PatternLayer = {
 export const LEGACY_DRAFTS = {
   "c1-pulso": {
     id: "c1-pulso",
-    title: COPY.lessons["c1-pulso"].title,
-    description: COPY.lessons["c1-pulso"].description,
+    get title() { return COPY.lessons["c1-pulso"].title; },
+    get description() { return COPY.lessons["c1-pulso"].description; },
     badge: "pulse",
     stickerId: STICKERS.caixa.id,
     bpmMin: 60,
@@ -83,8 +83,8 @@ export const LEGACY_DRAFTS = {
   },
   "c1-colcheias": {
     id: "c1-colcheias",
-    title: COPY.lessons["c1-colcheias"].title,
-    description: COPY.lessons["c1-colcheias"].description,
+    get title() { return COPY.lessons["c1-colcheias"].title; },
+    get description() { return COPY.lessons["c1-colcheias"].description; },
     badge: "eighths",
     stickerId: STICKERS.colcheias.id,
     bpmMin: 52,
@@ -95,8 +95,8 @@ export const LEGACY_DRAFTS = {
   },
   "c1-pausas": {
     id: "c1-pausas",
-    title: COPY.lessons["c1-pausas"].title,
-    description: COPY.lessons["c1-pausas"].description,
+    get title() { return COPY.lessons["c1-pausas"].title; },
+    get description() { return COPY.lessons["c1-pausas"].description; },
     badge: "rest",
     stickerId: STICKERS.pausas.id,
     bpmMin: 60,
@@ -107,8 +107,8 @@ export const LEGACY_DRAFTS = {
   },
   "c1-acentos": {
     id: "c1-acentos",
-    title: COPY.lessons["c1-acentos"].title,
-    description: COPY.lessons["c1-acentos"].description,
+    get title() { return COPY.lessons["c1-acentos"].title; },
+    get description() { return COPY.lessons["c1-acentos"].description; },
     badge: "accent",
     stickerId: STICKERS.acentos.id,
     bpmMin: 60,
@@ -119,8 +119,8 @@ export const LEGACY_DRAFTS = {
   },
   "c2-dupla": {
     id: "c2-dupla",
-    title: COPY.lessons["c2-dupla"].title,
-    description: COPY.lessons["c2-dupla"].description,
+    get title() { return COPY.lessons["c2-dupla"].title; },
+    get description() { return COPY.lessons["c2-dupla"].description; },
     badge: "duo",
     stickerId: STICKERS.juntos.id,
     bpmMin: 64,
@@ -132,8 +132,8 @@ export const LEGACY_DRAFTS = {
   },
   "c3-chimbal": {
     id: "c3-chimbal",
-    title: COPY.lessons["c3-chimbal"].title,
-    description: COPY.lessons["c3-chimbal"].description,
+    get title() { return COPY.lessons["c3-chimbal"].title; },
+    get description() { return COPY.lessons["c3-chimbal"].description; },
     badge: "hat",
     stickerId: STICKERS.chimbal.id,
     bpmMin: 56,
@@ -144,8 +144,8 @@ export const LEGACY_DRAFTS = {
   },
   "c3-groove": {
     id: "c3-groove",
-    title: COPY.lessons["c3-groove"].title,
-    description: COPY.lessons["c3-groove"].description,
+    get title() { return COPY.lessons["c3-groove"].title; },
+    get description() { return COPY.lessons["c3-groove"].description; },
     badge: "groove",
     stickerId: STICKERS.rock.id,
     bpmMin: 56,
@@ -157,8 +157,8 @@ export const LEGACY_DRAFTS = {
   },
   "c4-virada": {
     id: "c4-virada",
-    title: COPY.lessons["c4-virada"].title,
-    description: COPY.lessons["c4-virada"].description,
+    get title() { return COPY.lessons["c4-virada"].title; },
+    get description() { return COPY.lessons["c4-virada"].description; },
     badge: "fill",
     stickerId: STICKERS.toms.id,
     bpmMin: 60,
@@ -169,8 +169,8 @@ export const LEGACY_DRAFTS = {
   },
   "c4-crash": {
     id: "c4-crash",
-    title: COPY.lessons["c4-crash"].title,
-    description: COPY.lessons["c4-crash"].description,
+    get title() { return COPY.lessons["c4-crash"].title; },
+    get description() { return COPY.lessons["c4-crash"].description; },
     badge: "crash",
     stickerId: STICKERS.crash.id,
     bpmMin: 60,

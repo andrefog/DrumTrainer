@@ -1,7 +1,8 @@
+import { defineLiveText } from "../../i18n/liveText";
 import { lessonMeter, lessonScore, meterLabel } from "../../learn/chart";
 import type { Curriculum, Lesson } from "../../learn/types";
 import { FINAL_BOSS_ID } from "../../score/finalBoss";
-import type { PieceId, Score } from "../../types/score";
+import type { PieceId, Score, Section } from "../../types/score";
 import type { Exercise, ExerciseCategory, ExerciseLevel } from "./build";
 
 const BOSS_MARK = /final[\s-]?boss|chefe\s+final/i;
@@ -56,31 +57,34 @@ export function levelForLesson(lesson: Lesson, unitOrder: number): ExerciseLevel
 export function exerciseFromLesson(lesson: Lesson, category: ExerciseCategory, level: ExerciseLevel): Exercise {
   const meter = lessonMeter(lesson);
   const source = lessonScore(lesson, lesson.bpmTarget);
+  const section: Section = {
+    id: lesson.id,
+    name: "",
+    startBar: 0,
+    barCount: Math.max(1, lesson.bars),
+    kind: category === "fills" ? "fill" : "groove",
+  };
   const score: Score = {
     ...source,
-    title: lesson.title,
+    title: "",
     bpm: lesson.bpmTarget,
-    sections: [
-      {
-        id: lesson.id,
-        name: lesson.title,
-        startBar: 0,
-        barCount: Math.max(1, lesson.bars),
-        kind: category === "fills" ? "fill" : "groove",
-      },
-    ],
+    sections: [section],
     notes: source.notes.map((note) => ({ ...note })),
   };
-  return {
+  const exercise: Exercise = {
     id: lesson.id,
     category,
     level,
-    title: lesson.title,
+    title: "",
     badge: lesson.pegada ? "pegada" : lesson.badge,
     meter,
     meterLabel: meterLabel(meter),
     score,
   };
+  defineLiveText(exercise, "title", () => lesson.title);
+  defineLiveText(score, "title", () => lesson.title);
+  defineLiveText(section, "name", () => lesson.title);
+  return exercise;
 }
 
 /**

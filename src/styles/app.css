@@ -2190,6 +2190,16 @@ html, body, #root {
   .round-btn { width: 48px; height: 48px; }
   .play-btn { width: 56px; height: 56px; }
   .drawer[data-edge="left"], .drawer[data-edge="right"] { left: 8px; right: 8px; width: auto; top: 64px; }
+  .song-pill { width: 100%; max-width: 100%; }
+  .song-pill-main span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+  }
+}
+
+@media (max-width: 420px) {
+  .menu-grid-adult { grid-template-columns: 1fr; }
 }
 
 .round-btn {
@@ -2979,7 +2989,8 @@ html, body, #root {
   color: #ffffff;
   text-align: center;
   letter-spacing: 0.02em;
-  line-height: 1.15;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .menu-card-sub { font-size: 0.72rem; font-weight: 700; color: rgba(255, 255, 255, 0.95); }
 .menu-card-copy { flex: 1 1 auto; min-width: 0; }
@@ -3038,7 +3049,8 @@ html, body, #root {
 }
 .menu-card-dark-label {
   min-width: 0;
-  line-height: 1.15;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .menu-card-dark:hover {
   border-color: color-mix(in srgb, var(--menu-color) 85%, white);
@@ -5579,8 +5591,9 @@ html[data-experience-mode="kids"] {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 10px;
+  min-height: 44px;
+  height: auto;
+  padding: 6px 10px;
   border-radius: 12px;
   border: 1.5px solid color-mix(in srgb, var(--line) 75%, transparent);
   background: color-mix(in srgb, var(--control) 85%, transparent);
@@ -5588,6 +5601,8 @@ html[data-experience-mode="kids"] {
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
+  white-space: normal;
+  text-align: center;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, transform 100ms ease;
 }
 

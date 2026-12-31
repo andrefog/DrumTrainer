@@ -1,3 +1,4 @@
+import { defineLiveText } from "../../i18n/liveText";
 import { translate } from "../../i18n/runtime";
 import { extractWaitPassage, totalBarsInScore, type WaitPassage } from "../../engine/waitPassage";
 import { isoDay, type LessonProgress } from "../../learn/progress";
@@ -208,12 +209,12 @@ export function buildDrillCatalog(
     const pieces = PIECE_ORDER.filter((id) => pieceSet.has(id));
     const progress = resolveDrillProgress(exercise.id, options.songsProgress, options.lessonsProgress);
 
-    return {
+    const item: DrillItem = {
       id: exercise.id,
       exercise,
       category: exercise.category,
       subFamily: resolveSubFamily(exercise),
-      title: exercise.title,
+      title: "",
       badge: exercise.badge,
       difficulty: exercise.level,
       bpm: exercise.score.bpm,
@@ -224,6 +225,8 @@ export function buildDrillCatalog(
       pieces,
       ...progress,
     };
+    defineLiveText(item, "title", () => exercise.title);
+    return item;
   });
 }
 

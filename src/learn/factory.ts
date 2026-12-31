@@ -1,3 +1,4 @@
+import { defineLiveText } from "../i18n/liveText";
 import { translate } from "../i18n/runtime";
 import { STAR_RULES } from "./stars";
 import { lessonSong, piecesInSong } from "./chart";
@@ -38,8 +39,8 @@ export function defineLesson(unitId: string, draft: LessonDraft, previousId: str
   const lesson: Lesson = {
     id: draft.id,
     unitId,
-    title: draft.title,
-    description: draft.description,
+    title: "",
+    description: "",
     badge: draft.badge,
     stickerId: draft.stickerId ?? null,
     pieces: [],
@@ -52,9 +53,14 @@ export function defineLesson(unitId: string, draft: LessonDraft, previousId: str
     requires: draft.requires ?? (previousId ? [previousId] : []),
     targetLaps: draft.targetLaps ?? { kids: 4, adult: 12 },
   };
+  // Draft titles are often getters. Copying the value here would freeze the locale
+  // that was active when the curriculum module first loaded.
+  defineLiveText(lesson, "title", () => draft.title);
+  defineLiveText(lesson, "description", () => draft.description);
   if (meter) lesson.meter = meter;
   if (draft.pegada) lesson.pegada = true;
-  return { ...lesson, pieces: piecesInSong(lessonSong(lesson)) };
+  lesson.pieces = piecesInSong(lessonSong(lesson));
+  return lesson;
 }
 
 export function defineModule(
@@ -68,8 +74,18 @@ export function defineModule(
     lessons.push(lesson);
     previous = lesson.id;
   }
+  const builtUnit: Unit = {
+    id: unit.id,
+    title: "",
+    description: "",
+    order: unit.order,
+    lessonIds: lessons.map((lesson) => lesson.id),
+    unlockStickerId: unit.unlockStickerId,
+  };
+  defineLiveText(builtUnit, "title", () => unit.title);
+  defineLiveText(builtUnit, "description", () => unit.description);
   return {
-    unit: { ...unit, lessonIds: lessons.map((lesson) => lesson.id) },
+    unit: builtUnit,
     lessons,
   };
 }
