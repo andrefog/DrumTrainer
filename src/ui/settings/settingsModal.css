@@ -557,8 +557,8 @@
 }
 
 .settings-level-tab.is-active {
-  background: var(--accent, #22d3ee);
-  color: var(--accent-ink, #020617);
+  background: var(--dt-ctrl-tab-active-bg, var(--accent));
+  color: var(--dt-ctrl-tab-active-text, #ffffff);
   border-color: transparent;
 }
 @media (max-width: 420px) {

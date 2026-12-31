@@ -162,6 +162,23 @@ describe("central theme registry & design tokens", () => {
     }
   });
 
+  it("keeps accent labels readable and uses the sky blue selected fill on Céu Divertido", () => {
+    const sky = getThemeById("kids-sky");
+    expect(sky.legacyTokens.accent).toBe("#0369a1");
+    expect(sky.controls.tabActiveBg).toBe("#0369a1");
+    expect(sky.controls.tabActiveText).toBe("#ffffff");
+    expect(contrastRatio(sky.controls.tabActiveText, sky.controls.tabActiveBg)).toBeGreaterThanOrEqual(4.5);
+
+    for (const theme of getAllThemes()) {
+      const vars = themeCssVariables(theme);
+      expect(vars["--accent-ink"]).toBe(theme.text.onPrimary);
+      expect(
+        contrastRatio(vars["--accent-ink"], theme.legacyTokens.accent),
+        `${theme.id} accent label contrast`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("migrates legacy localStorage profiles to decoupled { experienceMode, themeId } without losing progress", () => {
     expect(migrateLegacyProfileTheme({ kind: "kid", legacyTheme: "infantil" })).toEqual({
       experienceMode: "kids",

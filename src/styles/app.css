@@ -2229,7 +2229,7 @@ html, body, #root {
   color: var(--control-text);
   border-color: var(--line);
 }
-.choice.is-on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--control)); }
+.choice.is-on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--control)); }
 .piece-btn { background: var(--control); color: var(--text); }
 .drawer { background: var(--control); color: var(--text); }
 
