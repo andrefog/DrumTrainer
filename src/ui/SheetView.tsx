@@ -1634,7 +1634,7 @@ function SheetNoteGlyph({
         </>
       ) : null}
       {dynamic === "accent" ? (
-        <path d={`M${x - 5} ${y - 12} L${x} ${y - 17} L${x + 5} ${y - 12}`} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={`M${x - 4.5} ${y - 16.5} L${x + 5} ${y - 12.5} L${x - 4.5} ${y - 8.5}`} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       ) : null}
     </g>
   );
