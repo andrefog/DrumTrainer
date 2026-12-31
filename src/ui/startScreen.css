@@ -81,7 +81,7 @@
 /* Header */
 .start-header {
   position: relative;
-  z-index: 2;
+  z-index: 4;
   width: 100%;
   display: flex;
   align-items: center;

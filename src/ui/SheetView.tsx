@@ -1,4 +1,5 @@
 import { translate } from "../i18n/runtime";
+import type { AppLocale } from "../i18n/locales";
 import {
   memo,
   useCallback,
@@ -210,9 +211,10 @@ export const SheetView = memo(function SheetView({
   onCollapse,
   embedded = false,
   playingBar = null,
-}: Props) {
+  locale,
+}: Props & { locale?: AppLocale }) {
   const effectiveForm: SheetForm = leanBottom ? "expanded" : form;
-  const bars = useMemo(() => (score ? barsFromScore(score) : []), [score]);
+  const bars = useMemo(() => (score ? barsFromScore(score) : []), [score, locale]);
   const enabled = useMemo(() => new Set(enabledPieces), [enabledPieces]);
   const layout = useMemo(() => layoutSheet(bars, effectiveForm), [bars, effectiveForm]);
   const endBars = useMemo(() => measureEndBars(layout), [layout]);

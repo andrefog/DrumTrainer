@@ -2576,7 +2576,7 @@ export const es: Record<string, string> = {
   "webgpu_disponivel_se_a_gpu_falhar_a_separacao_continua_e": "WebGPU disponible. Si la GPU falla, la separación continúa en WASM.",
   "wood_block_agudo": "Bloque de madera agudo",
   "wood_block_grave": "Bloque de madera grave",
-  "x_combo": "¡x COMBO!",
+  "x_combo": "x COMBO!",
   "zerar": "Poner a cero",
   "alteracoes_nao_salvas": "Cambios sin guardar",
   "re_sincronizar": "Resincronizar",

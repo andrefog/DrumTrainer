@@ -261,6 +261,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-x: auto;
 }
 .adult-rm-mod-pill {
@@ -321,6 +323,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 .adult-rm-nav-hint {
   font-size: 0.72rem;

@@ -6,7 +6,7 @@ Este texto reconcilia a especificação de 28 de dezembro de 2026 com o código 
 
 | Atributo | Valor |
 | :--- | :--- |
-| Projeto | DrumTrainer (`drumtrainer` · v1.1.0) |
+| Projeto | DrumTrainer (`drumtrainer` · v1.1.1) |
 | Data da análise | 30 de dezembro de 2026 |
 | Revisão auditada | branch `dev` @ `faf0a86` |
 | Escopo auditado | `src/` (562 arquivos `.ts`/`.tsx`; 109.647 linhas incluindo testes; 83.679 linhas fora de `*.test.*`), `functions/` (Cloudflare Pages), `public/`, `vite.config.ts`, `wrangler.toml` e `package.json` |

@@ -1,4 +1,4 @@
-import { translate } from "../i18n/runtime";
+import { subscribeLocale, translate } from "../i18n/runtime";
 import { AudioClock } from "../audio/AudioClock";
 import {
   CALIBRATION_BPM,
@@ -217,6 +217,11 @@ export class GameEngine {
         if (changed) this.emitHud();
       },
     };
+    subscribeLocale(() => {
+      this.render.invalidateLocalizedLabels();
+      this.sectionLabel = translate("secao_2");
+      this.emitHud();
+    });
   }
 
   subscribe(listener: HudListener): () => void {
