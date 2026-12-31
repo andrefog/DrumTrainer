@@ -43,9 +43,10 @@ export function drawAccentMark(
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
-  ctx.moveTo(cx - w * 0.45, cy + w * 0.18);
-  ctx.lineTo(cx, cy - w * 0.28);
-  ctx.lineTo(cx + w * 0.45, cy + w * 0.18);
+  // Standard drum accent is a horizontal ">" above or below the notehead.
+  ctx.moveTo(cx - w * 0.42, cy - w * 0.32);
+  ctx.lineTo(cx + w * 0.42, cy);
+  ctx.lineTo(cx - w * 0.42, cy + w * 0.32);
   ctx.stroke();
   ctx.restore();
 }
