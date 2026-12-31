@@ -91,7 +91,7 @@ export const KIDS_SKY_THEME: ThemeDefinition = {
     dimToward: "#ddd6f0",
     laneAlpha: 0.48,
     dimLaneAlpha: 0.16,
-    rowAlpha: 0.4,
+    rowAlpha: 0.22,
     voices: {
       kick: "#f97316",
       snare: "#ef4444",

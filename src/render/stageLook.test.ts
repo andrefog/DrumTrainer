@@ -15,7 +15,7 @@ describe("stage look", () => {
     expect(stagePalette("studio-light").laneAlpha).toBeGreaterThan(stagePalette("studio-dark").laneAlpha);
     expect(stagePalette("kids-sky").laneAlpha).toBeGreaterThan(stagePalette("studio-light").laneAlpha);
     expect(stagePalette("kids-sky").laneAlpha).toBeLessThanOrEqual(0.55);
-    expect(stagePalette("kids-sky").rowAlpha).toBeLessThan(0.5);
+    expect(stagePalette("kids-sky").rowAlpha).toBeLessThan(0.28);
     expect(stagePalette("kids-sky").skyTop).toBe("#8ecbff");
     expect(darkenHex("#ff0000", 0.35)).toBe(mixHex("#ff0000", "#000000", 0.35));
   });
