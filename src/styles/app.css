@@ -6301,3 +6301,82 @@ html[data-experience-mode="kids"] {
   font-weight: 900;
   cursor: pointer;
 }
+
+.catalog-badge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dt-brand-primary, #6366f1) 18%, transparent);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+.catalog-lookup { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.catalog-lookup-title { margin: 0; font-size: 0.78rem; font-weight: 800; opacity: 0.8; }
+.catalog-lookup-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1.5px solid var(--dt-border, rgba(148, 163, 184, 0.45));
+}
+.catalog-lookup-card .menu-hit-body { flex: 1 1 140px; }
+.catalog-lookup-card .menu-hit-meta {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+}
+.catalog-request-btn,
+.catalog-state {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 10px;
+  touch-action: manipulation;
+  user-select: none;
+}
+.catalog-request-btn:active { transform: translateY(1px); }
+.catalog-fulfilled-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--dt-panel-bg, rgba(15, 20, 36, 0.96));
+  color: var(--dt-text-primary, #f8fafc);
+  border: 1.5px solid var(--dt-border-accent, rgba(148, 163, 184, 0.28));
+}
+.catalog-fulfilled-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.catalog-fulfilled-actions .btn { min-height: 44px; }
+.drummaster-admin .gset-body { display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+.drummaster-request-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.drummaster-request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+}
+.drummaster-request > div {
+  flex: 1 1 140px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.drummaster-request img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; }
+.drummaster-upload-label {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}

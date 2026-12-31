@@ -104,6 +104,9 @@ import { ProfilePicker } from "./ProfilePicker";
 import { SessionSyncOverlay } from "./SessionSyncOverlay";
 import { SettingsDialog } from "./SettingsDialog";
 import { GlobalSettingsModal, type GlobalSettingsTabId } from "./settings/GlobalSettingsModal";
+import { DrumMasterAdmin } from "./DrumMasterAdmin";
+import { FulfilledRequestBanner } from "./FulfilledRequestBanner";
+import { isDrumMasterAdminRoute } from "../catalog/adminSession";
 import { SummaryModal } from "./SummaryModal";
 import {
   StatsAchievementsScreen,
@@ -155,6 +158,9 @@ export function Shell() {
     onEnabledChange: (next) => global.patchAudio({ startMusicEnabled: next }),
   });
   const [menu, setMenu] = useState(false);
+  const [drumMasterAdmin, setDrumMasterAdmin] = useState(() =>
+    typeof window !== "undefined" && isDrumMasterAdminRoute(window.location.search),
+  );
   const [navStack, setNavStack] = useState<NavigationStack>(createInitialNavigationStack);
   const [mapping, setMapping] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -1042,6 +1048,13 @@ export function Shell() {
           trainer.engine.clock.pause();
         }}
       >
+      <FulfilledRequestBanner
+        active
+        onPlay={(file) => {
+          setMenu(false);
+          void openNamed([file]);
+        }}
+      />
       <ThemeBackdrop theme={themeDef} variant="gameplay" quiet={playing} fixed />
       <SeasonalLayer id={festivity} subtle={subtle || playing} still={playing} />
       <div
@@ -1618,9 +1631,14 @@ export function Shell() {
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
             onClearCache={clearAppCache}
+            onOpenDrumMasterAdmin={() => {
+              setGlobalModalTab(null);
+              setDrumMasterAdmin(true);
+            }}
             onClose={() => setGlobalModalTab(null)}
           />
         ) : null}
+        {drumMasterAdmin ? <DrumMasterAdmin onClose={() => setDrumMasterAdmin(false)} /> : null}
         {syncOverlay ? (
           <SessionSyncOverlay
             profile={activeOutputProfile}

@@ -14,6 +14,7 @@ export function GlobalSystemTab({
   onExportBackup,
   onImportBackup,
   onClearCache,
+  onOpenDrumMasterAdmin,
 }: {
   settings: GlobalSystemSettings;
   profileCount: number;
@@ -21,6 +22,7 @@ export function GlobalSystemTab({
   onExportBackup: () => void;
   onImportBackup: (rawJson: string) => { ok: boolean; message: string };
   onClearCache: () => Promise<{ clearedStems: boolean; clearedModel: boolean }>;
+  onOpenDrumMasterAdmin?: () => void;
 }) {
   const importRef = useRef<HTMLInputElement>(null);
   const [statusMsg, setStatusMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -153,6 +155,14 @@ export function GlobalSystemTab({
           )}
         </div>
       </section>
+
+      {onOpenDrumMasterAdmin ? (
+        <section className="gset-card">
+          <button type="button" className="gset-btn" onClick={onOpenDrumMasterAdmin}>
+            {translate("drummaster_abrir_painel")}
+          </button>
+        </section>
+      ) : null}
 
       {statusMsg ? (
         <p className={`gset-feedback is-${statusMsg.tone}`} role="status">

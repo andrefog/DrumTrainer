@@ -40,6 +40,7 @@ export function GlobalSettingsModal({
   onExportBackup,
   onImportBackup,
   onClearCache,
+  onOpenDrumMasterAdmin,
   onClose,
 }: {
   initialTab?: GlobalSettingsTabId;
@@ -64,6 +65,7 @@ export function GlobalSettingsModal({
   onExportBackup: () => void;
   onImportBackup: (rawJson: string) => { ok: boolean; message: string };
   onClearCache: () => Promise<{ clearedStems: boolean; clearedModel: boolean }>;
+  onOpenDrumMasterAdmin?: () => void;
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<GlobalSettingsTabId>(initialTab);
@@ -163,6 +165,7 @@ export function GlobalSettingsModal({
               onExportBackup={onExportBackup}
               onImportBackup={onImportBackup}
               onClearCache={onClearCache}
+              onOpenDrumMasterAdmin={onOpenDrumMasterAdmin}
             />
           )}
         </div>

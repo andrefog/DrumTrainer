@@ -2,6 +2,11 @@ import { translate } from "../i18n/runtime";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { editedLabel, matchingLocalCharts, type LocalChart } from "../charts/library";
+import { proxiedArtworkUrl } from "../catalog/artwork";
+import { downloadCatalogChart, lookupMusic, searchCatalog, submitChartRequest } from "../catalog/client";
+import { localRequestState, readLocalRequests, rememberLocalRequest } from "../catalog/requestStore";
+import { searchThreeLayers, type ChartSearchHit } from "../catalog/searchOrchestration";
+import type { CatalogChart, MusicLookupHit } from "../catalog/types";
 import { downloadChart, EnchorError, searchDrumCharts } from "../enchor/client";
 import { ENCHOR_SITE } from "../enchor/links";
 import { sngFileName, type DrumChartHit } from "../enchor/map";
@@ -12,11 +17,12 @@ import { getThemeById, type ExperienceMode, type ThemeId } from "../theme/themes
 
 type SearchState = {
   query: string;
-  hits: DrumChartHit[];
+  charts: ChartSearchHit[];
+  lookup: MusicLookupHit[];
   error: string;
 };
 
-const EMPTY_SEARCH: SearchState = { query: "", hits: [], error: "" };
+const EMPTY_SEARCH: SearchState = { query: "", charts: [], lookup: [], error: "" };
 
 export function SongSearch({
   disabled,
@@ -50,6 +56,7 @@ export function SongSearch({
   const [busy, setBusy] = useState("");
   const [renameId, setRenameId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [localRequests, setLocalRequests] = useState(() => readLocalRequests());
 
   const trimmed = query.trim();
 
@@ -61,27 +68,38 @@ export function SongSearch({
     if (!trimmed) return;
     let alive = true;
     const handle = window.setTimeout(() => {
-      void searchDrumCharts(trimmed, 1)
-        .then((page) => {
-          if (!alive) return;
-          const ranked = rankTitles(trimmed, page.hits);
+      void searchThreeLayers(trimmed, {
+        searchEnchor: async (value) => {
+          const page = await searchDrumCharts(value, 1);
+          const ranked = rankTitles(value, page.hits);
           const seen = new Set<string>();
-          const unique = ranked.filter((hit) => {
+          return ranked.filter((hit) => {
             if (seen.has(hit.md5)) return false;
             seen.add(hit.md5);
             return true;
           });
+        },
+        searchCatalog,
+        lookupMusic,
+      })
+        .then((page) => {
+          if (!alive) return;
+          const empty = page.charts.length === 0 && page.lookup.length === 0;
           setResult({
             query: trimmed,
-            hits: unique,
-            error: unique.length ? "" : translate("nenhuma_musica_encontrada_para_esse_titulo"),
+            charts: page.charts,
+            lookup: page.lookup,
+            error: empty
+              ? page.enchorError || translate("nenhuma_musica_encontrada_para_esse_titulo")
+              : "",
           });
         })
         .catch((err: unknown) => {
           if (!alive) return;
           setResult({
             query: trimmed,
-            hits: [],
+            charts: [],
+            lookup: [],
             error: err instanceof Error ? err.message : translate("nao_foi_possivel_buscar"),
           });
         });
@@ -92,7 +110,7 @@ export function SongSearch({
     };
   }, [trimmed]);
 
-  async function load(hit: DrumChartHit) {
+  async function loadEnchor(hit: DrumChartHit) {
     setBusy(hit.md5);
     setDownloadError("");
     try {
@@ -107,6 +125,31 @@ export function SongSearch({
     }
   }
 
+  async function loadCatalog(hit: CatalogChart) {
+    setBusy(hit.id);
+    setDownloadError("");
+    try {
+      onPick(await downloadCatalogChart(hit));
+    } catch (err) {
+      setDownloadError(err instanceof Error ? err.message : translate("nao_foi_possivel_baixar"));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function requestSong(hit: MusicLookupHit) {
+    setBusy(hit.externalTrackId);
+    setDownloadError("");
+    try {
+      await submitChartRequest(hit);
+      setLocalRequests(rememberLocalRequest(hit));
+    } catch {
+      setDownloadError(translate("nao_foi_possivel_pedir_chart"));
+    } finally {
+      setBusy("");
+    }
+  }
+
   function clearSearch() {
     setQuery("");
     setResult(EMPTY_SEARCH);
@@ -114,12 +157,14 @@ export function SongSearch({
   }
 
   const searching = Boolean(trimmed) && result.query !== trimmed;
-  const visible = trimmed && result.query === trimmed ? result.hits : [];
+  const visible = trimmed && result.query === trimmed ? result.charts : [];
+  const lookup = trimmed && result.query === trimmed ? result.lookup : [];
   const edited = trimmed ? matchingLocalCharts(trimmed, local) : [];
-  const totalCount = edited.length + visible.length;
+  const totalCount = edited.length + visible.length + lookup.length;
   const message = downloadError || (trimmed && !searching && totalCount === 0 ? result.error : "");
   const themeDef = getThemeById(theme);
   const themeClass = `is-mode-${experienceMode} is-scheme-${themeDef.colorScheme}`;
+  const catalogCharts = visible.filter((row): row is { source: "catalog"; hit: CatalogChart } => row.source === "catalog");
 
   const resultsPanel = trimmed ? (
     <aside
@@ -151,7 +196,7 @@ export function SongSearch({
 
         {message ? <p className="menu-error" role="alert">{message}</p> : null}
 
-        {totalCount > 0 ? (
+        {edited.length + visible.length > 0 ? (
           <ul className="menu-hits">
             {edited.map((chart) => (
               <li key={chart.id} data-edited="yes" className="menu-hit-local">
@@ -195,7 +240,31 @@ export function SongSearch({
               </li>
             ))}
 
-            {visible.map((hit, index) => {
+            {visible.map((row, index) => {
+              if (row.source === "catalog") {
+                const hit = row.hit;
+                return (
+                  <li key={`catalog-${hit.id}`}>
+                    <button
+                      type="button"
+                      className="menu-hit-btn"
+                      disabled={Boolean(busy)}
+                      onClick={() => void loadCatalog(hit)}
+                    >
+                      <AlbumCover src={proxiedArtworkUrl(hit.coverUrl)} />
+                      <span className="menu-hit-body">
+                        <strong>{hit.title}</strong>
+                        {hit.artist ? <span className="menu-hit-artist">{hit.artist}</span> : null}
+                        <span className="menu-hit-meta catalog-badge">{translate("biblioteca_propria")}</span>
+                      </span>
+                      <span className="menu-hit-action" aria-hidden="true">
+                        {busy === hit.id ? "…" : "→"}
+                      </span>
+                    </button>
+                  </li>
+                );
+              }
+              const hit = row.hit;
               const loadingThis = busy === hit.md5;
               const metaParts = [hit.charter, hit.durationLabel !== "—" ? hit.durationLabel : ""].filter(Boolean);
               return (
@@ -204,7 +273,7 @@ export function SongSearch({
                     type="button"
                     className="menu-hit-btn"
                     disabled={Boolean(busy)}
-                    onClick={() => void load(hit)}
+                    onClick={() => void loadEnchor(hit)}
                   >
                     <AlbumCover src={hit.albumArtUrl} />
                     <span className="menu-hit-body">
@@ -220,6 +289,47 @@ export function SongSearch({
               );
             })}
           </ul>
+        ) : null}
+
+        {lookup.length > 0 ? (
+          <section className="catalog-lookup" aria-label={translate("musicas_sem_chart")}>
+            <h3 className="catalog-lookup-title">{translate("musicas_sem_chart")}</h3>
+            <ul className="menu-hits">
+              {lookup.map((hit) => {
+                const available = catalogCharts.some(
+                  (row) =>
+                    row.hit.externalTrackId === hit.externalTrackId
+                    || (row.hit.title.toLowerCase() === hit.title.toLowerCase()
+                      && row.hit.artist.toLowerCase() === hit.artist.toLowerCase()),
+                );
+                const requested = localRequestState(hit.externalTrackId, localRequests) === "requested";
+                return (
+                  <li key={hit.externalTrackId} className="catalog-lookup-card">
+                    <AlbumCover src={proxiedArtworkUrl(hit.coverUrl)} />
+                    <span className="menu-hit-body">
+                      <strong>{hit.title}</strong>
+                      <span className="menu-hit-artist">{hit.artist}</span>
+                      <span className="menu-hit-meta">{translate("chart_de_bateria_nao_encontrado")}</span>
+                    </span>
+                    {available ? (
+                      <span className="catalog-state">{translate("disponivel_na_biblioteca")}</span>
+                    ) : requested ? (
+                      <span className="catalog-state">{translate("pedido_enviado")}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn catalog-request-btn"
+                        disabled={Boolean(busy)}
+                        onClick={() => void requestSong(hit)}
+                      >
+                        {translate("request_to_drummaster")}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         ) : null}
       </div>
 
@@ -253,8 +363,8 @@ export function SongSearch({
           <input
             type="text"
             value={query}
-            placeholder={translate("buscar_musica_enchor_us")}
-            aria-label={translate("buscar_musica_no_enchor_us")}
+            placeholder={translate("buscar_musica")}
+            aria-label={translate("buscar_musica")}
             disabled={disabled || Boolean(busy)}
             onChange={(event) => {
               setQuery(event.target.value);

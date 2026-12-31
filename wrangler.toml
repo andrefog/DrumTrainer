@@ -1,3 +1,15 @@
 name = "drumtrainer"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-15"
+
+[[d1_databases]]
+binding = "DRUM_DB"
+database_name = "drumtrainer-catalog"
+database_id = "3d92b35d-e18b-4636-a047-d68358f937bd"
+migrations_dir = "migrations"
+
+# Private chart files. Create the bucket after R2 is enabled on the account,
+# then keep this binding on both Preview and Production.
+[[r2_buckets]]
+binding = "CUSTOM_CHARTS_BUCKET"
+bucket_name = "drumtrainer-custom-charts"
