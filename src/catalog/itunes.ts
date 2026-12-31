@@ -1,18 +1,29 @@
-import { ITUNES_SEARCH_LIMIT } from "./limits";
+import { matchRank } from "../search/titleMatch";
+import { ITUNES_ARTIST_LOOKUP_LIMIT, ITUNES_LOOKUP_MERGE_LIMIT, ITUNES_SEARCH_LIMIT } from "./limits";
 import type { MusicLookupHit } from "./types";
 import { sanitizeCoverUrl } from "./validate";
 
 type ItunesSong = {
+  wrapperType?: unknown;
+  artistId?: unknown;
+  artistName?: unknown;
   trackId?: unknown;
   trackName?: unknown;
-  artistName?: unknown;
   collectionName?: unknown;
   artworkUrl100?: unknown;
   artworkUrl60?: unknown;
 };
 
+const ITUNES_ATTEMPTS = 3;
+const ITUNES_RETRY_MS = 180;
+
 function asText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function asId(value: unknown): string {
+  if (typeof value === "number" && Number.isFinite(value)) return String(Math.trunc(value));
+  return asText(value);
 }
 
 function httpsArtwork(raw: unknown): string | null {
@@ -21,6 +32,36 @@ function httpsArtwork(raw: unknown): string | null {
   const upgraded = text.replace(/^http:\/\//i, "https://");
   const sanitized = sanitizeCoverUrl(upgraded);
   return sanitized === undefined ? null : sanitized;
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+export function itunesSearchUrl(query: string): URL {
+  const url = new URL("https://itunes.apple.com/search");
+  url.searchParams.set("entity", "song");
+  url.searchParams.set("limit", String(ITUNES_SEARCH_LIMIT));
+  url.searchParams.set("term", query);
+  return url;
+}
+
+export function itunesArtistSearchUrl(query: string): URL {
+  const url = new URL("https://itunes.apple.com/search");
+  url.searchParams.set("entity", "musicArtist");
+  url.searchParams.set("limit", "8");
+  url.searchParams.set("term", query);
+  return url;
+}
+
+export function itunesArtistLookupUrl(artistId: string): URL {
+  const url = new URL("https://itunes.apple.com/lookup");
+  url.searchParams.set("id", artistId);
+  url.searchParams.set("entity", "song");
+  url.searchParams.set("limit", String(ITUNES_SEARCH_LIMIT));
+  return url;
 }
 
 export function normalizeItunesResults(payload: unknown): MusicLookupHit[] {
@@ -47,19 +88,85 @@ export function normalizeItunesResults(payload: unknown): MusicLookupHit[] {
   return hits;
 }
 
+function matchingArtistIds(payload: unknown, query: string): string[] {
+  if (!payload || typeof payload !== "object") return [];
+  const results = (payload as { results?: unknown }).results;
+  if (!Array.isArray(results)) return [];
+  const ids: string[] = [];
+  for (const item of results) {
+    if (!item || typeof item !== "object") continue;
+    const artist = item as ItunesSong;
+    const name = asText(artist.artistName);
+    const artistId = asId(artist.artistId);
+    if (!name || !/^[0-9]{1,20}$/.test(artistId)) continue;
+    if (matchRank(query, name) == null) continue;
+    if (!ids.includes(artistId)) ids.push(artistId);
+    if (ids.length >= ITUNES_ARTIST_LOOKUP_LIMIT) break;
+  }
+  return ids;
+}
+
+function mergeHits(groups: readonly MusicLookupHit[][]): MusicLookupHit[] {
+  const seen = new Set<string>();
+  const hits: MusicLookupHit[] = [];
+  for (const group of groups) {
+    for (const hit of group) {
+      if (seen.has(hit.externalTrackId)) continue;
+      seen.add(hit.externalTrackId);
+      hits.push(hit);
+      if (hits.length >= ITUNES_LOOKUP_MERGE_LIMIT) return hits;
+    }
+  }
+  return hits;
+}
+
+async function readItunesPayload(response: Response): Promise<unknown> {
+  const text = await response.text();
+  return JSON.parse(text) as unknown;
+}
+
+async function fetchItunesJson(url: URL, fetchImpl: typeof fetch): Promise<unknown> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= ITUNES_ATTEMPTS; attempt += 1) {
+    try {
+      const response = await fetchImpl(url, {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "Mozilla/5.0 (compatible; DrumTrainer)",
+        },
+      });
+      if (response.status === 429) {
+        throw new Error("itunes_http_429");
+      }
+      if (!response.ok) {
+        throw new Error(`itunes_http_${response.status}`);
+      }
+      return await readItunesPayload(response);
+    } catch (err) {
+      lastError = err;
+      const message = err instanceof Error ? err.message : "";
+      if (message === "itunes_http_429" || attempt >= ITUNES_ATTEMPTS) break;
+      await wait(ITUNES_RETRY_MS * attempt);
+    }
+  }
+  const reason = lastError instanceof Error ? lastError.message : "itunes_unavailable";
+  throw new Error(reason.startsWith("itunes_") ? reason : "itunes_unavailable");
+}
+
 export async function lookupItunesSongs(
   query: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<MusicLookupHit[]> {
-  const url = new URL("https://itunes.apple.com/search");
-  url.searchParams.set("entity", "song");
-  url.searchParams.set("limit", String(ITUNES_SEARCH_LIMIT));
-  url.searchParams.set("term", query);
-  const response = await fetchImpl(url, {
-    headers: { Accept: "application/json" },
-  });
-  if (!response.ok) {
-    throw new Error("itunes_unavailable");
+  const songHits = normalizeItunesResults(await fetchItunesJson(itunesSearchUrl(query), fetchImpl));
+  let artistHits: MusicLookupHit[] = [];
+  try {
+    const artistIds = matchingArtistIds(await fetchItunesJson(itunesArtistSearchUrl(query), fetchImpl), query);
+    const lookups = await Promise.all(
+      artistIds.map(async (artistId) => normalizeItunesResults(await fetchItunesJson(itunesArtistLookupUrl(artistId), fetchImpl))),
+    );
+    artistHits = lookups.flat();
+  } catch {
+    /* Title hits still count when the artist expansion is rate-limited. */
   }
-  return normalizeItunesResults(await response.json());
+  return mergeHits([songHits, artistHits]);
 }

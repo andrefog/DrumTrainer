@@ -5,13 +5,12 @@ import { editedLabel, matchingLocalCharts, type LocalChart } from "../charts/lib
 import { proxiedArtworkUrl } from "../catalog/artwork";
 import { downloadCatalogChart, isStorageUnavailable, lookupMusic, searchCatalog, submitChartRequest } from "../catalog/client";
 import { localRequestState, readLocalRequests, rememberLocalRequest } from "../catalog/requestStore";
-import { searchThreeLayers, type ChartSearchHit } from "../catalog/searchOrchestration";
+import { emptySearchNotice, searchThreeLayers, type ChartSearchHit } from "../catalog/searchOrchestration";
 import type { CatalogChart, MusicLookupHit } from "../catalog/types";
 import { downloadChart, EnchorError, searchDrumCharts } from "../enchor/client";
 import { ENCHOR_SITE } from "../enchor/links";
 import { sngFileName, type DrumChartHit } from "../enchor/map";
 import type { NamedBytes } from "../import/bytes";
-import { rankTitles } from "../search/titleMatch";
 import type { Song } from "../song/types";
 import { getThemeById, type ExperienceMode, type ThemeId } from "../theme/themes";
 
@@ -71,9 +70,8 @@ export function SongSearch({
       void searchThreeLayers(trimmed, {
         searchEnchor: async (value) => {
           const page = await searchDrumCharts(value, 1);
-          const ranked = rankTitles(value, page.hits);
           const seen = new Set<string>();
-          return ranked.filter((hit) => {
+          return page.hits.filter((hit) => {
             if (seen.has(hit.md5)) return false;
             seen.add(hit.md5);
             return true;
@@ -84,14 +82,18 @@ export function SongSearch({
       })
         .then((page) => {
           if (!alive) return;
-          const empty = page.charts.length === 0 && page.lookup.length === 0;
+          const notice = emptySearchNotice(page);
           setResult({
             query: trimmed,
             charts: page.charts,
             lookup: page.lookup,
-            error: empty
-              ? page.enchorError || translate("nenhuma_musica_encontrada_para_esse_titulo")
-              : "",
+            error: notice === "lookup"
+              ? translate("nao_foi_possivel_buscar")
+              : notice === "enchor"
+                ? page.enchorError || translate("nao_foi_possivel_buscar")
+                : notice === "not_found"
+                  ? translate("nenhuma_musica_encontrada_para_esse_titulo")
+                  : "",
           });
         })
         .catch((err: unknown) => {

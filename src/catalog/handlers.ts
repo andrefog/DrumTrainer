@@ -100,7 +100,9 @@ export async function handleMusicLookup(request: Request, fetchImpl: typeof fetc
   try {
     const hits = await lookupItunesSongs(query, fetchImpl);
     return jsonResponse({ hits });
-  } catch {
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : "itunes_unavailable";
+    console.error("music_lookup_failed", reason);
     return errorResponse("lookup_unavailable", 502);
   }
 }

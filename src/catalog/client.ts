@@ -1,5 +1,7 @@
 import type { CatalogChart, ChartRequestRecord, MusicLookupHit, RequestStatusHit } from "./types";
 import { CHUNK_PART_BYTES, MAX_MULTIPART_UPLOAD_BYTES } from "./limits";
+import { lookupItunesSongs } from "./itunes";
+import { sanitizeQuery } from "./validate";
 
 async function readJson<T>(response: Response): Promise<T> {
   const payload = (await response.json()) as T & { error?: string };
@@ -17,9 +19,18 @@ export async function searchCatalog(query: string, fetchImpl: typeof fetch = fet
 }
 
 export async function lookupMusic(query: string, fetchImpl: typeof fetch = fetch): Promise<MusicLookupHit[]> {
-  const response = await fetchImpl(`/api/music-lookup?q=${encodeURIComponent(query)}`);
-  const payload = await readJson<{ hits: MusicLookupHit[] }>(response);
-  return payload.hits ?? [];
+  try {
+    const response = await fetchImpl(`/api/music-lookup?q=${encodeURIComponent(query)}`);
+    if (response.ok) {
+      const payload = await readJson<{ hits: MusicLookupHit[] }>(response);
+      return payload.hits ?? [];
+    }
+  } catch {
+    /* Pages Function lookup is unreliable when iTunes rejects Worker egress. */
+  }
+  const sanitized = sanitizeQuery(query);
+  if (!sanitized) throw new Error("invalid_query");
+  return lookupItunesSongs(sanitized, fetchImpl);
 }
 
 export async function submitChartRequest(
