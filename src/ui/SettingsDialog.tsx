@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { START_MODES, type StartMode } from "../audio/leadIn";
-import { formatBuildStamp } from "../buildInfo";
 import { bindingLabel, type BindingBook } from "../input/bindings";
 import type { MidiDevice, MidiMonitorEvent } from "../input/InputHub";
 import type { MidiStatus } from "../input/midiMap";
@@ -31,6 +30,7 @@ import {
 } from "../theme/themes";
 import { COUNT_IN_LABEL, COUNT_IN_STYLES, type CountInStyle } from "../train/countIn";
 import type { PieceId } from "../types/score";
+import { BuildStamp } from "./BuildStamp";
 import { DifficultyPicker } from "./DifficultyPicker";
 import type { MascotChoice } from "./mascot/mood";
 import { MascotPicker } from "./MascotPicker";
@@ -850,9 +850,7 @@ export function SettingsDialog({
         ) : null}
         </div>
         <footer className="settings-build-footer">
-          <span className="gset-build-stamp" data-build-stamp title="Versão e commit em execução neste aparelho">
-            {formatBuildStamp()}
-          </span>
+          <BuildStamp />
         </footer>
       </div>
     </Modal>

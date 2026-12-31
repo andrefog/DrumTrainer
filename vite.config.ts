@@ -7,13 +7,8 @@ import type { ProxyOptions } from "vite";
 import { defineConfig, type Plugin } from "vitest/config";
 
 function resolveBuildMeta() {
-  let version = "0.2.0";
-  try {
-    const pkg = JSON.parse(readFileSync(path.resolve("package.json"), "utf8")) as { version?: string };
-    if (pkg.version) version = pkg.version;
-  } catch {
-    /* default version */
-  }
+  const { version } = JSON.parse(readFileSync(path.resolve("package.json"), "utf8")) as { version?: string };
+  if (!version) throw new Error("package.json must declare the app version");
   let commit = process.env.CF_PAGES_COMMIT_SHA?.trim().slice(0, 7) || "";
   if (!commit) {
     try {

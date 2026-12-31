@@ -6,7 +6,7 @@ Este texto reconcilia a especificação de 28 de dezembro de 2026 com o código 
 
 | Atributo | Valor |
 | :--- | :--- |
-| Projeto | DrumTrainer (`drumtrainer` · v0.2.0) |
+| Projeto | DrumTrainer (`drumtrainer` · v1.0.0) |
 | Data da análise | 30 de dezembro de 2026 |
 | Revisão auditada | branch `dev` @ `faf0a86` |
 | Escopo auditado | `src/` (562 arquivos `.ts`/`.tsx`; 109.647 linhas incluindo testes; 83.679 linhas fora de `*.test.*`), `functions/` (Cloudflare Pages), `public/`, `vite.config.ts`, `wrangler.toml` e `package.json` |
@@ -44,7 +44,7 @@ O DrumTrainer é um treinador de bateria em tempo real 100% browser-first (PWA),
 - **Deploy e PWA:** Cloudflare Pages + Cloudflare Pages Functions (`functions/`), manifesto PWA em modo fullscreen paisagem (`public/manifest.webmanifest`, `public/_redirects`). O nome e o `short_name` do manifesto são `DrumTrainer`; o produto no código e nesta especificação também é DrumTrainer. `wrangler.toml` usa `name = "drumtrainer"`, `pages_build_output_dir = "dist"` e `compatibility_date = "2026-12-15"`.
 - **Isolamento de Origem (COOP/COEP):** `public/_headers` e `vite.config.ts` aplicam `Cross-Origin-Opener-Policy: same-origin` e `Cross-Origin-Embedder-Policy: require-corp` para habilitar `SharedArrayBuffer` e WASM multi-thread do ONNX Runtime.
 - **Plugin ONNX (`onnxRuntimeAssets` em `vite.config.ts`):** serve em dev sob `/ort` e copia para `dist/ort/` apenas os binários `ort-wasm-simd-threaded*.{wasm,mjs}` com tamanho ≤ 25 MiB (limite de arquivo único do Cloudflare Pages). O WASM JSEP/WebGPU ultrapassa esse limite e não é copiado: em runtime, `src/separate/ortWasm.ts` aponta para `https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/`, substituível por `VITE_ORT_WASM_URL`. Os pesos do HTDemucs também não entram no repositório nem no bundle.
-- **Metadados de Build (`src/buildInfo.ts`):** injeta `__APP_VERSION__`, `__APP_BUILD_COMMIT__` e `__APP_BUILD_TIME__`, formatados por `formatBuildStamp()` na aba Sistema (`v · commit · dd/mm hh:mm`).
+- **Metadados de Build (`src/buildInfo.ts`):** injeta `__APP_VERSION__`, `__APP_BUILD_COMMIT__` e `__APP_BUILD_TIME__`, formatados por `formatBuildStamp()` e exibidos na tela inicial de perfis, no rodapé das configurações e na aba Sistema (`v · commit · dd/mm hh:mm`).
 - **Desbloqueio de áudio:** `AudioClock.ensure()` não chama `resume()` antes de um gesto do usuário. Se o contexto estiver suspenso, arma um único listener `pointerdown` / `keydown`. Play, toque em pad e calibração chamam `resumeFromGesture()`.
 
 ### 1.2 Cloudflare Pages Functions (`functions/`)

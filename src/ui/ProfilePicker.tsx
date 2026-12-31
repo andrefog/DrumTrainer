@@ -14,6 +14,7 @@ import {
 } from "../theme/themes";
 import { MASCOT_CATALOG, RANDOM_MASCOT_ART, playMascotArt, playMascotName } from "./mascot/art";
 import type { MascotChoice } from "./mascot/mood";
+import { BuildStamp } from "./BuildStamp";
 import { MascotPicker } from "./MascotPicker";
 import {
   PROFILE_NAME_ARIA_LABEL,
@@ -470,6 +471,7 @@ export function ProfilePicker({
             ? "Volume Master ou Música em 0% — ajuste nas Configurações Globais."
             : "Toque em um perfil para iniciar • MIDI, mixer e backup ficam em Configurações Globais."}
         </p>
+        <BuildStamp />
 
         <button
           type="button"
