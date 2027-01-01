@@ -11,7 +11,7 @@ Cloudflare Free/Pro caps a Pages Function request body at **100 MB**. A single m
 - `wrangler.toml` binds both `DRUM_DB` and `CUSTOM_CHARTS_BUCKET`.
 - `DRUMMASTER_ADMIN_TOKEN` is set as a Pages secret on Preview and Production.
 - Catalog search, song lookup, chart requests, fulfilled-request status, chart upload, and chart download use those shared bindings.
-- Song lookup tries the iTunes Search API first. Apple currently rate-limits that API on Cloudflare Worker egress (`HTTP 429`), so the Pages Function falls back to the Apple Music catalog and still returns `itunes:<trackId>` hits. The browser iTunes fallback stays in place if both Worker lookups fail.
+- Song lookup tries the iTunes Search API first. Apple currently rate-limits that API, and the Apple Music catalog API, on Cloudflare Worker egress (`HTTP 429`), so the Pages Function falls back to the public Apple Music search page and still returns `itunes:<trackId>` hits. The browser iTunes fallback stays in place if every Worker lookup fails.
 
 Do **not** enable a paid R2 plan from this repo, and do not add a card from automation.
 

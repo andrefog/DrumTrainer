@@ -7,6 +7,8 @@ const AMP_ORIGIN = "https://amp-api.music.apple.com";
 const TOKEN_REFRESH_MARGIN_S = 3600;
 const SCRIPT_RE = /\/assets\/index[~-][^"' ]+\.js/;
 const JWT_RE = /eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+/g;
+const SEARCH_JSON_RE = /<script[^>]*type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/i;
+const SONG_SUBTITLE_RE = /^Song\s*[·•]\s*(.+)$/i;
 const CHROME_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
@@ -24,6 +26,21 @@ type AmpSong = {
     artistName?: unknown;
     albumName?: unknown;
     artwork?: { url?: unknown };
+  };
+};
+
+type HtmlLink = { title?: unknown };
+
+type HtmlSongItem = {
+  title?: unknown;
+  subtitle?: unknown;
+  itemKind?: unknown;
+  subtitleLinks?: unknown;
+  tertiaryLinks?: unknown;
+  artwork?: { dictionary?: { url?: unknown }; url?: unknown };
+  contentDescriptor?: {
+    kind?: unknown;
+    identifiers?: { storeAdamID?: unknown };
   };
 };
 
@@ -138,6 +155,84 @@ export function appleMusicSearchUrl(query: string): URL {
   return url;
 }
 
+export function appleMusicHtmlSearchUrl(query: string): URL {
+  const url = new URL(`${MUSIC_ORIGIN}/us/search`);
+  url.searchParams.set("term", query);
+  return url;
+}
+
+function firstLinkTitle(links: unknown): string {
+  if (!Array.isArray(links) || links.length === 0) return "";
+  const first = links[0] as HtmlLink;
+  return asText(first?.title);
+}
+
+function artistFromHtmlSong(item: HtmlSongItem): string {
+  const linked = firstLinkTitle(item.subtitleLinks);
+  if (linked) return linked;
+  const subtitle = asText(item.subtitle).replace(/\u202f/g, " ");
+  return SONG_SUBTITLE_RE.exec(subtitle)?.[1]?.trim() ?? "";
+}
+
+function htmlArtworkUrl(item: HtmlSongItem): string | null {
+  return artworkUrl(item.artwork?.dictionary?.url) ?? artworkUrl(item.artwork?.url);
+}
+
+function htmlSongSections(payload: unknown): unknown[] {
+  if (!payload || typeof payload !== "object") return [];
+  const pages = (payload as { data?: unknown }).data;
+  if (!Array.isArray(pages) || pages.length === 0) return [];
+  const page = pages[0] as { data?: { sections?: unknown } };
+  return Array.isArray(page?.data?.sections) ? page.data.sections : [];
+}
+
+export function extractAppleMusicSearchPayload(html: string): unknown {
+  const match = SEARCH_JSON_RE.exec(html);
+  if (!match?.[1]) return null;
+  try {
+    return JSON.parse(match[1]) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+export function normalizeAppleMusicHtmlSongs(payload: unknown): MusicLookupHit[] {
+  const hits: MusicLookupHit[] = [];
+  const seen = new Set<string>();
+  for (const section of htmlSongSections(payload)) {
+    if (!section || typeof section !== "object") continue;
+    const items = (section as { items?: unknown }).items;
+    if (!Array.isArray(items)) continue;
+    for (const raw of items) {
+      if (!raw || typeof raw !== "object") continue;
+      const item = raw as HtmlSongItem;
+      const kind = asText(item.contentDescriptor?.kind) || asText(item.itemKind);
+      if (kind !== "song" && kind !== "songs") continue;
+      const trackId = asText(item.contentDescriptor?.identifiers?.storeAdamID);
+      const title = asText(item.title);
+      const artist = artistFromHtmlSong(item);
+      if (!/^[0-9]{1,20}$/.test(trackId) || !title || !artist || seen.has(trackId)) continue;
+      seen.add(trackId);
+      hits.push({
+        externalTrackId: `itunes:${trackId}`,
+        title,
+        artist,
+        album: firstLinkTitle(item.tertiaryLinks) || null,
+        coverUrl: htmlArtworkUrl(item),
+      });
+      if (hits.length >= ITUNES_SEARCH_LIMIT) return hits;
+    }
+  }
+  return hits;
+}
+
+async function lookupAppleMusicHtmlSongs(query: string, fetchImpl: typeof fetch): Promise<MusicLookupHit[]> {
+  const html = await fetchText(appleMusicHtmlSearchUrl(query).toString(), fetchImpl, "text/html");
+  const hits = normalizeAppleMusicHtmlSongs(extractAppleMusicSearchPayload(html));
+  if (hits.length === 0) throw new Error("apple_music_html_empty");
+  return hits;
+}
+
 async function searchWithToken(query: string, token: string, fetchImpl: typeof fetch): Promise<Response> {
   return fetchImpl(appleMusicSearchUrl(query), {
     headers: {
@@ -150,11 +245,7 @@ async function searchWithToken(query: string, token: string, fetchImpl: typeof f
   });
 }
 
-/** Catalog search used when iTunes Search rate-limits Cloudflare Worker egress. */
-export async function lookupAppleMusicSongs(
-  query: string,
-  fetchImpl: typeof fetch = fetch,
-): Promise<MusicLookupHit[]> {
+async function lookupAppleMusicAmpSongs(query: string, fetchImpl: typeof fetch): Promise<MusicLookupHit[]> {
   let token = await developerToken(fetchImpl);
   let response = await searchWithToken(query, token, fetchImpl);
   if (response.status === 401 || response.status === 403) {
@@ -165,6 +256,22 @@ export async function lookupAppleMusicSongs(
     throw new Error(`apple_music_http_${response.status}`);
   }
   return normalizeAppleMusicSongs(await response.json());
+}
+
+/** Catalog search used when iTunes Search rate-limits Cloudflare Worker egress. */
+export async function lookupAppleMusicSongs(
+  query: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<MusicLookupHit[]> {
+  try {
+    return await lookupAppleMusicHtmlSongs(query, fetchImpl);
+  } catch (htmlErr) {
+    try {
+      return await lookupAppleMusicAmpSongs(query, fetchImpl);
+    } catch {
+      throw htmlErr instanceof Error ? htmlErr : new Error("apple_music_unavailable");
+    }
+  }
 }
 
 export function resetAppleMusicTokenForTests(): void {

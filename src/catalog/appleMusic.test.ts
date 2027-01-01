@@ -3,6 +3,7 @@ import {
   extractAppleMusicScriptPath,
   extractAppleMusicToken,
   lookupAppleMusicSongs,
+  normalizeAppleMusicHtmlSongs,
   normalizeAppleMusicSongs,
   resetAppleMusicTokenForTests,
 } from "./appleMusic";
@@ -86,5 +87,85 @@ describe("Apple Music catalog fallback", () => {
     });
     const hits = await lookupAppleMusicSongs("enter sandman", fetchImpl as unknown as typeof fetch);
     expect(hits[0]).toMatchObject({ title: "Enter Sandman", artist: "Metallica", externalTrackId: "itunes:1572051818" });
+  });
+
+  it("reads song hits from the Apple Music search page JSON", () => {
+    expect(
+      normalizeAppleMusicHtmlSongs({
+        data: [
+          {
+            data: {
+              sections: [
+                {
+                  items: [
+                    {
+                      title: "Enter Sandman",
+                      itemKind: "songs",
+                      subtitle: "Song\u202f·\u202fMetallica",
+                      artwork: {
+                        dictionary: {
+                          url: "https://is1-ssl.mzstatic.com/image/thumb/example/{w}x{h}bb.{f}",
+                        },
+                      },
+                      contentDescriptor: {
+                        kind: "song",
+                        identifiers: { storeAdamID: "1572051818" },
+                      },
+                    },
+                    {
+                      title: "Metallica",
+                      contentDescriptor: { kind: "artist", identifiers: { storeAdamID: "3996865" } },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    ).toEqual([
+      {
+        externalTrackId: "itunes:1572051818",
+        title: "Enter Sandman",
+        artist: "Metallica",
+        album: null,
+        coverUrl: "https://is1-ssl.mzstatic.com/image/thumb/example/100x100bb.jpg",
+      },
+    ]);
+  });
+
+  it("prefers the Apple Music search page when the catalog API is rate-limited", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith("https://music.apple.com/us/search")) {
+        const payload = {
+          data: [
+            {
+              data: {
+                sections: [
+                  {
+                    items: [
+                      {
+                        title: "Enter Sandman",
+                        subtitleLinks: [{ title: "Metallica" }],
+                        contentDescriptor: {
+                          kind: "song",
+                          identifiers: { storeAdamID: "1572051818" },
+                        },
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        };
+        return new Response(`<script type="application/json">${JSON.stringify(payload)}</script>`, { status: 200 });
+      }
+      return new Response("slow down", { status: 429 });
+    });
+    const hits = await lookupAppleMusicSongs("enter sandman", fetchImpl as unknown as typeof fetch);
+    expect(hits[0]).toMatchObject({ title: "Enter Sandman", artist: "Metallica", externalTrackId: "itunes:1572051818" });
+    expect(fetchImpl.mock.calls.some((call) => String(call[0]).includes("amp-api.music.apple.com"))).toBe(false);
   });
 });
