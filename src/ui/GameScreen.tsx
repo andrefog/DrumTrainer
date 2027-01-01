@@ -324,8 +324,13 @@ export function GameScreen({
       if (!profileId || pieceHeld(piece)) return;
       const next = enableExtraPiece(activePieces, KIT_PROFILES[profileId], piece);
       if (next) {
-        applyPieces(next);
-        onEnabledPiecesChange?.(next);
+        // Defer outside onmidimessage so auto-arming a newly struck pad never stalls chord delivery.
+        const flush = () => {
+          applyPieces(next);
+          onEnabledPiecesChange?.(next);
+        };
+        if (typeof requestAnimationFrame === "function") requestAnimationFrame(flush);
+        else setTimeout(flush, 0);
       }
     });
     return () => engine.setPieceListener(null);
@@ -958,6 +963,7 @@ export function GameScreen({
         context="game"
         experienceMode={experienceMode}
         theme={theme}
+        performanceMode={practicePrefs?.performanceMode ?? "auto"}
         sheetBgColor={sheetBgColor}
         budget={budget}
         telemetry={{

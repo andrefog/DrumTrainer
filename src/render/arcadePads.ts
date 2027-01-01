@@ -31,6 +31,8 @@ export interface ArcadePadGeometry {
   capBasePts: Point2D[];
   capRestH: number;
   capHullPath: string;
+  /** Precomputed quantized depression wall paths (0 = rest, last = max press) for zero-alloc 60fps SVG animation. */
+  capWallSteps: readonly string[];
   capRimPath: string;
   capFacePath: string;
   capGlossPath: string;
@@ -277,6 +279,17 @@ export function buildArcadePadGeometry(
     y: (capTopQuad[0].y + capTopQuad[1].y + capTopQuad[2].y + capTopQuad[3].y) * 0.25,
   };
 
+  const capHullPath = pointsToSvgPath(computeConvexHull(capBasePts.concat(capTopPts)));
+  const maxDropPx = Math.max(1.8, capRestH - 1.5);
+  const capWallSteps: string[] = [capHullPath];
+  const wallQuantSteps = 4;
+  for (let s = 1; s <= wallQuantSteps; s++) {
+    const frac = s / wallQuantSteps;
+    const curH = Math.max(1.2, capRestH - frac * maxDropPx);
+    const shiftedTop = capBasePts.map((pt) => ({ x: pt.x, y: pt.y - curH }));
+    capWallSteps.push(pointsToSvgPath(computeConvexHull(capBasePts.concat(shiftedTop))));
+  }
+
   return {
     pieceId,
     shadowPath: pointsToSvgPath(shadowPts),
@@ -285,7 +298,8 @@ export function buildArcadePadGeometry(
     recessPath: pointsToSvgPath(recessPts),
     capBasePts,
     capRestH,
-    capHullPath: pointsToSvgPath(computeConvexHull(capBasePts.concat(capTopPts))),
+    capHullPath,
+    capWallSteps,
     capRimPath: pointsToSvgPath(capTopPts),
     capFacePath: pointsToSvgPath(capFacePts),
     capGlossPath: pointsToSvgPath(capGlossPts),
@@ -304,7 +318,8 @@ export function laneHitTime(
 }
 
 /**
- * 60fps SVG pad depression via direct DOM attribute writes (zero React re-renders).
+ * 60fps SVG pad depression via direct DOM attribute writes (zero React re-renders,
+ * zero per-frame convex hull or SVG path allocations).
  */
 export function animateArcadePads(
   nowMs: number,
@@ -314,7 +329,8 @@ export function animateArcadePads(
   hitTimes: Partial<Record<PieceId, number>>,
 ) {
   const pressDurMs = 155;
-  for (const g of geometries) {
+  for (let i = 0; i < geometries.length; i++) {
+    const g = geometries[i];
     const pid = g.pieceId;
     const refs = padRefsMap[pid];
     if (!refs || !refs.wall || !refs.topGroup || !refs.flare) continue;
@@ -326,16 +342,21 @@ export function animateArcadePads(
       const p = elapsed / pressDurMs;
       const depress = p < 0.18 ? p / 0.18 : Math.pow(1 - (p - 0.18) / 0.82, 1.6);
       const dropPx = depress * Math.max(1.8, g.capRestH - 1.5);
-      const curH = Math.max(1.2, g.capRestH - dropPx);
-      const shiftedTopPts = g.capBasePts.map((pt) => ({ x: pt.x, y: pt.y - curH }));
+      const maxStep = g.capWallSteps.length - 1;
+      const stepIdx = maxStep > 0 ? Math.min(maxStep, Math.max(0, Math.round(depress * maxStep))) : 0;
 
-      refs.topGroup.setAttribute("transform", translate("translate_0", { v0: dropPx.toFixed(2) }));
-      refs.wall.setAttribute("d", pointsToSvgPath(computeConvexHull(g.capBasePts.concat(shiftedTopPts))));
+      refs.topGroup.setAttribute("transform", `translate(0, ${dropPx.toFixed(2)})`);
+      const nextWall = g.capWallSteps[stepIdx] ?? g.capHullPath;
+      if (refs.wall.getAttribute("d") !== nextWall) {
+        refs.wall.setAttribute("d", nextWall);
+      }
       refs.flare.setAttribute("opacity", (depress * 0.82).toFixed(2));
       pressedState[pid] = true;
     } else if (pressedState[pid]) {
-      refs.topGroup.setAttribute("transform", translate("translate_0_0"));
-      refs.wall.setAttribute("d", g.capHullPath);
+      refs.topGroup.setAttribute("transform", "translate(0, 0)");
+      if (refs.wall.getAttribute("d") !== g.capHullPath) {
+        refs.wall.setAttribute("d", g.capHullPath);
+      }
       refs.flare.setAttribute("opacity", "0");
       pressedState[pid] = false;
     }

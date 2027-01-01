@@ -2663,4 +2663,11 @@ export const ja: Record<string, string> = {
   "drummaster_enviar_chart": "チャートを送る",
   "drummaster_abrir_painel": "DrumMasterパネル",
   "armazenamento_charts_indisponivel": "チャートの保存先はまだ利用できません。",
+  "desempenho_tablet": "パフォーマンス / タブレット",
+  "modo_de_desempenho_grafico": "グラフィックパフォーマンスモード",
+  "resolucao_da_pista": "ハイウェイ解像度",
+  "alta_nitidez": "高精細",
+  "desempenho_auto_desc": "Android・タブレットでは軽量モード（1×）、デスクトップでは最大1.5×を使用します。",
+  "desempenho_tablet_desc": "キャンバスの解像度を1×に固定し、最高の滑らかさと最小のMIDI遅延を実現します。",
+  "desempenho_qualidade_desc": "高密度ディスプレイで最大1.5×の解像度を許可します。",
 };

@@ -101,7 +101,7 @@ describe("iTunes lookup", () => {
   });
 
   it("gives up after repeated iTunes failures", async () => {
-    const fetchImpl = vi.fn(async () => new Response("blocked", { status: 403 }));
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL) => new Response("blocked", { status: 403 }));
     await expect(lookupItunesSongs("Show Me How to Live", fetchImpl as unknown as typeof fetch)).rejects.toThrow(
       "itunes_http_403",
     );

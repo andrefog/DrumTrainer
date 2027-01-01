@@ -2663,4 +2663,11 @@ export const de: Record<string, string> = {
   "drummaster_enviar_chart": "Chart hochladen",
   "drummaster_abrir_painel": "DrumMaster-Bereich",
   "armazenamento_charts_indisponivel": "Der Chart-Speicher ist noch nicht verfügbar.",
+  "desempenho_tablet": "Leistung / Tablet",
+  "modo_de_desempenho_grafico": "Grafikleistungsmodus",
+  "resolucao_da_pista": "Spurauflösung",
+  "alta_nitidez": "Hohe Schärfe",
+  "desempenho_auto_desc": "Nutzt den Leicht-Modus (1×) auf Android/Tablets und bis zu 1,5× am Desktop.",
+  "desempenho_tablet_desc": "Fixiert die Canvas-Auflösung auf 1× für maximale Flüssigkeit und geringste MIDI-Latenz.",
+  "desempenho_qualidade_desc": "Erlaubt bis zu 1,5× Auflösung auf hochauflösenden Displays.",
 };

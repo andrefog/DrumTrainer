@@ -76,7 +76,7 @@ describe("Session validity, AFK zero-hit guard, timing delta isolation, and mini
       midiMonitor: "",
       midiDevices: [],
       midiSelectedId: "",
-      midiStatus: "idle",
+      midiStatus: "disconnected",
       midiHitNonce: 0,
       midiHitText: "",
       lastMidiEvent: null,

@@ -144,6 +144,7 @@ export function buildPracticePaint(input: {
   fgCtx: CanvasRenderingContext2D;
   w: number;
   h: number;
+  dpr?: number;
   nowMs: number;
   dtSec: number;
   beat: number;
@@ -190,6 +191,7 @@ export function buildPracticePaint(input: {
     fgCtx: input.fgCtx,
     w: input.w,
     h: input.h,
+    dpr: input.dpr,
     beat: input.beat,
     dt: input.dtSec,
     nowMs: input.nowMs,

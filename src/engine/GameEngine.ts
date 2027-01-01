@@ -38,6 +38,7 @@ import type { InputSource } from "../input/hitAudio";
 import type { MidiStatus } from "../input/midiMap";
 import type { GlobalSettings } from "../prefs/globalSettings";
 import { beatForSheetBar } from "../notation/sheetSeek";
+import type { CanvasPerformanceMode } from "../render/canvasPerformance";
 import { Render } from "../render/Render";
 import { scoreById } from "../score/catalog";
 import { ScoreLoop } from "../score/ScoreLoop";
@@ -139,11 +140,16 @@ export class GameEngine {
   private midiHitText = translate("nenhum_hit_ainda");
   private lastMidiEvent: MidiMonitorEvent | null = null;
   private flashPiece: PieceId | null = null;
-  private flashTimer = 0;
+  private flashUntilMs = 0;
+  private flashTimer: ReturnType<typeof setTimeout> | null = null;
   private started = false;
   private loadedScore: Score | null = null;
   private ghostNotes: GhostNotesPref = DEFAULT_GHOST_NOTES_PREF;
-  private hudQueued = false;
+  private rafRunning = false;
+  private hudDirty = false;
+  private hudFlushRaf = 0;
+  private hudFlushTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastHudFlushMs = 0;
 
   constructor() {
     this.clock.bind(
@@ -156,15 +162,15 @@ export class GameEngine {
       },
     );
     this.judge.listeners = {
-      onHud: () => this.emitHud(),
+      onHud: () => this.markHudDirty(),
       onFlashPiece: (id) => {
+        const now = typeof performance !== "undefined" ? performance.now() : Date.now();
         this.flashPiece = id;
-        this.emitHud();
-        window.clearTimeout(this.flashTimer);
-        this.flashTimer = window.setTimeout(() => {
-          this.flashPiece = null;
-          this.emitHud();
-        }, 120);
+        this.flashUntilMs = now + 120;
+        this.markHudDirty();
+        if (!this.rafRunning) {
+          this.scheduleFlashClearFallback();
+        }
       },
       onMatchedHit: (info) => {
         if (
@@ -182,11 +188,11 @@ export class GameEngine {
     this.input.listeners = {
       onMidiMonitor: (text) => {
         this.midiMonitor = text;
-        this.emitHud();
+        this.markHudDirty();
       },
       onMidiEvent: (event) => {
         this.lastMidiEvent = event;
-        this.emitHud();
+        this.markHudDirty();
       },
       onDevices: (devices, selectedId) => {
         this.midiDevices = devices;
@@ -203,12 +209,12 @@ export class GameEngine {
       onHit: (text) => {
         this.midiHitText = text;
         this.midiHitNonce += 1;
-        this.emitHud();
+        this.markHudDirty();
       },
       onPiece: (piece) => this.onPieceHit?.(piece),
       onMap: () => this.emitHud(),
       onLearn: () => this.emitHud(),
-      onKind: () => this.emitHud(),
+      onKind: () => this.markHudDirty(),
     };
     this.setActivePieces(PIECE_ORDER);
     this.render.soft = {
@@ -221,7 +227,7 @@ export class GameEngine {
           info.next !== this.nextSection.next ||
           info.barsLeft !== this.nextSection.barsLeft;
         this.nextSection = info;
-        if (changed) this.emitHud();
+        if (changed) this.markHudDirty();
       },
     };
     subscribeLocale(() => {
@@ -270,16 +276,97 @@ export class GameEngine {
     });
   }
 
-  /** Coalesce burst updates (e.g. flash + score + MIDI hit in one strike) into a single React commit. */
+  /**
+   * Mark HUD state dirty for high-frequency MIDI / judgment events.
+   * Never triggers synchronous React setState or microtasks (which would run between
+   * back-to-back chord `onmidimessage` macrotasks and cause 14–20 ms callback lag).
+   * Flushed cleanly on the next `requestAnimationFrame` (or macrotask fallback when headless).
+   */
+  private markHudDirty() {
+    this.hudDirty = true;
+    if (this.hudListeners.size === 0) return;
+    if (this.rafRunning) return;
+    this.scheduleDeferredHudFlush();
+  }
+
+  /** Schedule a coalesced HUD commit for control/transport/device updates. */
   private emitHud() {
-    if (this.hudQueued || this.hudListeners.size === 0) return;
-    this.hudQueued = true;
-    queueMicrotask(() => {
-      this.hudQueued = false;
-      if (this.hudListeners.size === 0) return;
-      const snap = this.snapshot();
-      for (const l of this.hudListeners) l(snap);
-    });
+    this.hudDirty = true;
+    if (this.hudListeners.size === 0) return;
+    this.scheduleDeferredHudFlush();
+  }
+
+  private scheduleDeferredHudFlush() {
+    if (this.hudFlushRaf !== 0 || this.hudFlushTimer !== null) return;
+    if (typeof requestAnimationFrame === "function") {
+      this.hudFlushRaf = requestAnimationFrame((nowMs) => {
+        this.hudFlushRaf = 0;
+        this.flushHudNow(nowMs);
+      });
+      return;
+    }
+    this.hudFlushTimer = setTimeout(() => {
+      this.hudFlushTimer = null;
+      this.flushHudNow(typeof performance !== "undefined" ? performance.now() : Date.now());
+    }, 0);
+  }
+
+  private cancelDeferredHudFlush() {
+    if (this.hudFlushRaf !== 0 && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this.hudFlushRaf);
+      this.hudFlushRaf = 0;
+    }
+    if (this.hudFlushTimer !== null) {
+      clearTimeout(this.hudFlushTimer);
+      this.hudFlushTimer = null;
+    }
+  }
+
+  private flushHudOnFrame(nowMs: number) {
+    if (this.flashPiece != null && this.flashUntilMs > 0 && nowMs >= this.flashUntilMs) {
+      this.flashPiece = null;
+      this.flashUntilMs = 0;
+      this.hudDirty = true;
+    }
+    if (!this.hudDirty || this.hudListeners.size === 0) return;
+    // Throttle high-frequency gameplay HUD commits to ~30Hz while playing to avoid
+    // excessive React tree reconciliations on weaker Android tablets, while still
+    // flushing the very first frame immediately after any chord.
+    const activelyPlaying = this.clock.playing && !this.clock.paused && !this.countIn.counting;
+    if (activelyPlaying && this.lastHudFlushMs > 0 && nowMs - this.lastHudFlushMs < 32) {
+      return;
+    }
+    this.flushHudNow(nowMs);
+  }
+
+  private flushHudNow(nowMs = typeof performance !== "undefined" ? performance.now() : Date.now()) {
+    this.cancelDeferredHudFlush();
+    if (!this.hudDirty || this.hudListeners.size === 0) return;
+    this.hudDirty = false;
+    this.lastHudFlushMs = nowMs;
+    const snap = this.snapshot();
+    for (const l of this.hudListeners) l(snap);
+  }
+
+  private clearFlashState() {
+    this.flashPiece = null;
+    this.flashUntilMs = 0;
+    if (this.flashTimer !== null) {
+      clearTimeout(this.flashTimer);
+      this.flashTimer = null;
+    }
+  }
+
+  private scheduleFlashClearFallback() {
+    if (this.flashTimer !== null) clearTimeout(this.flashTimer);
+    this.flashTimer = setTimeout(() => {
+      this.flashTimer = null;
+      if (this.flashPiece != null) {
+        this.flashPiece = null;
+        this.flashUntilMs = 0;
+        this.markHudDirty();
+      }
+    }, 120);
   }
 
   start(gameCanvas: HTMLCanvasElement, upperCanvas: HTMLCanvasElement) {
@@ -299,10 +386,17 @@ export class GameEngine {
   }
 
   private _startRenderLoop() {
-    this.frames.start(this.clock, this.render);
+    this.rafRunning = true;
+    this.frames.start(this.clock, this.render, (nowMs) => this.flushHudOnFrame(nowMs));
   }
 
   stopLoop() {
+    this.rafRunning = false;
+    this.cancelDeferredHudFlush();
+    if (this.flashTimer !== null) {
+      clearTimeout(this.flashTimer);
+      this.flashTimer = null;
+    }
     this.frames.stop(this.render);
   }
 
@@ -336,8 +430,7 @@ export class GameEngine {
     this.render.resetVisualState();
     this.input.crosstalk.reset();
     hitTrace.resetTransientState();
-    this.flashPiece = null;
-    window.clearTimeout(this.flashTimer);
+    this.clearFlashState();
     this.moodResetNonce += 1;
     this.clock.silentBeforeBeat = null;
     this.leadParked = false;
@@ -476,8 +569,7 @@ export class GameEngine {
     this.render.resetVisualState();
     this.input.crosstalk.reset();
     hitTrace.resetTransientState();
-    this.flashPiece = null;
-    window.clearTimeout(this.flashTimer);
+    this.clearFlashState();
     this.moodResetNonce += 1;
     if (!skipLeadIn && !this.armLeadIn() && this.loop.score) this.loop.ensureFuture(this.clock.currentBeat());
     this.emitHud();
@@ -800,8 +892,7 @@ export class GameEngine {
     this.render.resetVisualState();
     this.input.crosstalk.reset();
     hitTrace.resetTransientState();
-    this.flashPiece = null;
-    window.clearTimeout(this.flashTimer);
+    this.clearFlashState();
     this.moodResetNonce += 1;
     if (this.loop.score) this.loop.ensureFuture(this.clock.startBeat);
     this.emitHud();
@@ -1159,7 +1250,8 @@ export class GameEngine {
       rockMoodReached: this.sessionRockReached,
       reason,
     };
-    this.emitHud();
+    this.hudDirty = true;
+    this.flushHudNow();
   }
 
   setMode(mode: VisualMode) {
@@ -1199,6 +1291,10 @@ export class GameEngine {
 
   setVisualOptions(opts: { noteParticles?: boolean; themeAnimations?: boolean; streakGlow?: boolean }) {
     this.render.setVisualOptions(opts);
+  }
+
+  setPerformanceMode(mode: CanvasPerformanceMode) {
+    this.render.setPerformanceMode(mode);
   }
 
   setRockActive(on: boolean) {

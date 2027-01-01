@@ -251,6 +251,9 @@ export class HitTraceRecorder {
   private contextProvider: (() => Partial<TraceContextInfo>) | null = null;
   private listeners = new Set<() => void>();
   private snapshotCache: HitTraceSnapshot;
+  private snapshotDirty = false;
+  private notifyRaf = 0;
+  private notifyTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(capacity = DEFAULT_TRACE_CAPACITY) {
     this.capacity = Math.max(16, Math.floor(capacity));
@@ -343,6 +346,10 @@ export class HitTraceRecorder {
   };
 
   getSnapshot = (): HitTraceSnapshot => {
+    if (this.snapshotDirty) {
+      this.snapshotCache = this.buildSnapshot();
+      this.snapshotDirty = false;
+    }
     return this.snapshotCache;
   };
 
@@ -377,7 +384,7 @@ export class HitTraceRecorder {
     }
     if (byteLength > 3 || messageCount > 1) {
       this.counters.multiMessagePackets += 1;
-      this.notify();
+      this.scheduleNotify();
     }
   }
 
@@ -405,7 +412,7 @@ export class HitTraceRecorder {
     if (this.recordOnlyWhilePlaying && !playing) {
       this.counters.skippedNotPlaying += 1;
       this.activeInputEvent = null;
-      this.notify();
+      this.scheduleNotify();
       return null;
     }
 
@@ -474,7 +481,7 @@ export class HitTraceRecorder {
 
     this.pushEvent(event);
     this.activeInputEvent = event.stageBlocked === null ? event : null;
-    this.notify();
+    this.scheduleNotify();
     return event;
   }
 
@@ -497,7 +504,7 @@ export class HitTraceRecorder {
       if (detail) raw.filterDetail = detail;
     }
     this.activeInputEvent = null;
-    this.notify();
+    this.scheduleNotify();
   }
 
   /**
@@ -569,7 +576,7 @@ export class HitTraceRecorder {
         break;
     }
     this.activeInputEvent = null;
-    this.notify();
+    this.scheduleNotify();
   }
 
   /**
@@ -635,7 +642,7 @@ export class HitTraceRecorder {
 
     this.counters.notesMissed += 1;
     this.pushEvent(event);
-    this.notify();
+    this.scheduleNotify();
     return event;
   }
 
@@ -899,10 +906,56 @@ export class HitTraceRecorder {
     };
   }
 
+  /**
+   * Immediate notification for explicit UI toggles (`start`, `stop`, `clear`, `setEnabled`).
+   * Cancels any pending deferred flush so subscribers always see the latest snapshot once.
+   */
   private notify() {
+    this.cancelPendingNotify();
     this.snapshotCache = this.buildSnapshot();
+    this.snapshotDirty = false;
     for (const listener of this.listeners) {
       listener();
+    }
+  }
+
+  /**
+   * Deferred, frame-coalesced notification for high-frequency MIDI/judge hot paths.
+   * Never triggers synchronous React updates or microtasks inside `onmidimessage`.
+   */
+  private scheduleNotify() {
+    this.snapshotDirty = true;
+    if (this.listeners.size === 0 || this.notifyRaf !== 0 || this.notifyTimer !== null) return;
+    if (typeof requestAnimationFrame === "function") {
+      this.notifyRaf = requestAnimationFrame(() => {
+        this.notifyRaf = 0;
+        this.flushScheduledNotify();
+      });
+      return;
+    }
+    this.notifyTimer = setTimeout(() => {
+      this.notifyTimer = null;
+      this.flushScheduledNotify();
+    }, 0);
+  }
+
+  private flushScheduledNotify() {
+    if (!this.snapshotDirty) return;
+    this.snapshotCache = this.buildSnapshot();
+    this.snapshotDirty = false;
+    for (const listener of this.listeners) {
+      listener();
+    }
+  }
+
+  private cancelPendingNotify() {
+    if (this.notifyRaf !== 0 && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(this.notifyRaf);
+      this.notifyRaf = 0;
+    }
+    if (this.notifyTimer !== null) {
+      clearTimeout(this.notifyTimer);
+      this.notifyTimer = null;
     }
   }
 }

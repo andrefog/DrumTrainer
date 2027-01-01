@@ -2663,4 +2663,11 @@ export const zhHans: Record<string, string> = {
   "drummaster_enviar_chart": "上传谱面",
   "drummaster_abrir_painel": "DrumMaster 面板",
   "armazenamento_charts_indisponivel": "谱面存储尚不可用。",
+  "desempenho_tablet": "性能 / 平板",
+  "modo_de_desempenho_grafico": "图形性能模式",
+  "resolucao_da_pista": "轨道分辨率",
+  "alta_nitidez": "高清晰度",
+  "desempenho_auto_desc": "在 Android/平板上使用轻量模式（1×），在桌面端最高使用 1.5×。",
+  "desempenho_tablet_desc": "将画布分辨率锁定为 1×，以获得最流畅的画面和最低的 MIDI 延迟。",
+  "desempenho_qualidade_desc": "在高密度屏幕上允许最高 1.5× 分辨率。",
 };

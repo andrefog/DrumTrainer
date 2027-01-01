@@ -2663,4 +2663,11 @@ export const en: Record<string, string> = {
   "drummaster_enviar_chart": "Upload chart",
   "drummaster_abrir_painel": "DrumMaster panel",
   "armazenamento_charts_indisponivel": "Chart storage is not available yet.",
+  "desempenho_tablet": "Performance / Tablet",
+  "modo_de_desempenho_grafico": "Graphics performance mode",
+  "resolucao_da_pista": "Highway resolution",
+  "alta_nitidez": "High sharpness",
+  "desempenho_auto_desc": "Uses Lite mode (1×) on Android/tablets and up to 1.5× on desktop.",
+  "desempenho_tablet_desc": "Locks canvas resolution to 1× for maximum smoothness and lowest MIDI lag.",
+  "desempenho_qualidade_desc": "Allows up to 1.5× resolution on high-density screens.",
 };

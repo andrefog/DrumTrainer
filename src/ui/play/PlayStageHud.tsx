@@ -1,5 +1,5 @@
+import { memo, type ReactNode } from "react";
 import { translate } from "../../i18n/runtime";
-import type { ReactNode } from "react";
 import type { ExperienceMode, ThemeId } from "../../theme/themes";
 import { formatHudScore } from "../hudFeedback";
 import { NoteStyleSwitch } from "../NoteStyleSwitch";
@@ -34,7 +34,7 @@ type Props = {
  * - Right: Play Area display controls (`NoteStyleSwitch`, `3D | 2D | Partitura`, Auxiliary Sheet toggle),
  *   available identically across Game, Practice, and Learn.
  */
-export function PlayStageHud({
+export const PlayStageHud = memo(function PlayStageHud({
   context,
   capabilities,
   telemetry,
@@ -159,4 +159,4 @@ export function PlayStageHud({
       ) : null}
     </div>
   );
-}
+});
