@@ -153,6 +153,21 @@ async function probeItunesAfterFailure(url: URL, fetchImpl: typeof fetch): Promi
   const wsUrl = new URL("https://itunes.apple.com/WebObjects/MZStoreServices.woa/wa/wsSearch");
   wsUrl.search = url.search;
   await probeItunesVariant("ws_search", wsUrl, { Accept: "application/json", "User-Agent": chromeUa }, fetchImpl);
+  const axUrl = new URL("https://ax.itunes.apple.com/WebObjects/MZStoreServices.woa/wa/wsSearch");
+  axUrl.search = url.search;
+  await probeItunesVariant("ax_ws_search", axUrl, { Accept: "application/json", "User-Agent": chromeUa }, fetchImpl);
+  await probeItunesVariant(
+    "music_apple",
+    new URL("https://music.apple.com/us/search?term=enter%20sandman"),
+    { Accept: "text/html", "User-Agent": chromeUa },
+    fetchImpl,
+  );
+  await probeItunesVariant(
+    "amp_search",
+    new URL("https://amp-api.music.apple.com/v1/catalog/us/search?term=enter%20sandman&types=songs&limit=5"),
+    { Accept: "application/json", Origin: "https://music.apple.com", "User-Agent": chromeUa },
+    fetchImpl,
+  );
 }
 
 async function fetchItunesJson(url: URL, fetchImpl: typeof fetch): Promise<unknown> {
