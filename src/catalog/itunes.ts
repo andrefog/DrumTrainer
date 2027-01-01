@@ -1,4 +1,5 @@
 import { matchRank } from "../search/titleMatch";
+import { lookupAppleMusicSongs } from "./appleMusic";
 import { ITUNES_ARTIST_LOOKUP_LIMIT, ITUNES_LOOKUP_MERGE_LIMIT, ITUNES_SEARCH_LIMIT } from "./limits";
 import type { MusicLookupHit } from "./types";
 import { sanitizeCoverUrl } from "./validate";
@@ -153,9 +154,9 @@ async function fetchItunesJson(url: URL, fetchImpl: typeof fetch): Promise<unkno
   throw new Error(reason.startsWith("itunes_") ? reason : "itunes_unavailable");
 }
 
-export async function lookupItunesSongs(
+async function lookupItunesCatalog(
   query: string,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: typeof fetch,
 ): Promise<MusicLookupHit[]> {
   const songHits = normalizeItunesResults(await fetchItunesJson(itunesSearchUrl(query), fetchImpl));
   let artistHits: MusicLookupHit[] = [];
@@ -169,4 +170,21 @@ export async function lookupItunesSongs(
     /* Title hits still count when the artist expansion is rate-limited. */
   }
   return mergeHits([songHits, artistHits]);
+}
+
+export async function lookupItunesSongs(
+  query: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<MusicLookupHit[]> {
+  try {
+    return await lookupItunesCatalog(query, fetchImpl);
+  } catch (err) {
+    try {
+      return await lookupAppleMusicSongs(query, fetchImpl);
+    } catch (fallbackErr) {
+      const fallbackReason = fallbackErr instanceof Error ? fallbackErr.message : "apple_music_unavailable";
+      console.error("music_lookup_fallback_failed", fallbackReason);
+      throw err;
+    }
+  }
 }
