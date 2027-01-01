@@ -181,7 +181,9 @@ export async function lookupItunesSongs(
   } catch (err) {
     try {
       return await lookupAppleMusicSongs(query, fetchImpl);
-    } catch {
+    } catch (fallbackErr) {
+      const fallbackReason = fallbackErr instanceof Error ? fallbackErr.message : "apple_music_unavailable";
+      console.error("music_lookup_fallback_failed", fallbackReason);
       throw err;
     }
   }
