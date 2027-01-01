@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { resetAppleMusicTokenForTests } from "./appleMusic";
 import { lookupItunesSongs, normalizeItunesResults } from "./itunes";
 
 const audioslavePayload = {
@@ -15,6 +16,10 @@ const audioslavePayload = {
 };
 
 describe("iTunes lookup", () => {
+  afterEach(() => {
+    resetAppleMusicTokenForTests();
+  });
+
   it("normalizes a title-case song payload", () => {
     expect(normalizeItunesResults(audioslavePayload)).toEqual([
       {
@@ -45,11 +50,54 @@ describe("iTunes lookup", () => {
   });
 
   it("does not retry an iTunes 429", async () => {
-    const fetchImpl = vi.fn(async () => new Response("slow down", { status: 429 }));
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("itunes.apple.com")) return new Response("slow down", { status: 429 });
+      return new Response("blocked", { status: 403 });
+    });
     await expect(lookupItunesSongs("Show Me How to Live", fetchImpl as unknown as typeof fetch)).rejects.toThrow(
       "itunes_http_429",
     );
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls.filter((call) => String(call[0]).includes("itunes.apple.com"))).toHaveLength(1);
+  });
+
+  it("falls back to the Apple Music catalog when iTunes rate-limits the Worker", async () => {
+    const payload = btoa(JSON.stringify({ iss: "AMPWebPlay", exp: 2_000_000_000 }))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/g, "");
+    const token = `eyJhbGciOiJFUzI1NiJ9.${payload}.sig`;
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("itunes.apple.com")) return new Response("slow down", { status: 429 });
+      if (url === "https://music.apple.com/us/browse") {
+        return new Response('<html><script src="/assets/index~test.js"></script></html>', { status: 200 });
+      }
+      if (url === "https://music.apple.com/assets/index~test.js") {
+        return new Response(`token="${token}"`, { status: 200 });
+      }
+      if (url.startsWith("https://amp-api.music.apple.com/v1/catalog/us/search")) {
+        return Response.json({
+          results: {
+            songs: {
+              data: [
+                {
+                  id: "208294773",
+                  attributes: {
+                    name: "Show Me How to Live",
+                    artistName: "Audioslave",
+                    albumName: "Audioslave",
+                  },
+                },
+              ],
+            },
+          },
+        });
+      }
+      return new Response("missing", { status: 404 });
+    });
+    const hits = await lookupItunesSongs("Show Me How to Live", fetchImpl as unknown as typeof fetch);
+    expect(hits[0]).toMatchObject({ title: "Show Me How to Live", artist: "Audioslave" });
   });
 
   it("gives up after repeated iTunes failures", async () => {
@@ -57,7 +105,7 @@ describe("iTunes lookup", () => {
     await expect(lookupItunesSongs("Show Me How to Live", fetchImpl as unknown as typeof fetch)).rejects.toThrow(
       "itunes_http_403",
     );
-    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(fetchImpl.mock.calls.filter((call) => String(call[0]).includes("itunes.apple.com"))).toHaveLength(3);
   });
 
   it("adds songs by a matching artist when the title search misses that band", async () => {
