@@ -9,6 +9,7 @@ import { isCountInStyle } from "../train/countIn";
 import { defaultThemeForExperienceMode, isValidHexColor, resolveThemeId, type ThemeId } from "../theme/themes";
 import { PIECE_ORDER } from "../pieces/mapping";
 import type { BottomSheetFlow, LaneLayoutMode, PracticeStartMode, SheetDockPosition } from "../prefs/uiPrefs";
+import { parseCanvasPerformanceMode, type CanvasPerformanceMode } from "../render/canvasPerformance";
 import type { PieceId, VisualMode } from "../types/score";
 import type { FestivityChoice } from "../seasonal/registry";
 import { isFestivityChoice } from "../seasonal/registry";
@@ -99,6 +100,8 @@ export type ProfilePrefs = {
   themeAnimations: boolean;
   /** Guitar Hero-style pulsing aura on 3D & 2D tracks when entering Rock streak state. */
   streakGlow: boolean;
+  /** Canvas DPR/GPU performance preset ("auto" defaults to Tablet 1× on Android/touch, 1.5× on desktop). */
+  performanceMode: CanvasPerformanceMode;
   /** Optional custom hex background color (`#rrggbb`) for sheet music paper; null inherits active theme. */
   sheetBgColor: string | null;
   /** 4-level hit-judgment difficulty (Orgulho da Mamãe -> El Estepario Siberiano). */
@@ -157,6 +160,7 @@ export function defaultPrefs(kind: ProfileKind): ProfilePrefs {
     noteParticles: kid,
     themeAnimations: kid,
     streakGlow: kid,
+    performanceMode: "auto",
     sheetBgColor: null,
     judgeDifficulty: kid ? "mamae" : DEFAULT_JUDGE_DIFFICULTY,
     timingTolerance: defaultTimingToleranceForKind(kind),
@@ -254,6 +258,7 @@ export function parsePrefs(value: unknown, kind: ProfileKind): ProfilePrefs {
           ? value.visualEffects
           : base.themeAnimations,
     streakGlow: typeof value.streakGlow === "boolean" ? value.streakGlow : base.streakGlow,
+    performanceMode: parseCanvasPerformanceMode(value.performanceMode, base.performanceMode),
     sheetBgColor: isValidHexColor(value.sheetBgColor) ? value.sheetBgColor.trim().toLowerCase() : null,
     judgeDifficulty: isJudgeDifficulty(value.judgeDifficulty) ? value.judgeDifficulty : base.judgeDifficulty,
     timingTolerance: isTimingTolerance(value.timingTolerance) ? value.timingTolerance : base.timingTolerance,

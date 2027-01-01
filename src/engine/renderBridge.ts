@@ -6,7 +6,7 @@ export class RenderBridge {
   private raf = 0;
   private lastFrameMs: number | null = null;
 
-  start(_clock: AudioClock, render: Render) {
+  start(_clock: AudioClock, render: Render, onFrame?: (nowMs: number) => void) {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.lastFrameMs = null;
@@ -17,6 +17,7 @@ export class RenderBridge {
       }
       this.lastFrameMs = nowMs;
       render.draw(dt);
+      onFrame?.(nowMs);
       this.raf = requestAnimationFrame(frame);
     };
     this.raf = requestAnimationFrame(frame);

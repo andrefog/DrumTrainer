@@ -38,7 +38,7 @@ describe("BestRun persistence and comparison (ProgressStore)", () => {
     const key = bestRunKey({
       songId: "song-1",
       experienceMode: "adult",
-      judgeDifficulty: "normal",
+      judgeDifficulty: "baqueta",
     });
 
     // 1st run -> no previousBest, saved as initial record
@@ -93,8 +93,8 @@ describe("BestRun persistence and comparison (ProgressStore)", () => {
     const p2 = store.create("André", { experienceMode: "adult" });
     if (!p1.ok || !p2.ok) throw new Error("failed to create profiles");
 
-    const kKids = bestRunKey({ songId: "song-a", experienceMode: "kids", judgeDifficulty: "easy" });
-    const kAdult = bestRunKey({ songId: "song-a", experienceMode: "adult", judgeDifficulty: "normal" });
+    const kKids = bestRunKey({ songId: "song-a", experienceMode: "kids", judgeDifficulty: "mamae" });
+    const kAdult = bestRunKey({ songId: "song-a", experienceMode: "adult", judgeDifficulty: "baqueta" });
 
     store.recordBestRun(p1.player.id, kKids, makeSummary({ score: 900 }));
     store.recordBestRun(p2.player.id, kAdult, makeSummary({ score: 2400 }));

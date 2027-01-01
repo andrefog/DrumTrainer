@@ -201,6 +201,7 @@ export function Shell() {
   const noteParticles = player?.prefs.noteParticles ?? player?.prefs.visualEffects ?? isKidsMode;
   const themeAnimations = player?.prefs.themeAnimations ?? player?.prefs.visualEffects ?? isKidsMode;
   const streakGlow = player?.prefs.streakGlow ?? isKidsMode;
+  const performanceMode = player?.prefs.performanceMode ?? "auto";
   const sheetBgColor = player?.prefs.sheetBgColor ?? null;
   const customSheetPaper = useMemo(() => resolveCustomSheetPaper(sheetBgColor), [sheetBgColor]);
   const mainSelectionRef = useRef<{ start: number; end: number } | null>(null);
@@ -221,6 +222,9 @@ export function Shell() {
       streakGlow,
     });
   }, [trainer.engine, noteParticles, themeAnimations, streakGlow]);
+  useEffect(() => {
+    trainer.engine.setPerformanceMode(performanceMode);
+  }, [trainer.engine, performanceMode]);
   useEffect(() => {
     trainer.engine.setJudgeDifficulty(judgeDifficulty);
   }, [trainer.engine, judgeDifficulty]);
@@ -1333,6 +1337,7 @@ export function Shell() {
             noteParticles={noteParticles}
             themeAnimations={themeAnimations}
             streakGlow={streakGlow}
+            performanceMode={performanceMode}
             sheetBgColor={sheetBgColor}
             regionChoice={player.prefs.region}
             regionLabel={player.prefs.region === "auto" ? "Automático" : REGION_LABEL[player.prefs.region]}
@@ -1401,6 +1406,7 @@ export function Shell() {
             onNoteParticles={(on) => save({ noteParticles: on, visualEffects: on || themeAnimations })}
             onThemeAnimations={(on) => save({ themeAnimations: on, visualEffects: on || noteParticles })}
             onStreakGlow={(on) => save({ streakGlow: on })}
+            onPerformanceMode={(next) => save({ performanceMode: next })}
             onSheetBgColor={(hex) => save({ sheetBgColor: hex })}
             onRegion={(choice) => save({ region: choice })}
             onFestivity={(choice) => save({ festivity: choice })}

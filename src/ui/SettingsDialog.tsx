@@ -19,6 +19,11 @@ import type {
   GlobalSystemSettings,
 } from "../prefs/globalSettings";
 import type { LaneLayoutMode } from "../prefs/uiPrefs";
+import {
+  CANVAS_PERFORMANCE_LABELS,
+  CANVAS_PERFORMANCE_MODES,
+  type CanvasPerformanceMode,
+} from "../render/canvasPerformance";
 import type { RegionChoice, RegionId } from "../region/region";
 import { REGION_LABEL } from "../region/region";
 import type { FestivityChoice, FestivityId } from "../seasonal/registry";
@@ -81,6 +86,7 @@ export function SettingsDialog({
   noteParticles = true,
   themeAnimations = true,
   streakGlow = true,
+  performanceMode = "auto",
   sheetBgColor = null,
   regionChoice,
   regionLabel,
@@ -118,6 +124,7 @@ export function SettingsDialog({
   onNoteParticles,
   onThemeAnimations,
   onStreakGlow,
+  onPerformanceMode,
   onSheetBgColor,
   onRegion,
   onFestivity,
@@ -163,6 +170,7 @@ export function SettingsDialog({
   noteParticles?: boolean;
   themeAnimations?: boolean;
   streakGlow?: boolean;
+  performanceMode?: CanvasPerformanceMode;
   sheetBgColor?: string | null;
   regionChoice: RegionChoice;
   regionLabel: string;
@@ -200,6 +208,7 @@ export function SettingsDialog({
   onNoteParticles?: (on: boolean) => void;
   onThemeAnimations?: (on: boolean) => void;
   onStreakGlow?: (on: boolean) => void;
+  onPerformanceMode?: (mode: CanvasPerformanceMode) => void;
   onSheetBgColor?: (hex: string | null) => void;
   onRegion: (choice: RegionChoice) => void;
   onFestivity: (choice: FestivityChoice) => void;
@@ -685,6 +694,32 @@ export function SettingsDialog({
                 </small>
               </span>
             </label>
+
+            <h3 className="settings-section-title">Desempenho / Tablet</h3>
+            <div className="settings-tolerance-block" data-performance-mode={performanceMode}>
+              <div className="choice-row" role="group" aria-label="Modo de desempenho gráfico">
+                <span>Resolução da pista</span>
+                {CANVAS_PERFORMANCE_MODES.map((modeId) => {
+                  const meta = CANVAS_PERFORMANCE_LABELS[modeId];
+                  const selected = performanceMode === modeId;
+                  return (
+                    <button
+                      key={modeId}
+                      type="button"
+                      className={`choice${selected ? " is-on" : ""}`}
+                      aria-pressed={selected}
+                      title={meta.description}
+                      onClick={() => onPerformanceMode?.(modeId)}
+                    >
+                      {meta.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <small className="settings-tolerance-legend">
+                {CANVAS_PERFORMANCE_LABELS[performanceMode].description}
+              </small>
+            </div>
 
             <h3 className="settings-section-title">Partitura</h3>
             <div className="settings-sheet-bg-row">

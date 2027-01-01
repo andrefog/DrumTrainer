@@ -357,6 +357,9 @@ export const SheetView = memo(function SheetView({
       let frame = 0;
       let lastBeat = Number.NaN;
       let lastMode: BottomSheetFlow | null = null;
+      let lastWrittenScrollLeft = Number.NaN;
+      let lastTrackTransform = "";
+      let lastHeadTransform = "";
       const tick = () => {
         frame = requestAnimationFrame(tick);
         const rawBeat = clock.projectedEffectiveBeat
@@ -385,8 +388,14 @@ export const SheetView = memo(function SheetView({
 
         if (bottomFlow === "paged") {
           // Real static page slicing: zero horizontal scroll, zero track translate; only the pink needle moves.
-          if (scroller.scrollLeft !== 0) scroller.scrollLeft = 0;
-          if (track) track.style.transform = "translate3d(0px, 0, 0)";
+          if (lastWrittenScrollLeft !== 0) {
+            scroller.scrollLeft = 0;
+            lastWrittenScrollLeft = 0;
+          }
+          if (track && lastTrackTransform !== "translate3d(0px, 0, 0)") {
+            lastTrackTransform = "translate3d(0px, 0, 0)";
+            track.style.transform = lastTrackTransform;
+          }
           const pagedFrame = resolveBottomPagedFrame({
             measureIndex: measure,
             beatInBar,
@@ -402,7 +411,11 @@ export const SheetView = memo(function SheetView({
             pagedPageRef.current = pagedFrame.pageIndex;
             setPagedPageIndex(pagedFrame.pageIndex);
           }
-          head.style.transform = `translate3d(${pagedFrame.playheadX.toFixed(2)}px, 6px, 0)`;
+          const nextHead = `translate3d(${pagedFrame.playheadX.toFixed(2)}px, 6px, 0)`;
+          if (nextHead !== lastHeadTransform) {
+            lastHeadTransform = nextHead;
+            head.style.transform = nextHead;
+          }
           return;
         }
 
@@ -428,19 +441,32 @@ export const SheetView = memo(function SheetView({
           lastBeat = beat;
           lastMode = bottomFlow;
           if (pos.trackTranslateX < 0) {
-            if (track) track.style.transform = "translate3d(0px, 0, 0)";
-            const targetScrollLeft = Math.max(0, -pos.trackTranslateX);
-            if (Math.abs(scroller.scrollLeft - targetScrollLeft) > 0.5) {
+            if (track && lastTrackTransform !== "translate3d(0px, 0, 0)") {
+              lastTrackTransform = "translate3d(0px, 0, 0)";
+              track.style.transform = lastTrackTransform;
+            }
+            const targetScrollLeft = Math.max(0, Math.round(-pos.trackTranslateX));
+            if (lastWrittenScrollLeft !== targetScrollLeft) {
               scroller.scrollLeft = targetScrollLeft;
+              lastWrittenScrollLeft = targetScrollLeft;
             }
           } else {
-            if (scroller.scrollLeft !== 0) scroller.scrollLeft = 0;
-            if (track) {
-              track.style.transform = `translate3d(${pos.trackTranslateX.toFixed(2)}px, 0, 0)`;
+            if (lastWrittenScrollLeft !== 0) {
+              scroller.scrollLeft = 0;
+              lastWrittenScrollLeft = 0;
+            }
+            const nextTrack = `translate3d(${pos.trackTranslateX.toFixed(2)}px, 0, 0)`;
+            if (track && nextTrack !== lastTrackTransform) {
+              lastTrackTransform = nextTrack;
+              track.style.transform = nextTrack;
             }
           }
         }
-        head.style.transform = `translate3d(${contentPlayheadX.toFixed(2)}px, 6px, 0)`;
+        const nextHead = `translate3d(${contentPlayheadX.toFixed(2)}px, 6px, 0)`;
+        if (nextHead !== lastHeadTransform) {
+          lastHeadTransform = nextHead;
+          head.style.transform = nextHead;
+        }
       };
       frame = requestAnimationFrame(tick);
       return () => cancelAnimationFrame(frame);

@@ -219,6 +219,11 @@ export class Synth {
     return { ...this.mix };
   }
 
+  /** Allocation-free check for live MIDI / pad hot paths. */
+  isInternalPadMuted(): boolean {
+    return this.mix.muteInternalPads;
+  }
+
   hasAudioContext(): boolean {
     return this.clock.ctx !== null;
   }

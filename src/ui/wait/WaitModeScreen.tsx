@@ -368,7 +368,12 @@ export function WaitModeScreen({
 
   const effectiveHandsActive = handsActive ?? localHandsActive;
   const handleToggleHands = onToggleHands ?? (() => setLocalHandsActive((prev) => !prev));
-  const flashTimerRef = useRef<number>(0);
+  const pendingFlashRef = useRef<{ piece: PieceId | null; expiresAtMs: number; dirty: boolean }>({
+    piece: null,
+    expiresAtMs: 0,
+    dirty: false,
+  });
+  const pendingSnapDirtyRef = useRef(false);
   const dualStageRef = useRef<PlayStagePracticeHandle>(null);
   const screenRef = useRef<HTMLDivElement>(null);
 
@@ -440,30 +445,41 @@ export function WaitModeScreen({
 
   const nowSec = useCallback(() => engine.clock.ctx?.currentTime ?? 0, [engine.clock]);
 
-  const triggerFlash = useCallback((pieceId: PieceId) => {
+  const queueFlash = useCallback((pieceId: PieceId) => {
     dualStageRef.current?.flashHit(pieceId);
-    setFlashPiece(pieceId);
-    window.clearTimeout(flashTimerRef.current);
-    flashTimerRef.current = window.setTimeout(() => setFlashPiece(null), 130);
+    const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    pendingFlashRef.current = {
+      piece: pieceId,
+      expiresAtMs: nowMs + 130,
+      dirty: true,
+    };
   }, []);
 
   const handlePieceInput = useCallback(
     (pieceId: PieceId, velocity: number, source: InputSource = "pointer", callbackLagMs = 0) => {
-      const ctx = engine.clock.ensure();
-      if (ctx.state === "suspended" && (source === "pointer" || source === "keyboard")) {
-        void engine.clock.resumeFromGesture();
-      }
-      const t = ctx.currentTime;
-      const muteInternalPads =
-        typeof engine.synth.getMix === "function" ? engine.synth.getMix().muteInternalPads : false;
-      if (shouldPlayHitSound(source, engine.clock.hitSound, muteInternalPads)) {
-        if (typeof engine.synth.padHit === "function") {
-          engine.synth.padHit(pieceId, t, velocity);
-        } else {
-          engine.synth.hit(pieceId, t, velocity);
+      const ctx = engine.clock.ctx ?? engine.clock.ensure();
+      if (source !== "midi") {
+        if (ctx.state === "suspended" && (source === "pointer" || source === "keyboard")) {
+          void engine.clock.resumeFromGesture();
+        }
+        if (engine.clock.hitSound) {
+          const muteInternalPads =
+            typeof engine.synth.isInternalPadMuted === "function"
+              ? engine.synth.isInternalPadMuted()
+              : typeof engine.synth.getMix === "function"
+                ? engine.synth.getMix().muteInternalPads
+                : false;
+          if (shouldPlayHitSound(source, engine.clock.hitSound, muteInternalPads)) {
+            if (typeof engine.synth.padHit === "function") {
+              engine.synth.padHit(pieceId, ctx.currentTime, velocity);
+            } else {
+              engine.synth.hit(pieceId, ctx.currentTime, velocity);
+            }
+          }
         }
       }
-      triggerFlash(pieceId);
+      queueFlash(pieceId);
+      const t = ctx.currentTime;
       const lagSec = sanitizeCallbackLagMs(callbackLagMs) / 1000;
       const effectiveT = t - engine.clock.latencyMs / 1000 - lagSec;
       const res = wait.registerHit(pieceId, velocity, effectiveT);
@@ -497,10 +513,10 @@ export function WaitModeScreen({
         res.outOfWindowHint != null ||
         wait.status === "armed"
       ) {
-        publishSnap();
+        pendingSnapDirtyRef.current = true;
       }
     },
-    [engine.clock, engine.synth, publishSnap, triggerFlash, wait],
+    [engine.clock, engine.synth, queueFlash, wait],
   );
 
   // Intercept existing InputHub (Web MIDI + keyboard + gamepad + Alesis mapping + debounce + crosstalk)
@@ -516,7 +532,8 @@ export function WaitModeScreen({
     );
     return () => {
       engine.input.setHitInterceptor(null);
-      window.clearTimeout(flashTimerRef.current);
+      pendingFlashRef.current = { piece: null, expiresAtMs: 0, dirty: false };
+      pendingSnapDirtyRef.current = false;
     };
   }, [engine.input, handlePieceInput, wait]);
 
@@ -562,11 +579,27 @@ export function WaitModeScreen({
               gh.flam ? { flam: true } : undefined,
             );
           }
-          if (changed) setSnap(wait.snapshot());
+          if (changed) pendingSnapDirtyRef.current = true;
         }
       }
 
       dualStageRef.current?.drawFrame(nowMs, dtSec);
+
+      // Flush MIDI-queued HUD & flash updates once per animation frame (zero setState in onmidimessage)
+      const pf = pendingFlashRef.current;
+      if (pf.piece != null && pf.expiresAtMs > 0 && nowMs >= pf.expiresAtMs) {
+        pf.piece = null;
+        pf.expiresAtMs = 0;
+        pf.dirty = true;
+      }
+      if (pf.dirty) {
+        pf.dirty = false;
+        setFlashPiece(pf.piece);
+      }
+      if (pendingSnapDirtyRef.current) {
+        pendingSnapDirtyRef.current = false;
+        setSnap(wait.snapshot());
+      }
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
@@ -957,6 +990,7 @@ export function WaitModeScreen({
           context={stageContext}
           experienceMode={experienceMode}
           theme={theme}
+          performanceMode={practicePrefs?.performanceMode ?? "auto"}
           sheetBgColor={sheetBgColor}
           budget={budget}
           stageTourId="train-stage"

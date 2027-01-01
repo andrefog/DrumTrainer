@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -26,6 +27,7 @@ import {
   type ArcadePadGeometry,
   type PadSvgRefs,
 } from "../../render/arcadePads";
+import { resolveCanvasDpr, type CanvasPerformanceMode } from "../../render/canvasPerformance";
 import { FloorMagicController } from "../../render/floorMagic";
 import { LANE_ORDER, foldOpenHihat } from "../../render/laneLayout";
 import { drawMelodics } from "../../render/melodics";
@@ -71,6 +73,8 @@ export type PlayStageProps = {
   context: PlayStageContext;
   experienceMode: ExperienceMode;
   theme: ThemeId;
+  /** Canvas DPR performance mode for Practice/Learn canvases ("auto" defaults to 1× on Android/touch). */
+  performanceMode?: CanvasPerformanceMode;
   sheetBgColor?: string | null;
   budget: ViewportLayoutBudget;
   viewControls: PlayStageViewControls;
@@ -151,6 +155,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
     context,
     experienceMode,
     theme,
+    performanceMode = "auto",
     sheetBgColor = null,
     budget,
     viewControls,
@@ -244,6 +249,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
   const sheetInBottom = visible === "both" && mode !== "staff" && sheetDock === "bottom";
 
   const lastReportedSizeRef = useRef<{ width: number; height: number; offsetLeft: number } | null>(null);
+  const practiceDprRef = useRef(1);
 
   // Measure highway stage dimensions outside rAF (for 3D SVG pads, 2D bottom hit-line alignment, and Practice canvases)
   useEffect(() => {
@@ -270,9 +276,10 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
         onStageSizeChange?.({ width, height, offsetLeft });
       }
 
-      // Keep Practice/Learn canvases crisp on DPR changes & splits
+      // Keep Practice/Learn canvases crisp while respecting the Android/tablet DPR ceiling
       if (!isGame && width >= 2 && height >= 2) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = resolveCanvasDpr(performanceMode, window.devicePixelRatio || 1);
+        practiceDprRef.current = dpr;
         const bw = Math.max(1, Math.floor(width * dpr));
         const bh = Math.max(1, Math.floor(height * dpr));
         for (const canvas of [bgCanvasRef.current, fgRef.current]) {
@@ -289,7 +296,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
     const ro = new ResizeObserver(measure);
     ro.observe(wrap);
     return () => ro.disconnect();
-  }, [bgCanvasRef, fgRef, isGame, mode, onStageSizeChange, sheetDock, stageWrapRef, visible]);
+  }, [bgCanvasRef, fgRef, isGame, mode, onStageSizeChange, performanceMode, sheetDock, stageWrapRef, visible]);
 
   const padGeometries = useMemo<ArcadePadGeometry[]>(() => {
     if (mode !== "rockband" || stageSize.width <= 0 || stageSize.height <= 0 || foldedLanes.length === 0) {
@@ -438,6 +445,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
       fgCtx,
       w,
       h,
+      dpr: practiceDprRef.current,
       nowMs,
       dtSec: Math.min(0.05, Math.max(0.001, dtSec || 1 / 60)),
       beat: win.continuousTimeSec * (safeBpm / 60),
@@ -513,6 +521,19 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
     mode === "melodics" && !capabilities.filterToActivePieces ? extraPieces(lanes) : [];
 
   const allowMarkAndTrain = capabilities.showMarkAndTrain;
+
+  // Stable callbacks so React.memo(SheetView) does not re-render hundreds of SVG measures on every HUD update.
+  const handleDockBottom = useCallback(() => {
+    onSheetDock?.("bottom");
+  }, [onSheetDock]);
+
+  const handleDockSide = useCallback(() => {
+    onSheetDock?.("side");
+  }, [onSheetDock]);
+
+  const sheetOnDockBottom =
+    onSheetDock && mode !== "staff" && budget.canShowBottomSheet ? handleDockBottom : undefined;
+  const sheetOnDockSide = onSheetDock ? handleDockSide : undefined;
 
   return (
     <div
@@ -638,11 +659,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
             markMode={allowMarkAndTrain ? markMode : undefined}
             onMarkModeChange={allowMarkAndTrain ? onMarkModeChange : undefined}
             onEditInStudio={allowMarkAndTrain ? onEditInStudio : undefined}
-            onDockBottom={
-              onSheetDock && mode !== "staff" && budget.canShowBottomSheet
-                ? () => onSheetDock("bottom")
-                : undefined
-            }
+            onDockBottom={sheetOnDockBottom}
             leanBottom={sheetInBottom}
             bottomFlow={bottomSheetFlow}
             bottomRollingAnchorX={bottomRollingAnchorX}
@@ -657,7 +674,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
               bottomSheetFlow={bottomSheetFlow}
               onBottomSheetFlow={onBottomSheetFlow}
               canDockSide={budget.canShowSideSheet}
-              onDockSide={onSheetDock ? () => onSheetDock("side") : undefined}
+              onDockSide={sheetOnDockSide}
             />
           ) : null}
         </section>

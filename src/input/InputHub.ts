@@ -260,8 +260,38 @@ export class InputHub {
   private _lastPieceAt: Record<string, number> = {};
   private _keyBound = false;
   private _padWas = new Map<string, boolean>();
+  /** Scratch fields reused across zero-alloc multi-message MIDI packet parsing. */
+  private _curMidiTimeStamp: number | null = null;
+  private _curMidiTracing = false;
+  private _curMidiPlaying = false;
   private clock: AudioClock;
   private judge: HitJudge;
+
+  private readonly _dispatchParsedMidiMessage = (status: number, d1: number, d2: number) => {
+    const cmd = status & 0xf0;
+    if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) {
+      if (this._curMidiTracing) hitTrace.recordNonNoteOnMidi("noteOff", this._curMidiPlaying, status);
+      return;
+    }
+    if (cmd !== 0x90) {
+      if (this._curMidiTracing) {
+        hitTrace.recordNonNoteOnMidi(
+          cmd === 0xb0 && d1 === 4 ? "cc4" : "other",
+          this._curMidiPlaying,
+          status,
+        );
+      }
+      return;
+    }
+    this._handleMidiNoteOn(
+      status,
+      d1,
+      d2,
+      this._curMidiTimeStamp,
+      this._curMidiTracing,
+      this._curMidiPlaying,
+    );
+  };
 
   constructor(clock: AudioClock, judge: HitJudge) {
     this.clock = clock;
@@ -609,31 +639,48 @@ export class InputHub {
   private _onMidi(event: MIDIMessageEvent) {
     const data = event.data;
     const tracing = hitTrace.isRecording();
-    const isPlaying = tracing ? this.isActivelyPlaying() : false;
     if (!data || data.length === 0) {
-      if (tracing) hitTrace.recordNonNoteOnMidi("other", isPlaying);
+      if (tracing) hitTrace.recordNonNoteOnMidi("other", this.isActivelyPlaying());
       return;
     }
-    const rawTimeStamp =
-      typeof event.timeStamp === "number" && Number.isFinite(event.timeStamp) ? event.timeStamp : null;
 
-    const messageCount = forEachMidiMessage(data, (status, d1, d2) => {
-      const cmd = status & 0xf0;
-      if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) {
-        if (tracing) hitTrace.recordNonNoteOnMidi("noteOff", isPlaying, status);
+    const len = data.length;
+    if (!tracing) {
+      const b0 = data[0];
+      // Zero-alloc fast-path: ignore single-byte System Real-Time (0xF8 MIDI Clock, 0xFE Active Sensing, etc.)
+      // before reading performance.now(), event.timeStamp, or touching any object.
+      if (b0 >= 0xf8 && len === 1) {
         return;
       }
-      if (cmd !== 0x90) {
-        if (tracing) {
-          hitTrace.recordNonNoteOnMidi(cmd === 0xb0 && d1 === 4 ? "cc4" : "other", isPlaying, status);
+      // Zero-alloc fast-path for standard single 3-byte Channel Voice packets (NoteOff / NoteOn / CC).
+      if (len === 3 && b0 < 0xf8) {
+        const cmd0 = b0 & 0xf0;
+        if (cmd0 === 0x80 || (cmd0 === 0x90 && data[2] === 0)) return;
+        if (cmd0 === 0x90) {
+          const rawTimeStamp =
+            typeof event.timeStamp === "number" && Number.isFinite(event.timeStamp)
+              ? event.timeStamp
+              : null;
+          this._handleMidiNoteOn(b0, data[1], data[2], rawTimeStamp, false, false);
         }
         return;
       }
-      this._handleMidiNoteOn(status, d1, d2, rawTimeStamp, tracing, isPlaying);
-    });
+    }
+
+    const isPlaying = tracing ? this.isActivelyPlaying() : false;
+    const rawTimeStamp =
+      typeof event.timeStamp === "number" && Number.isFinite(event.timeStamp)
+        ? event.timeStamp
+        : null;
+
+    this._curMidiTimeStamp = rawTimeStamp;
+    this._curMidiTracing = tracing;
+    this._curMidiPlaying = isPlaying;
+
+    const messageCount = forEachMidiMessage(data, this._dispatchParsedMidiMessage);
 
     if (tracing) {
-      hitTrace.recordMidiPacketMeta(data.length, messageCount, isPlaying);
+      hitTrace.recordMidiPacketMeta(len, messageCount, isPlaying);
     }
   }
 
@@ -745,18 +792,22 @@ export class InputHub {
       }
     }
 
-    const text = `Nota ${note} · vel ${velocity} · ${label}`;
     this.noteKind("midi");
-    this.listeners.onMidiEvent?.({
-      rawNote: note,
-      piece,
-      pieceLabel: label,
-      velocity,
-      ignoredReason: null,
-      timestamp: now,
-    });
-    this.listeners.onMidiMonitor?.(text);
-    this.listeners.onHit?.(text);
+    if (this.listeners.onMidiEvent) {
+      this.listeners.onMidiEvent({
+        rawNote: note,
+        piece,
+        pieceLabel: label,
+        velocity,
+        ignoredReason: null,
+        timestamp: now,
+      });
+    }
+    if (this.listeners.onMidiMonitor || this.listeners.onHit) {
+      const text = `Nota ${note} · vel ${velocity} · ${label}`;
+      this.listeners.onMidiMonitor?.(text);
+      this.listeners.onHit?.(text);
+    }
     if (!piece) {
       if (tracing) {
         hitTrace.recordInput({
@@ -857,6 +908,7 @@ export class InputHub {
   }
 
   private noteKind(kind: InputKind) {
+    if (this.lastKind === kind) return;
     this.lastKind = kind;
     this.listeners.onKind?.(kind);
   }

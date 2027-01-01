@@ -25,6 +25,25 @@ const seenStampKeys = new Set<string>();
 const laneSlots = new Map<PieceId, number>();
 const hitPadCenters = new Map<PieceId, Point2D>();
 
+type Visible3DItem = {
+  note: RuntimeNote;
+  laneIdx: number;
+  beatsAhead: number;
+  depthT: number;
+  nx: number;
+  ny: number;
+  noteSize: number;
+  dimmed: boolean;
+  missed: boolean;
+  runoffAlpha: number;
+};
+
+const visible3DScratch: Visible3DItem[] = [];
+const rockAuraGradCache = new WeakMap<
+  CanvasRenderingContext2D,
+  { topY: number; bottomY: number; grad: CanvasGradient }
+>();
+
 /**
  * Rock Band–style 3D highway.
  * Layer 1 (paint.ctx / bgCtx): cached highway surface, beat lines, residual floor magic.
@@ -67,7 +86,7 @@ export function drawRockBand(paint: Paint) {
   if (count === 0) return;
 
   // 1-3 + 5. Blit cached static highway surface (trapezoid, lane washes, rails, hit line, front edge)
-  surfaceCache.draw(bgCtx, w, h, metrics, lanes, paint.colors, paint.enabled, paint.theme);
+  surfaceCache.draw(bgCtx, w, h, metrics, lanes, paint.colors, paint.enabled, paint.theme, paint.dpr);
 
   // Guitar Hero-style pulsing energy aura when in Rock streak state
   if (streakGlow && rockActive) {
@@ -100,18 +119,8 @@ export function drawRockBand(paint: Paint) {
   laneSlots.clear();
   for (let i = 0; i < count; i++) laneSlots.set(lanes[i], i);
 
-  const visible3D: {
-    note: RuntimeNote;
-    laneIdx: number;
-    beatsAhead: number;
-    depthT: number;
-    nx: number;
-    ny: number;
-    noteSize: number;
-    dimmed: boolean;
-    missed: boolean;
-    runoffAlpha: number;
-  }[] = [];
+  const visible3D = visible3DScratch;
+  visible3D.length = 0;
 
   for (const note of loop.active) {
     const laneId = chimbalLane(note.piece);
@@ -290,7 +299,10 @@ function drawNote3D(
   }
 }
 
-/** Guitar Hero-style pulsing golden/cyan energy aura around the 3D highway during Rock streak. */
+/**
+ * Guitar Hero-style pulsing golden/cyan energy aura around the 3D highway during Rock streak.
+ * Uses cached wash gradient + layered translucent halo strokes (zero `shadowBlur` Gaussian passes).
+ */
 function drawRockStreakAura3D(ctx: CanvasRenderingContext2D, metrics: HighwayMetrics, tSec: number) {
   const pulse = 0.55 + 0.45 * Math.sin(tSec * 6.4);
   const { topY, bottomY, hitT, lerpX, lerpY } = metrics;
@@ -302,42 +314,57 @@ function drawRockStreakAura3D(ctx: CanvasRenderingContext2D, metrics: HighwayMet
   const hitL = lerpX(0, hitT);
   const hitR = lerpX(1, hitT);
 
+  let cached = rockAuraGradCache.get(ctx);
+  if (!cached || cached.topY !== topY || cached.bottomY !== bottomY) {
+    const grad = ctx.createLinearGradient(0, topY, 0, bottomY);
+    grad.addColorStop(0, "rgba(56, 189, 248, 0.16)");
+    grad.addColorStop(0.55, "rgba(250, 204, 21, 0.2)");
+    grad.addColorStop(1, "rgba(249, 115, 22, 0.26)");
+    cached = { topY, bottomY, grad };
+    rockAuraGradCache.set(ctx, cached);
+  }
+
   ctx.save();
-  // Soft inner energy wash over the highway bed
+  // Soft inner energy wash over the highway bed (alpha modulated without rebuilding gradient)
   ctx.beginPath();
   ctx.moveTo(tlX, topY);
   ctx.lineTo(trX, topY);
   ctx.lineTo(brX, bottomY);
   ctx.lineTo(blX, bottomY);
   ctx.closePath();
-  const wash = ctx.createLinearGradient(0, topY, 0, bottomY);
-  wash.addColorStop(0, `rgba(56, 189, 248, ${(0.08 + pulse * 0.08).toFixed(3)})`);
-  wash.addColorStop(0.55, `rgba(250, 204, 21, ${(0.1 + pulse * 0.1).toFixed(3)})`);
-  wash.addColorStop(1, `rgba(249, 115, 22, ${(0.14 + pulse * 0.12).toFixed(3)})`);
-  ctx.fillStyle = wash;
+  ctx.globalAlpha = 0.55 + pulse * 0.45;
+  ctx.fillStyle = cached.grad;
   ctx.fill();
 
-  // Pulsing outer neon rails
-  ctx.shadowColor = "rgba(250, 204, 21, 0.92)";
-  ctx.shadowBlur = 14 + pulse * 14;
-  ctx.strokeStyle = `rgba(253, 224, 71, ${(0.62 + pulse * 0.34).toFixed(3)})`;
-  ctx.lineWidth = 4.2 + pulse * 2.2;
+  // Pulsing outer neon rails (soft outer halo pass + crisp inner core, zero shadowBlur)
   ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(tlX, topY);
   ctx.lineTo(blX, bottomY);
   ctx.moveTo(trX, topY);
   ctx.lineTo(brX, bottomY);
+  ctx.globalAlpha = 0.22 + pulse * 0.18;
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 11 + pulse * 5;
   ctx.stroke();
 
-  // Energized hit line bar glow
-  ctx.shadowColor = "rgba(56, 189, 248, 0.95)";
-  ctx.shadowBlur = 12 + pulse * 12;
-  ctx.strokeStyle = `rgba(125, 211, 252, ${(0.52 + pulse * 0.36).toFixed(3)})`;
-  ctx.lineWidth = 3.2 + pulse * 1.4;
+  ctx.globalAlpha = 0.62 + pulse * 0.34;
+  ctx.strokeStyle = "#fde047";
+  ctx.lineWidth = 4 + pulse * 2;
+  ctx.stroke();
+
+  // Energized hit line bar glow (halo + crisp core, zero shadowBlur)
   ctx.beginPath();
   ctx.moveTo(hitL, hitY);
   ctx.lineTo(hitR, hitY);
+  ctx.globalAlpha = 0.24 + pulse * 0.18;
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 9 + pulse * 4;
+  ctx.stroke();
+
+  ctx.globalAlpha = 0.56 + pulse * 0.34;
+  ctx.strokeStyle = "#7dd3fc";
+  ctx.lineWidth = 3.2 + pulse * 1.4;
   ctx.stroke();
   ctx.restore();
 }
