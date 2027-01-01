@@ -125,6 +125,36 @@ async function readItunesPayload(response: Response): Promise<unknown> {
   return JSON.parse(text) as unknown;
 }
 
+async function probeItunesVariant(
+  label: string,
+  url: URL,
+  headers: Record<string, string>,
+  fetchImpl: typeof fetch,
+): Promise<void> {
+  try {
+    const response = await fetchImpl(url, { headers });
+    const retryAfter = response.headers.get("retry-after") || "";
+    const snippet = (await response.text()).slice(0, 80).replace(/\s+/g, " ");
+    console.error("itunes_probe", label, response.status, retryAfter, snippet);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "probe_failed";
+    console.error("itunes_probe", label, message);
+  }
+}
+
+async function probeItunesAfterFailure(url: URL, fetchImpl: typeof fetch): Promise<void> {
+  const chromeUa =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+  await probeItunesVariant("chrome_ua", url, { Accept: "application/json", "User-Agent": chromeUa }, fetchImpl);
+  await probeItunesVariant("bare", url, { Accept: "application/json" }, fetchImpl);
+  const countryUrl = new URL(url.toString());
+  countryUrl.searchParams.set("country", "US");
+  await probeItunesVariant("country_us", countryUrl, { Accept: "application/json", "User-Agent": chromeUa }, fetchImpl);
+  const wsUrl = new URL("https://itunes.apple.com/WebObjects/MZStoreServices.woa/wa/wsSearch");
+  wsUrl.search = url.search;
+  await probeItunesVariant("ws_search", wsUrl, { Accept: "application/json", "User-Agent": chromeUa }, fetchImpl);
+}
+
 async function fetchItunesJson(url: URL, fetchImpl: typeof fetch): Promise<unknown> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= ITUNES_ATTEMPTS; attempt += 1) {
@@ -150,6 +180,9 @@ async function fetchItunesJson(url: URL, fetchImpl: typeof fetch): Promise<unkno
     }
   }
   const reason = lastError instanceof Error ? lastError.message : "itunes_unavailable";
+  if (reason === "itunes_http_429" && fetchImpl === fetch) {
+    await probeItunesAfterFailure(url, fetchImpl);
+  }
   throw new Error(reason.startsWith("itunes_") ? reason : "itunes_unavailable");
 }
 
