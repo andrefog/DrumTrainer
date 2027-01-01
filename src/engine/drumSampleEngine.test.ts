@@ -722,8 +722,8 @@ describe("Manifest file, subpath URL resolution, Synth integration & Audio Setti
     expect(resolveSampleFileUrl("/samples/kit-acoustic/manifest.json", "kick_1.wav")).toBe(
       "/samples/kit-acoustic/kick_1.wav",
     );
-    expect(resolveSampleFileUrl("/DrumTrainner/samples/kit-acoustic/manifest.json", "snare_soft_1.wav")).toBe(
-      "/DrumTrainner/samples/kit-acoustic/snare_soft_1.wav",
+    expect(resolveSampleFileUrl("/DrumTrainer/samples/kit-acoustic/manifest.json", "snare_soft_1.wav")).toBe(
+      "/DrumTrainer/samples/kit-acoustic/snare_soft_1.wav",
     );
     expect(resolveSampleFileUrl("/samples/kit-acoustic/manifest.json", "../etc/passwd")).toBeNull();
     expect(resolveSampleFileUrl("/samples/kit-acoustic/manifest.json", "https://evil.example/a.wav")).toBeNull();

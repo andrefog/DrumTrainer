@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { hit, makeExercise, type Exercise } from "./build";
 
 const four = [4, 4] as const;
@@ -9,11 +10,11 @@ export const FILLS: readonly Exercise[] = [
     id: "fill-1-facil",
     category: "fills",
     level: "Fácil",
-    title: "Virada de um tempo",
-    badge: "1 tempo",
+    get title() { return translate("virada_de_um_tempo"); },
+    get badge() { return translate("n_1_tempo"); },
     bpm: 88,
     meter: four,
-    section: "Virada curta",
+    get section() { return translate("virada_curta"); },
     kind: "fill",
     notes: [
       hit(0, 0, "kick", 108),
@@ -32,11 +33,11 @@ export const FILLS: readonly Exercise[] = [
     id: "fill-2-medio",
     category: "fills",
     level: "Médio",
-    title: "Virada de dois tempos",
-    badge: "2 tempos",
+    get title() { return translate("virada_de_dois_tempos"); },
+    get badge() { return translate("n_2_tempos"); },
     bpm: 96,
     meter: four,
-    section: "Virada média",
+    get section() { return translate("virada_media"); },
     kind: "fill",
     notes: [
       hit(0, 0, "kick", 110),
@@ -53,11 +54,11 @@ export const FILLS: readonly Exercise[] = [
     id: "fill-bar-dificil",
     category: "fills",
     level: "Difícil",
-    title: "Virada do compasso",
-    badge: "1 compasso",
+    get title() { return translate("virada_do_compasso"); },
+    get badge() { return translate("n_1_compasso"); },
     bpm: 100,
     meter: four,
-    section: "Virada inteira",
+    get section() { return translate("virada_inteira"); },
     kind: "fill",
     notes: [
       hit(0, 0, "snare", 100, "R"),
@@ -75,11 +76,11 @@ export const FILLS: readonly Exercise[] = [
     id: "fill-toms-medio",
     category: "fills",
     level: "Médio",
-    title: "Volta nos tons",
+    get title() { return translate("volta_nos_tons"); },
     badge: "tons",
     bpm: 92,
     meter: four,
-    section: "Volta nos tons",
+    get section() { return translate("volta_nos_tons"); },
     kind: "fill",
     notes: [
       hit(0, 0, "tom_high", 108, "R"),
@@ -95,11 +96,11 @@ export const FILLS: readonly Exercise[] = [
     id: "fill-crash-facil",
     category: "fills",
     level: "Fácil",
-    title: "Crash no um",
+    get title() { return translate("crash_no_um"); },
     badge: "crash",
     bpm: 84,
     meter: four,
-    section: "Crash no 1",
+    get section() { return translate("crash_no_1"); },
     kind: "fill",
     notes: [
       hit(0, 0, "crash", 120, "R"),

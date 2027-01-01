@@ -1,9 +1,15 @@
+import { translate } from "../i18n/runtime";
 import { laneIndex } from "../song/lanes";
 import { secondsAtTick } from "../song/time";
 import type { LaneId, NoteFlags, SongNote, TempoEvent, UnmappedNote } from "../song/types";
+import {
+  dynamicFromChartMarkers,
+  dynamicFromMidiVelocity,
+  flagsForDynamic,
+} from "./noteDynamics";
 
 /**
- * Lane mapping onto the 8 DrumTrainner lanes
+ * Lane mapping onto the 8 DrumTrainer lanes
  * (Kick/Bumbo, Caixa, Chimbal, Tom A, Ride, Tom M, Crash, Surdo).
  *
  * General MIDI (channel 10), importer `gm-midi`:
@@ -55,17 +61,17 @@ export type Difficulty = "easy" | "medium" | "hard" | "expert" | "expert+";
 export const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard", "expert", "expert+"];
 
 export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  easy: "Fácil",
-  medium: "Médio",
-  hard: "Difícil",
-  expert: "Expert",
-  "expert+": "Expert+",
+  get easy() { return translate("facil"); },
+  get medium() { return translate("medio"); },
+  get hard() { return translate("dificil"); },
+  get expert() { return translate("expert"); },
+  get "expert+"() { return translate("expert_2"); },
 };
 
 export const STYLE_LABELS: Record<DrumStyle, string> = {
-  "4-lane": "4 pistas",
-  pro: "Pro (pratos e tons)",
-  "5-lane": "5 pistas",
+  get "4-lane"() { return translate("n_4_pistas"); },
+  get pro() { return translate("pro_pratos_e_tons"); },
+  get "5-lane"() { return translate("n_5_pistas"); },
 };
 
 type GemKind = "kick" | "kick2x" | "red" | "yellow" | "blue" | "green" | "orange" | "green5";
@@ -129,42 +135,42 @@ const GM_LANE: Record<number, { lane: LaneId; flags?: NoteFlags }> = {
   59: { lane: "ride", flags: { cymbal: true } },
 };
 
-const GM_NAMES: Record<number, string> = {
-  22: "Chimbal borda fechada",
-  23: "Chimbal borda",
-  24: "Pandeiro",
-  26: "Chimbal borda aberta",
-  27: "Conga grave slap",
-  28: "Conga aguda",
-  29: "Conga grave",
-  31: "Baquetas",
-  32: "Square click",
-  33: "Metronome click",
-  34: "Metronome bell",
-  39: "Palmas",
-  54: "Pandeiro",
-  56: "Cowbell",
-  58: "Vibraslap",
-  60: "Bongo agudo",
-  61: "Bongo grave",
-  62: "Conga muda aguda",
-  63: "Conga aberta aguda",
-  64: "Conga grave",
-  65: "Timbale agudo",
-  66: "Timbale grave",
-  67: "Agogô agudo",
-  68: "Agogô grave",
-  69: "Cabasa",
-  70: "Maracas",
-  73: "Guiro curto",
-  74: "Guiro longo",
-  75: "Claves",
-  76: "Wood block agudo",
-  77: "Wood block grave",
-  80: "Cuíca muda",
-  81: "Cuíca aberta",
-  85: "Castanholas",
-  87: "Surdo mudo",
+const GM_NAME_KEYS: Record<number, string> = {
+  22: "chimbal_borda_fechada",
+  23: "chimbal_borda",
+  24: "pandeiro",
+  26: "chimbal_borda_aberta",
+  27: "conga_grave_slap",
+  28: "conga_aguda",
+  29: "conga_grave",
+  31: "baquetas",
+  32: "square_click",
+  33: "metronome_click",
+  34: "metronome_bell",
+  39: "palmas",
+  54: "pandeiro",
+  56: "cowbell",
+  58: "vibraslap",
+  60: "bongo_agudo",
+  61: "bongo_grave",
+  62: "conga_muda_aguda",
+  63: "conga_aberta_aguda",
+  64: "conga_grave",
+  65: "timbale_agudo",
+  66: "timbale_grave",
+  67: "agogo_agudo",
+  68: "agogo_grave",
+  69: "cabasa",
+  70: "maracas",
+  73: "guiro_curto",
+  74: "guiro_longo",
+  75: "claves",
+  76: "wood_block_agudo",
+  77: "wood_block_grave",
+  80: "cuica_muda",
+  81: "cuica_aberta",
+  85: "castanholas",
+  87: "surdo_mudo",
 };
 
 export type RawHit = {
@@ -180,7 +186,8 @@ export function gmLane(note: number): { lane: LaneId; flags?: NoteFlags } | null
 }
 
 export function gmNoteLabel(note: number): string {
-  return GM_NAMES[note] ?? `MIDI ${note}`;
+  const key = GM_NAME_KEYS[note];
+  return key ? translate(key) : translate("midi", { note });
 }
 
 export function isKnownChartFret(fret: number): boolean {
@@ -208,7 +215,7 @@ export function detectDrumStyle(
   const set = new Set(values);
   if (ini?.pro && ini?.five) {
     warnings.push(
-      "song.ini marca pro_drums e five_lane_drums ao mesmo tempo. O tipo foi detectado pelas notas.",
+      translate("song_ini_marca_pro_drums_e_five_lane_drums_ao_mesmo_temp"),
     );
   } else if (ini?.five) {
     return { style: "5-lane", warnings };
@@ -226,7 +233,7 @@ export function detectDrumStyle(
   if (hasProMarker) {
     if (has5) {
       warnings.push(
-        "Marcadores pro e nota de 5ª pista no mesmo chart. Tratando como pro; a 5ª pista vira Surdo.",
+        translate("marcadores_pro_e_nota_de_5a_pista_no_mesmo_chart_tratand"),
       );
     }
     return { style: "pro", warnings };
@@ -237,18 +244,18 @@ export function detectDrumStyle(
 
 export function styleMessage(format: DrumFormat, style: DrumStyle): string {
   if (style === "5-lane") {
-    return "5 pistas: amarelo → Chimbal, azul → Tom M, laranja → Crash, verde → Surdo, vermelho → Caixa, bumbo → Kick.";
+    return translate("n_5_pistas_amarelo_chimbal_azul_tom_m_laranja_crash_verd");
   }
   if (format === "chart" && style === "pro") {
-    return "Pro (.chart): prato só com marcador 66/67/68; sem marcador, amarelo/azul/verde são tons.";
+    return translate("pro_chart_prato_so_com_marcador_66_67_68_sem_marcador_am");
   }
   if (format === "mid" && style === "pro") {
-    return "Pro (.mid): amarelo/azul/verde são pratos, salvo marcador de tom 110/111/112.";
+    return translate("pro_mid_amarelo_azul_verde_sao_pratos_salvo_marcador_de_");
   }
   if (format === "chart") {
-    return "4 pistas (.chart): sem marcadores de prato, amarelo/azul/verde entraram como tons (Tom A, Tom M, Surdo).";
+    return translate("n_4_pistas_chart_sem_marcadores_de_prato_amarelo_azul_ve");
   }
-  return "4 pistas (.mid): sem marcadores de tom, amarelo/azul/verde entraram como pratos (Chimbal, Ride, Crash).";
+  return translate("n_4_pistas_mid_sem_marcadores_de_tom_amarelo_azul_verde_");
 }
 
 export type BuiltDrums = {
@@ -348,18 +355,16 @@ function mapChartFrets(args: {
         }
       }
       const color = gemColor(gem);
-      const flags: NoteFlags = {};
-      if (color && accents.has(color)) flags.accent = true;
-      if (color && ghosts.has(color)) flags.ghost = true;
+      const dynamic = dynamicFromChartMarkers(Boolean(color && accents.has(color)), Boolean(color && ghosts.has(color)));
       const placed = placeGem(gem, args.style, cymbalForChart(gem, cymbals, args.style));
-      if (placed.cymbal) flags.cymbal = true;
+      const flags = flagsForDynamic(dynamic, placed.cymbal ? { cymbal: true } : undefined) ?? {};
       let velocity = 100;
-      if (flags.ghost) velocity = 40;
-      if (flags.accent) velocity = 127;
+      if (dynamic === "ghost") velocity = 40;
+      if (dynamic === "accent") velocity = 127;
       notes.push(makeNote(tick, placed.lane, velocity, flags, args.resolution, args.tempos, args.offsetMs));
     }
   }
-  return finish(notes, unmapped, omitted, (note) => `fret ${note}`);
+  return finish(notes, unmapped, omitted, (note) => translate("fret", { note }));
 }
 
 function mapMidiGems(args: {
@@ -410,10 +415,9 @@ function mapMidiGems(args: {
     }
     const tom = args.style === "5-lane" ? false : tomCovers(markers, gem, hit.tick);
     const placed = placeGem(gem, args.style, args.style === "5-lane" ? false : !tom);
-    const flags: NoteFlags = {};
-    if (placed.cymbal) flags.cymbal = true;
-    if (args.dynamics && hit.velocity <= 1) flags.ghost = true;
-    if (args.dynamics && hit.velocity >= 127) flags.accent = true;
+    const kick = gem === "kick" || gem === "kick2x";
+    const dynamic = kick ? "normal" : dynamicFromMidiVelocity(hit.velocity, args.dynamics);
+    const flags = flagsForDynamic(dynamic, placed.cymbal ? { cymbal: true } : undefined);
     notes.push(makeNote(hit.tick, placed.lane, hit.velocity, flags, args.resolution, args.tempos, args.offsetMs));
   }
   if (args.style === "5-lane" && (markers.yellow.length || markers.blue.length || markers.green.length)) {
@@ -568,7 +572,7 @@ function finish(
   const warnings: string[] = [];
   if (omittedDoubleKick > 0) {
     warnings.push(
-      `${omittedDoubleKick} nota(s) de double kick (Expert+) foram omitidas. Escolha Expert+ para incluí-las.`,
+      translate("nota_s_de_double_kick_expert_foram_omitidas_escolha_expe", { omittedDoubleKick }),
     );
   }
   if (unmappedNotes.length) {
@@ -579,10 +583,10 @@ function finish(
       .join(", ");
     const more = unmappedNotes.length > 8 ? "…" : "";
     warnings.push(
-      `${total} nota(s) sem lane (${preview}${more}). Elas não foram descartadas em silêncio — a lista abaixo mostra cada uma.`,
+      translate("nota_s_sem_lane_elas_nao_foram_descartadas_em_silencio_a", { total, preview, more }),
     );
   }
-  if (!list.length) warnings.push("Nenhuma nota importada nesta faixa.");
+  if (!list.length) warnings.push(translate("nenhuma_nota_importada_nesta_faixa"));
   return { notes: list, warnings, unmapped: unmappedNotes };
 }
 

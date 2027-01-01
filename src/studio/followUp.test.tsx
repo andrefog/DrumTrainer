@@ -90,7 +90,7 @@ describe("A. Estúdio · Minhas Músicas custom-only catalog & filter pill contr
 
     // Even if officialLibrarySongs is inspected directly, locked Apex Strike stays hidden.
     const lockedOfficial = officialLibrarySongs("adult", false);
-    expect(lockedOfficial.some((s) => s.id === EXTRA_STAGE_ID || s.title === EXTRA_STAGE_TITLE)).toBe(false);
+    expect(lockedOfficial.some((s) => s.id === EXTRA_STAGE_ID || s.title === EXTRA_STAGE_TITLE())).toBe(false);
     const unlockedOfficial = officialLibrarySongs("adult", true);
     expect(unlockedOfficial.some((s) => s.id === EXTRA_STAGE_ID)).toBe(true);
   });

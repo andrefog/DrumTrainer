@@ -1,3 +1,4 @@
+import { defineLiveText } from "../../i18n/liveText";
 import { isFootPiece } from "../../notation/sticking";
 import { quartersPerBar } from "../../song/time";
 import type { Hand, Note, PieceId, Score, SectionKind } from "../../types/score";
@@ -84,30 +85,35 @@ export function makeExercise(input: {
 }): Exercise {
   const quarters = quartersPerBar(input.meter[0], input.meter[1]);
   const lastBar = input.notes.reduce((max, note) => Math.max(max, note.bar), 0);
-  return {
+  const section = {
+    id: input.id,
+    name: "",
+    startBar: 0,
+    barCount: Math.max(1, lastBar + 1),
+    kind: input.kind ?? (input.category === "fills" ? "fill" : "groove"),
+  };
+  const score: Score = {
+    version: 1,
+    title: "",
+    bpm: input.bpm,
+    timeSignature: [quarters, 4],
+    audio: { drums: null, backing: null },
+    sections: [section],
+    notes: input.notes,
+  };
+  const exercise: Exercise = {
     id: input.id,
     category: input.category,
     level: input.level,
-    title: input.title,
+    title: "",
     badge: input.badge,
     meter: input.meter,
     meterLabel: `${input.meter[0]}/${input.meter[1]}`,
-    score: {
-      version: 1,
-      title: input.title,
-      bpm: input.bpm,
-      timeSignature: [quarters, 4],
-      audio: { drums: null, backing: null },
-      sections: [
-        {
-          id: input.id,
-          name: input.section,
-          startBar: 0,
-          barCount: Math.max(1, lastBar + 1),
-          kind: input.kind ?? (input.category === "fills" ? "fill" : "groove"),
-        },
-      ],
-      notes: input.notes,
-    },
+    score,
   };
+  // Callers pass getters. Reading input.title here would freeze the boot locale.
+  defineLiveText(exercise, "title", () => input.title);
+  defineLiveText(score, "title", () => input.title);
+  defineLiveText(section, "name", () => input.section);
+  return exercise;
 }

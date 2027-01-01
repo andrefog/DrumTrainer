@@ -1,9 +1,10 @@
+import { translate } from "../../i18n/runtime";
 import type { ThemeDefinition } from "../types";
 
 export const KIDS_PINK_POP_THEME: ThemeDefinition = {
   id: "kids-pink-pop",
-  label: "Rosinha Pop",
-  shortHint: "Rosa, lilás e brilho dourado",
+  get label() { return translate("rosinha_pop"); },
+  get shortHint() { return translate("rosa_lilas_e_brilho_dourado"); },
   category: "kids",
   colorScheme: "light",
   previewSwatches: ["#ff7eb6", "#c084fc", "#fde047"],
@@ -11,10 +12,10 @@ export const KIDS_PINK_POP_THEME: ThemeDefinition = {
   badgeText: "#f472b6",
   badgeBorder: "rgba(244, 114, 182, 0.58)",
   surface: {
-    appBg: "linear-gradient(180deg, #ff7eb6 0%, #ffc2e2 52%, #fff0f7 100%)",
+    get appBg() { return translate("linear_gradient_180deg_ff7eb6_0_ffc2e2_52_fff0f7_100"); },
     panelBg: "rgba(255, 255, 255, 0.94)",
     cardBg: "#ffffff",
-    cardFrame: "linear-gradient(135deg, #f472b6 0%, #ec4899 35%, #c084fc 72%, #fbbf24 100%)",
+    get cardFrame() { return translate("linear_gradient_135deg_f472b6_0_ec4899_35_c084fc_72_fbbf"); },
     elevatedBg: "#fdf2f8",
     border: "#f9a8d4",
     borderAccent: "#ec4899",
@@ -30,11 +31,11 @@ export const KIDS_PINK_POP_THEME: ThemeDefinition = {
   },
   brand: {
     primary: "#be185d",
-    primaryGradient: "linear-gradient(180deg, #ec4899 0%, #a21caf 100%)",
+    get primaryGradient() { return translate("linear_gradient_180deg_ec4899_0_a21caf_100"); },
     primaryHover: "#9d174d",
     secondary: "#9333ea",
     accent: "#f59e0b",
-    streakBg: "linear-gradient(180deg, #fde047 0%, #f59e0b 100%)",
+    get streakBg() { return translate("linear_gradient_180deg_fde047_0_f59e0b_100"); },
     streakText: "#451a03",
     streakBorder: "#fef9c3",
   },

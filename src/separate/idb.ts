@@ -1,8 +1,10 @@
+import { translate } from "../i18n/runtime";
+import { migrateLegacyIndexedDb } from "../prefs/legacyProductStorage";
 import type { Stereo } from "./audio";
 import { stereoBytes } from "./audio";
 import { stemCacheKey } from "./hash";
 
-const DB_NAME = "drumtrainner-stems";
+const DB_NAME = "drumtrainer-stems";
 const STORE = "songs";
 const DB_VERSION = 1;
 
@@ -40,8 +42,11 @@ function openDb(): Promise<IDBDatabase> {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "key" });
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB"));
+    request.onsuccess = () => {
+      const db = request.result;
+      migrateLegacyIndexedDb(db).then(() => resolve(db), reject);
+    };
+    request.onerror = () => reject(request.error ?? new Error(translate("indexeddb")));
   });
 }
 
@@ -158,14 +163,14 @@ function toArrayBuffer(samples: Float32Array): ArrayBuffer {
 function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB"));
+    request.onerror = () => reject(request.error ?? new Error(translate("indexeddb")));
   });
 }
 
 function transactionDone(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
-    tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+    tx.onerror = () => reject(tx.error ?? new Error(translate("indexeddb_transaction_failed")));
+    tx.onabort = () => reject(tx.error ?? new Error(translate("indexeddb_transaction_aborted")));
   });
 }

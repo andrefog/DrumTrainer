@@ -1,6 +1,6 @@
 /* ==========================================================================
    Wait Mode ("Treinar") — Fixed 2D Melodics Stage + 1:1 Aligned 5-Line Staff
-   Matches DrumTrainner's 2D lane washes, glow pads, neon/candy cards & themes
+   Matches DrumTrainer's 2D lane washes, glow pads, neon/candy cards & themes
    ========================================================================== */
 
 .sheet-form-actions {
@@ -662,9 +662,9 @@
 [data-experience-mode="kids"].wm-screen .wm-board {
   background: linear-gradient(
     180deg,
-    var(--dt-hw-track-top, #8ecbff) 0%,
-    var(--dt-hw-track-mid, #5b8ef2) 52%,
-    var(--dt-hw-track-bottom, #3a62d6) 100%
+    var(--dt-hw-sky-top, #8ecbff) 0%,
+    var(--dt-hw-sky-mid, #5b8ef2) 52%,
+    var(--dt-hw-sky-bottom, #3a62d6) 100%
   );
   border: 3px solid #ffffff;
   box-shadow:

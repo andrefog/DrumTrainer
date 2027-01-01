@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import bunnyAnimated from "../../assets/mascots/bunny-animated.webp";
 import bunnyFrustrated from "../../assets/mascots/bunny-frustrated.webp";
 import bunnyNervous from "../../assets/mascots/bunny-nervous.webp";
@@ -125,15 +126,15 @@ export function mascotChoiceArt(choice: MascotChoice, expression: MascotExpressi
 }
 
 const NAMES: Record<PlayMascotId, string> = {
-  liz: "Liz",
-  hedgehog: "Ouriço",
+  get liz() { return translate("liz"); },
+  get hedgehog() { return translate("ourico"); },
   metalhead: "Metaleiro",
-  daddy: "Papai",
-  gwen: "Gwen",
-  bunny: "Coelinha",
-  filipe: "Filipe",
-  lion: "Leão",
-  tomas: "Tomás",
+  get daddy() { return translate("papai"); },
+  get gwen() { return translate("gwen"); },
+  get bunny() { return translate("coelinha"); },
+  get filipe() { return translate("filipe"); },
+  get lion() { return translate("leao"); },
+  get tomas() { return translate("tomas"); },
 };
 
 export type MascotCatalogEntry = {
@@ -154,18 +155,18 @@ export function playMascotName(id: PlayMascotId): string {
 
 const FACE: Record<PlayMascotId, Record<MascotExpression, string>> = {
   liz: {
-    normal: "Liz tocando",
-    animated: "Liz animada",
-    nervous: "Liz nervosa",
-    frustrated: "Liz frustrada",
-    rock: "Liz no auge",
+    get normal() { return translate("liz_tocando"); },
+    get animated() { return translate("liz_animada"); },
+    get nervous() { return translate("liz_nervosa"); },
+    get frustrated() { return translate("liz_frustrada"); },
+    get rock() { return translate("liz_no_auge"); },
   },
   hedgehog: {
-    normal: "Ouriço tocando",
-    animated: "Ouriço animado",
-    nervous: "Ouriço nervoso",
-    frustrated: "Ouriço frustrado",
-    rock: "Ouriço no auge",
+    get normal() { return translate("ourico_tocando"); },
+    get animated() { return translate("ourico_animado"); },
+    get nervous() { return translate("ourico_nervoso"); },
+    get frustrated() { return translate("ourico_frustrado"); },
+    get rock() { return translate("ourico_no_auge"); },
   },
   metalhead: {
     normal: "Metaleiro tocando",
@@ -175,46 +176,46 @@ const FACE: Record<PlayMascotId, Record<MascotExpression, string>> = {
     rock: "Metaleiro no auge",
   },
   daddy: {
-    normal: "Papai tocando",
-    animated: "Papai animado",
-    nervous: "Papai nervoso",
-    frustrated: "Papai frustrado",
-    rock: "Papai no auge",
+    get normal() { return translate("papai_tocando"); },
+    get animated() { return translate("papai_animado"); },
+    get nervous() { return translate("papai_nervoso"); },
+    get frustrated() { return translate("papai_frustrado"); },
+    get rock() { return translate("papai_no_auge"); },
   },
   gwen: {
-    normal: "Gwen tocando",
-    animated: "Gwen animada",
-    nervous: "Gwen nervosa",
-    frustrated: "Gwen frustrada",
-    rock: "Gwen no auge",
+    get normal() { return translate("gwen_tocando"); },
+    get animated() { return translate("gwen_animada"); },
+    get nervous() { return translate("gwen_nervosa"); },
+    get frustrated() { return translate("gwen_frustrada"); },
+    get rock() { return translate("gwen_no_auge"); },
   },
   bunny: {
-    normal: "Coelinha tocando",
-    animated: "Coelinha animada",
-    nervous: "Coelinha nervosa",
-    frustrated: "Coelinha frustrada",
-    rock: "Coelinha no auge",
+    get normal() { return translate("coelinha_tocando"); },
+    get animated() { return translate("coelinha_animada"); },
+    get nervous() { return translate("coelinha_nervosa"); },
+    get frustrated() { return translate("coelinha_frustrada"); },
+    get rock() { return translate("coelinha_no_auge"); },
   },
   filipe: {
-    normal: "Filipe tocando",
-    animated: "Filipe animado",
-    nervous: "Filipe nervoso",
-    frustrated: "Filipe frustrado",
-    rock: "Filipe no auge",
+    get normal() { return translate("filipe_tocando"); },
+    get animated() { return translate("filipe_animado"); },
+    get nervous() { return translate("filipe_nervoso"); },
+    get frustrated() { return translate("filipe_frustrado"); },
+    get rock() { return translate("filipe_no_auge"); },
   },
   lion: {
-    normal: "Leão tocando",
-    animated: "Leão animado",
-    nervous: "Leão nervoso",
-    frustrated: "Leão frustrado",
-    rock: "Leão no auge",
+    get normal() { return translate("leao_tocando"); },
+    get animated() { return translate("leao_animado"); },
+    get nervous() { return translate("leao_nervoso"); },
+    get frustrated() { return translate("leao_frustrado"); },
+    get rock() { return translate("leao_no_auge"); },
   },
   tomas: {
-    normal: "Tomás tocando",
-    animated: "Tomás animado",
-    nervous: "Tomás nervoso",
-    frustrated: "Tomás frustrado",
-    rock: "Tomás no auge",
+    get normal() { return translate("tomas_tocando"); },
+    get animated() { return translate("tomas_animado"); },
+    get nervous() { return translate("tomas_nervoso"); },
+    get frustrated() { return translate("tomas_frustrado"); },
+    get rock() { return translate("tomas_no_auge"); },
   },
 };
 

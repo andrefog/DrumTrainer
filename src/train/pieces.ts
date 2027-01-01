@@ -1,14 +1,15 @@
+import { translate } from "../i18n/runtime";
 import { PIECE_ORDER } from "../pieces/mapping";
 import type { PieceId } from "../types/score";
 
 export type KitPresetId = "full" | "kick-snare" | "kick-hat" | "custom";
 
 export const KIT_PRESETS: { id: Exclude<KitPresetId, "custom">; label: string; pieces: PieceId[] }[] = [
-  { id: "full", label: "Kit completo", pieces: [...PIECE_ORDER] },
-  { id: "kick-snare", label: "Só bumbo e caixa", pieces: ["kick", "snare"] },
+  { id: "full", get label() { return translate("kit_completo"); }, pieces: [...PIECE_ORDER] },
+  { id: "kick-snare", get label() { return translate("so_bumbo_e_caixa"); }, pieces: ["kick", "snare"] },
   {
     id: "kick-hat",
-    label: "Bumbo, caixa e chimbal",
+    get label() { return translate("bumbo_caixa_e_chimbal"); },
     pieces: ["kick", "snare", "hihat_closed", "hihat_open", "hihat_pedal"],
   },
 ];

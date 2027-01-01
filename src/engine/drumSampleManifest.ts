@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { resolvePublicAssetUrl } from "../audio/startScreenTheme";
 import { CANONICAL_HIGHWAY_VOICES } from "../theme/types";
 import type { PieceId } from "../types/score";
@@ -182,7 +183,7 @@ export function normalizeSampleManifest(raw: unknown): NormalizedSampleManifest 
   const maxTrimSec = clampNumber(raw.maxTrimSec, 0, 0.5, DEFAULT_MAX_TRIM_SEC);
   const version = typeof raw.version === "number" && Number.isFinite(raw.version) ? raw.version : 1;
   const kitId = typeof raw.kitId === "string" && raw.kitId.trim() ? raw.kitId.trim().slice(0, 64) : "kit-acoustic";
-  const name = typeof raw.name === "string" && raw.name.trim() ? raw.name.trim().slice(0, 80) : "Kit Acústico";
+  const name = typeof raw.name === "string" && raw.name.trim() ? raw.name.trim().slice(0, 80) : translate("kit_acustico");
 
   const voices: Partial<Record<PieceId, NormalizedVoiceManifest>> = {};
   for (const [voiceKey, voiceValue] of Object.entries(raw.voices)) {

@@ -72,6 +72,9 @@ export function themeCssVariables(theme: ThemeDefinition): Record<string, string
     "--dt-sticking-l": theme.staff.stickingL,
 
     "--dt-highway-bg": theme.highway.trackBg,
+    "--dt-hw-sky-top": theme.highway.skyTop,
+    "--dt-hw-sky-mid": theme.highway.skyMid ?? theme.highway.skyBottom,
+    "--dt-hw-sky-bottom": theme.highway.skyBottom,
     "--dt-hw-track-top": theme.highway.trackGradTop,
     "--dt-hw-track-mid": theme.highway.trackGradMid,
     "--dt-hw-track-bottom": theme.highway.trackGradBottom,
@@ -106,6 +109,7 @@ export function themeCssVariables(theme: ThemeDefinition): Record<string, string
     "--control-text": legacy.controlText,
     "--line": legacy.line,
     "--accent": legacy.accent,
+    "--accent-ink": theme.text.onPrimary,
     "--sheet": legacy.sheet,
     "--sheet-ink": legacy.sheetInk,
     "--play": legacy.play,

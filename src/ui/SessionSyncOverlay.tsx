@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AUDIO_OUTPUT_PROFILE_META,
@@ -87,7 +88,7 @@ export function SessionSyncOverlay({
 
     const res = await host.scheduleSessionSyncClicks(bpm);
     if (!res) {
-      setError("Não foi possível iniciar o áudio. Toque em Tentar de novo.");
+      setError(translate("nao_foi_possivel_iniciar_o_audio_toque_em_tentar_de_novo"));
       setPhase("insufficient");
       return;
     }
@@ -202,7 +203,7 @@ export function SessionSyncOverlay({
         <header className="session-sync-head">
           <div>
             <h2 id="session-sync-title" className="session-sync-title">
-              Sincronia da sessão
+              {translate("sincronia_da_sessao")}
             </h2>
             <span className="session-sync-sub">
               {meta.label} · {bpm} BPM
@@ -213,7 +214,7 @@ export function SessionSyncOverlay({
             className="session-sync-skip"
             onClick={onSkip}
           >
-            Pular
+            {translate("pular")}
           </button>
         </header>
 
@@ -226,7 +227,7 @@ export function SessionSyncOverlay({
         {phase === "insufficient" ? (
           <div className="session-sync-retry">
             <p>
-              Capturamos apenas <strong>{tapCount}</strong> de {SESSION_SYNC_TAP_BEATS} batidas (mínimo {SESSION_SYNC_MIN_VALID_TAPS}).
+              {translate("capturamos_apenas")} <strong>{tapCount}</strong> de {SESSION_SYNC_TAP_BEATS} {translate("batidas_minimo")} {SESSION_SYNC_MIN_VALID_TAPS}).
             </p>
             <div className="session-sync-actions">
               <button
@@ -234,17 +235,17 @@ export function SessionSyncOverlay({
                 className="session-sync-btn is-primary"
                 onClick={() => void startSequence()}
               >
-                Tentar de novo
+                {translate("tentar_de_novo")}
               </button>
               <button type="button" className="session-sync-btn" onClick={onSkip}>
-                Pular (usar {savedLatencyMs} ms)
+                {translate("pular_usar")} {savedLatencyMs} {translate("ms_2")}
               </button>
             </div>
           </div>
         ) : (
           <>
             <div className={`session-sync-banner is-${phase}`} role="status" aria-live="polite">
-              {phase === "tap" ? "🥁 Bata junto! (1 - 2 - 3 - 4)" : "🎧 Ouça o pulso (1 - 2 - 3 - 4)"}
+              {phase === "tap" ? translate("bata_junto_1_2_3_4") : translate("ouca_o_pulso_1_2_3_4")}
             </div>
 
             <div className="session-sync-stage">
@@ -254,7 +255,7 @@ export function SessionSyncOverlay({
               >
                 {beatNumber > 0 ? beatNumber : "…"}
               </div>
-              <div className="session-sync-dots" aria-label={`Batidas capturadas: ${tapCount} de ${SESSION_SYNC_TAP_BEATS}`}>
+              <div className="session-sync-dots" aria-label={translate("batidas_capturadas_de", { tapCount, SESSION_SYNC_TAP_BEATS })}>
                 {Array.from({ length: SESSION_SYNC_TAP_BEATS }, (_, idx) => (
                   <span
                     key={idx}
@@ -276,8 +277,8 @@ export function SessionSyncOverlay({
               }}
             >
               {phase === "tap"
-                ? `Bater junto (${tapCount}/${SESSION_SYNC_TAP_BEATS}) · Pad MIDI / Espaço / Toque`
-                : "Escute os 4 primeiros cliques…"}
+                ? translate("bater_junto_pad_midi_espaco_toque", { tapCount, SESSION_SYNC_TAP_BEATS })
+                : translate("escute_os_4_primeiros_cliques")}
             </button>
           </>
         )}

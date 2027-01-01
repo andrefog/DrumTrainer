@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 export type AudioOutputProfileId = "wired" | "bluetooth";
 
 export type AudioOutputLatencyMap = {
@@ -21,7 +22,7 @@ export const CALIBRATION_BPM = 100;
 export const CALIBRATION_CLICKS = 8;
 export const CALIBRATION_MIN_VALID_SAMPLES = 3;
 
-export const SESSION_SYNC_STORAGE_KEY = "drumtrainner.sessionSync.v1";
+export const SESSION_SYNC_STORAGE_KEY = "drumtrainer.sessionSync.v1";
 export const SESSION_SYNC_DEFAULT_BPM = 100;
 export const SESSION_SYNC_MIN_BPM = 80;
 export const SESSION_SYNC_MAX_BPM = 120;
@@ -49,9 +50,9 @@ export const AUDIO_OUTPUT_PROFILE_META: Record<
   }
 > = {
   wired: {
-    label: "Cabo P2 / Alto-falante",
+    get label() { return translate("cabo_p2_alto_falante"); },
     shortBadge: "P2",
-    description: "Saída cabeada ou alto-falante integrado (baixa latência).",
+    get description() { return translate("saida_cabeada_ou_alto_falante_integrado_baixa_latencia"); },
     defaultLatencyMs: DEFAULT_WIRED_LATENCY_MS,
     defaultMuteInternalPads: false,
     defaultSessionSyncPrompt: false,
@@ -59,7 +60,7 @@ export const AUDIO_OUTPUT_PROFILE_META: Record<
   bluetooth: {
     label: "Bluetooth",
     shortBadge: "BT",
-    description: "Caixa ou fone Bluetooth com compensação memorizada à parte.",
+    get description() { return translate("caixa_ou_fone_bluetooth_com_compensacao_memorizada_a_par"); },
     defaultLatencyMs: DEFAULT_BLUETOOTH_LATENCY_MS,
     defaultMuteInternalPads: true,
     defaultSessionSyncPrompt: true,
@@ -73,16 +74,16 @@ export function clampOutputLatencyMs(value: unknown, fallback: number): number {
 
 export function formatOutputLatencyMs(ms: number): string {
   const rounded = Math.round(ms);
-  return `${rounded} ms`;
+  return translate("ms_5", { rounded });
 }
 
 export function formatOutputProfileBadge(profile: AudioOutputProfileId, latencyMs: number): string {
   const prefix = AUDIO_OUTPUT_PROFILE_META[profile].shortBadge;
   const rounded = Math.round(latencyMs);
   if (profile === "bluetooth") {
-    return `${prefix} ~${rounded} ms`;
+    return translate("ms_4", { prefix, rounded });
   }
-  return `${prefix} ${rounded} ms`;
+  return translate("ms_3", { prefix, rounded });
 }
 
 export type BrowserAudioLatencyInfo = {
@@ -437,7 +438,9 @@ export function readSessionSyncByProfile(
   const base = defaultSessionSyncByProfile();
   if (!storage) return base;
   try {
-    const raw = storage.getItem(SESSION_SYNC_STORAGE_KEY);
+    const raw =
+      storage.getItem(SESSION_SYNC_STORAGE_KEY) ??
+      storage.getItem("drumtrainner.sessionSync.v1");
     if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<SessionSyncByProfile>;
     for (const id of AUDIO_OUTPUT_PROFILES) {

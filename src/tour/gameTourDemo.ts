@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { getHitWindows, type TimingToleranceId } from "../judge/hitWindows";
 import { getHighwayMetrics } from "../render/arcadePads";
 import { chimbalLane, foldOpenHihat } from "../render/laneLayout";
@@ -168,11 +169,11 @@ export function createGameTourDemo(options: {
 
   const score: Score = {
     version: 1,
-    title: "Demo do Tour",
+    title: translate("demo_do_tour"),
     bpm: 100,
     timeSignature: [4, 4],
     audio: { drums: null, backing: null },
-    sections: [{ id: "demo-groove", name: "Groove Demo", startBar: 0, barCount: 1, kind: "groove" }],
+    sections: [{ id: "demo-groove", name: translate("groove_demo"), startBar: 0, barCount: 1, kind: "groove" }],
     notes: notes.map((n) => ({
       bar: 0,
       t: n.t,
@@ -193,11 +194,11 @@ export function createGameTourDemo(options: {
     missNote,
     incomingNotes,
     goodDeltaMs,
-    goodLabel: "Bom",
+    goodLabel: translate("bom"),
     goodTimingLabel: isKids
-      ? `+${goodDeltaMs} ms · Um pouco atrasado`
-      : `+${goodDeltaMs} ms · Atrasado`,
-    missLabel: "Errou",
+      ? translate("ms_um_pouco_atrasado", { goodDeltaMs })
+      : translate("ms_atrasado", { goodDeltaMs }),
+    missLabel: translate("errou"),
   };
 }
 

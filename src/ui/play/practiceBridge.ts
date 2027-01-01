@@ -53,6 +53,7 @@ export function passageToPlayScore(
         t: n.beatInBar,
         piece: n.piece,
         vel: n.vel,
+        ...(n.dynamic && n.dynamic !== "normal" ? { dynamic: n.dynamic } : {}),
         ...(resolved.hand ? { hand: resolved.hand } : {}),
         ...(n.graceHand ? { graceHand: n.graceHand } : {}),
       };
@@ -122,6 +123,7 @@ export function buildPracticeRuntimeNotes(
         t,
         beat,
         vel: n.vel,
+        ...(n.dynamic && n.dynamic !== "normal" ? { dynamic: n.dynamic } : {}),
         hand: handInfo.hand,
         graceHand: n.graceHand,
         hit: isHit,

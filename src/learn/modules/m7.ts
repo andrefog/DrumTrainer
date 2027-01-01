@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { defineModule } from "../factory";
 import { cell, hatEighths, layer, rideEighths } from "../patterns";
 
@@ -132,26 +133,26 @@ const fiftyWaysBar2 = [
 export const MODULE_7 = defineModule(
   {
     id: "m7",
-    title: "Independência e Coordenação Avançada",
-    description: "Pés em ostinato, samba, bumbo em semicolcheias e jazz a quatro membros.",
+    get title() { return translate("independencia_e_coordenacao_avancada"); },
+    get description() { return translate("pes_em_ostinato_samba_bumbo_em_semicolcheias_e_jazz_a_qu"); },
     order: 8,
     unlockStickerId: "sticker-unidade-independencia",
   },
   [
     {
       id: "kick-snare-medio",
-      title: "Pés e Caixa — Independência Inicial",
-      description: "Bumbo em colcheias com a caixa no 2 e no 4.",
-      badge: "independência",
+      get title() { return translate("pes_e_caixa_independencia_inicial"); },
+      get description() { return translate("bumbo_em_colcheias_com_a_caixa_no_2_e_no_4"); },
+      get badge() { return translate("independencia"); },
       bpmMin: 92,
       bpmTarget: 92,
       from: "kick-snare-medio",
     },
     {
       id: "m7-foot-ostinato",
-      title: "Ostinato de Pés (Bumbo + Chimbal Alternados)",
-      description: "Bumbo e pedal do chimbal se revezam enquanto a caixa segura o 2 e o 4.",
-      badge: "pés",
+      get title() { return translate("ostinato_de_pes_bumbo_chimbal_alternados"); },
+      get description() { return translate("bumbo_e_pedal_do_chimbal_se_revezam_enquanto_a_caixa_seg"); },
+      get badge() { return translate("pes_2"); },
       bpmMin: 76,
       bpmTarget: 104,
       bars: 4,
@@ -159,8 +160,8 @@ export const MODULE_7 = defineModule(
     },
     {
       id: "m7-samba-feet",
-      title: "Ostinato de Samba nos Pés + Melodia na Caixa",
-      description: "Os pés repetem o samba; a caixa desenha a melodia por cima.",
+      get title() { return translate("ostinato_de_samba_nos_pes_melodia_na_caixa"); },
+      get description() { return translate("os_pes_repetem_o_samba_a_caixa_desenha_a_melodia_por_cim"); },
       badge: "samba",
       bpmMin: 84,
       bpmTarget: 112,
@@ -169,8 +170,8 @@ export const MODULE_7 = defineModule(
     },
     {
       id: "pegada-chop-suey-verso",
-      title: "Pegada de Música: Chop Suey! — groove do verso",
-      description: "Chimbal meio aberto em semínimas, bumbo e caixa no tempo e no 'a'; o refrão vai para o ride.",
+      get title() { return translate("pegada_de_musica_chop_suey_groove_do_verso"); },
+      get description() { return translate("chimbal_meio_aberto_em_seminimas_bumbo_e_caixa_no_tempo_"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 124,
@@ -180,8 +181,8 @@ export const MODULE_7 = defineModule(
     },
     {
       id: "m7-kick-perm",
-      title: "Permutações de Semicolcheias no Bumbo",
-      description: "O bumbo visita o 1, o 'e', o 'a' e outros cantos do tempo.",
+      get title() { return translate("permutacoes_de_semicolcheias_no_bumbo"); },
+      get description() { return translate("o_bumbo_visita_o_1_o_e_o_a_e_outros_cantos_do_tempo"); },
       badge: "bumbo",
       bpmMin: 76,
       bpmTarget: 100,
@@ -190,8 +191,8 @@ export const MODULE_7 = defineModule(
     },
     {
       id: "m7-displaced-backbeat",
-      title: "Deslocamento de Caixa (Backbeat Deslocado)",
-      description: "A caixa sai do 2 e do 4 e cai no contratempo seguinte.",
+      get title() { return translate("deslocamento_de_caixa_backbeat_deslocado"); },
+      get description() { return translate("a_caixa_sai_do_2_e_do_4_e_cai_no_contratempo_seguinte"); },
       badge: "deslocada",
       bpmMin: 80,
       bpmTarget: 108,
@@ -200,8 +201,8 @@ export const MODULE_7 = defineModule(
     },
     {
       id: "m7-jazz-comping",
-      title: "Independência 4 Membros — Comping no Jazz",
-      description: "Ride, pedal no 2 e 4, e conversas leves de bumbo e caixa.",
+      get title() { return translate("independencia_4_membros_comping_no_jazz"); },
+      get description() { return translate("ride_pedal_no_2_e_4_e_conversas_leves_de_bumbo_e_caixa"); },
       badge: "jazz",
       bpmMin: 96,
       bpmTarget: 130,
@@ -210,8 +211,8 @@ export const MODULE_7 = defineModule(
     },
     {
       id: "pegada-50-ways",
-      title: "Pegada de Música: 50 Ways to Leave Your Lover — marcha",
-      description: "Groove linear de Steve Gadd: chimbal de mão e de pé, caixa, bumbo e surdo em semicolcheias.",
+      get title() { return translate("pegada_de_musica_50_ways_to_leave_your_lover_marcha"); },
+      get description() { return translate("groove_linear_de_steve_gadd_chimbal_de_mao_e_de_pe_caixa"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 100,

@@ -12,6 +12,8 @@ export const ENCHOR_API_PREFIX = "/enchor-api";
 export const ENCHOR_FILES_PREFIX = "/enchor-files";
 
 export const ENCHOR_PAGE_SIZE = 20;
+/** Song search asks for a wider page so artist-only drum charts are not buried under title hits. */
+export const ENCHOR_SEARCH_PAGE_SIZE = 200;
 
 /**
  * Body for `POST /search`. Drums only; the text matches name, artist, or charter.
@@ -31,7 +33,7 @@ export function enchorSearchBody(query: string, page: number): {
     instrument: "drums",
     drumsReviewed: false,
     page,
-    per_page: ENCHOR_PAGE_SIZE,
+    per_page: ENCHOR_SEARCH_PAGE_SIZE,
     source: "api",
   };
 }

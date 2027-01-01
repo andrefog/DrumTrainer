@@ -1,8 +1,8 @@
-# DrumTrainner — Engineering & Layout Guidelines
+# DrumTrainer — Engineering & Layout Guidelines
 
 ## Display Priority Budget (Layout Fluido por Prioridades de Exibição)
 
-Every screen in DrumTrainner MUST follow the **Display Priority Budget** architecture so the app stays playable and legible from portrait smartphones (`~360–412px`) to landscape phones, mounted 13" drum tablets, laptops, and ultrawide monitors (`2560px+`).
+Every screen in DrumTrainer MUST follow the **Display Priority Budget** architecture so the app stays playable and legible from portrait smartphones (`~360–412px`) to landscape phones, mounted 13" drum tablets, laptops, and ultrawide monitors (`2560px+`).
 
 ### Core Principles
 1. **100% Fluid & Scalable (Any Resolution / Orientation):**
@@ -27,7 +27,7 @@ Every screen in DrumTrainner MUST follow the **Display Priority Budget** archite
 
 ### Language & Code Conventions
 - Code, types, filenames, and technical comments: **English**.
-- Visible UI text and `aria-label` copy: **PT-BR**.
+- No hardcoded user-visible text. Every new string (including `aria-label` and `title`) goes through the i18n catalogs and is translated into all 8 languages (`pt-BR`, `pt-PT`, `en`, `es`, `fr`, `de`, `ja`, `zh-Hans`) in the same change, with English as the fallback. Internal IDs used in comparisons must never be translated text. Home/first launch uses the device locale and falls back to English. A profile may choose a different language that applies only inside that profile.
 - Audio timing and previews must use `AudioContext.currentTime` with lookahead scheduling (never `setInterval` or `Date.now()`).
 
 ### Engineering Quality & Performance
@@ -38,6 +38,14 @@ Every screen in DrumTrainner MUST follow the **Display Priority Budget** archite
 - Whenever implementing or modifying anything that involves data exchange, personal/user data, authentication, external APIs/proxies, persistence, or third-party components/libraries:
   1. Verify that the chosen design follows security best practices (input validation, least privilege, no sensitive data leakage, safe serialization/transport).
   2. Actively search online for known CVEs, security advisories, breaches, or exploits affecting the component, library, or version before adopting or shipping it, and avoid or remediate any flagged package/pattern.
+
+### Versioning
+- `package.json` is the single source of truth for the app version. Vite injects it at build time (`src/buildInfo.ts`); never hardcode it elsewhere in the code.
+- Starting from `1.0.0`:
+  - Every fix increments the last number (`1.0.0` → `1.0.1`).
+  - Every new feature increments the middle number and resets the last to zero (`1.0.1` → `1.1.0`).
+  - The first number changes only when the user asks.
+- The bump is part of the same change that lands on `dev`. Run `npm version <x.y.z> --no-git-tag-version` so `package.json` and `package-lock.json` stay in sync, and update the version stated in `docs/DrumTrainer-Especificacao-Tecnica.md`.
 
 ### Git Workflow (`rodar o git`)
 Whenever the user asks to run git for pending changes, ALWAYS execute this exact sequence:
@@ -75,6 +83,6 @@ Whenever the user asks to run git for pending changes, ALWAYS execute this exact
 - All overflow regions use those tokens (WebKit pill styling; Firefox `scrollbar-width` / `scrollbar-color` inside `@supports not selector(::-webkit-scrollbar)`). The staff scroller uses `overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable`.
 
 ### 3. Icon-First UI
-- DrumTrainner is kids-first: communicate with clear icons. Keep visible text only when an icon cannot carry the meaning (song title, artist/profile name, BPM/score/bar numbers, section/lesson titles, explanatory modal copy).
-- Every icon-only button MUST expose a PT-BR `aria-label` and `title` tooltip and keep a touch target of at least `44px`.
-- Do not render two identical or ambiguous icons for different actions (for example two pencils, or two similar sheet/page glyphs). Distinct actions need distinct icons and distinct PT-BR labels.
+- DrumTrainer is kids-first: communicate with clear icons. Keep visible text only when an icon cannot carry the meaning (song title, artist/profile name, BPM/score/bar numbers, section/lesson titles, explanatory modal copy).
+- Every icon-only button MUST expose an `aria-label` and `title` tooltip from the i18n catalogs and keep a touch target of at least `44px`.
+- Do not render two identical or ambiguous icons for different actions (for example two pencils, or two similar sheet/page glyphs). Distinct actions need distinct icons and distinct catalog labels.

@@ -1,4 +1,5 @@
-import { audioRoleForName, fileBase } from "../import/audioFiles";
+import { translate } from "../i18n/runtime";
+import { audioRoleForName, fileBase, isAlbumArtName } from "../import/audioFiles";
 import { ImportError, type NamedBytes } from "../import/bytes";
 import { parseSng, readSngEntry, songIniFromMetadata, type SngEntry, type SngPackage } from "./parseSng";
 
@@ -10,7 +11,7 @@ export function expandSng(file: NamedBytes): NamedBytes[] {
   try {
     pkg = parseSng(file.data);
   } catch (err) {
-    throw new ImportError(err instanceof Error ? err.message : "Não foi possível abrir o .sng.");
+    throw new ImportError(err instanceof Error ? err.message : translate("nao_foi_possivel_abrir_o_sng"));
   }
 
   const out: NamedBytes[] = [];
@@ -30,7 +31,7 @@ export function expandSng(file: NamedBytes): NamedBytes[] {
     if (base.endsWith(".chart") || base.endsWith(".mid") || base.endsWith(".midi")) chart = true;
     out.push(materialize(file.data, pkg, entry));
   }
-  if (!chart) throw new ImportError("O .sng não tem notes.chart nem notes.mid.");
+  if (!chart) throw new ImportError(translate("o_sng_nao_tem_notes_chart_nem_notes_mid"));
   return out;
 }
 
@@ -38,16 +39,17 @@ function wanted(name: string): boolean {
   const base = fileBase(name);
   if (base === "notes.chart" || base === "notes.mid" || base === "notes.midi") return true;
   if (base.endsWith(".chart") || base.endsWith(".mid") || base.endsWith(".midi")) return true;
+  if (isAlbumArtName(base)) return true;
   return audioRoleForName(base) !== null;
 }
 
 function materialize(data: Uint8Array, pkg: SngPackage, entry: SngEntry): NamedBytes {
   if (entry.size > MAX_ENTRY) {
-    throw new ImportError(`O arquivo ${fileBase(entry.name)} do .sng é grande demais.`);
+    throw new ImportError(translate("o_arquivo_do_sng_e_grande_demais", { v0: fileBase(entry.name) }));
   }
   try {
     return { name: fileBase(entry.name), path: entry.name, data: readSngEntry(data, pkg.mask, entry) };
   } catch (err) {
-    throw new ImportError(err instanceof Error ? err.message : "Não foi possível ler um arquivo do .sng.");
+    throw new ImportError(err instanceof Error ? err.message : translate("nao_foi_possivel_ler_um_arquivo_do_sng"));
   }
 }

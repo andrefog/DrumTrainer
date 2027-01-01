@@ -1,3 +1,5 @@
+import { useI18n } from "../../i18n/I18nProvider";
+import { translate } from "../../i18n/runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hitTrace } from "../../debug/hitTrace";
 import { useWakeLock } from "../../hooks/useWakeLock";
@@ -64,6 +66,7 @@ import { resolveMascotForSession, type MascotChoice } from "../mascot/mood";
 import { useMascotMood } from "../mascot/useMascotMood";
 import { PlayStage, type PlayStagePracticeHandle } from "../play/PlayStage";
 import { createPracticeSheetClock, passageToPlayScore } from "../play/practiceBridge";
+import { ghostsAreHidden } from "../../judge/ghostPolicy";
 import { WaitModeHeader, type WaitWarmupControls } from "./WaitModeHeader";
 import {
   WaitBriefingCard,
@@ -136,7 +139,7 @@ export function WaitModeScreen({
   experienceMode = "adult",
   timingTolerance,
   theme,
-  backLabel = "← Partitura",
+  backLabel = translate("partitura_3"),
   warmup,
   targetCycles = null,
   tempoGoal,
@@ -179,6 +182,7 @@ export function WaitModeScreen({
 
   const [startMode, setStartModeState] = useState<PracticeStartMode>(() => initialStartMode);
   const audioSession = useAudioSession();
+  const { locale: uiLocale } = useI18n();
 
   const activeHitWindowPreset =
     timingTolerance ?? defaultTimingToleranceForExperienceMode(experienceMode);
@@ -196,12 +200,24 @@ export function WaitModeScreen({
         hitWindowPreset: activeHitWindowPreset,
         initialBriefing: true,
         targetCycles,
+        minVelocity: engine.input.minVelocity,
+        ghostMinVelocity: engine.input.ghostMinVelocity,
+        judgeDifficulty: practicePrefs?.judgeDifficulty,
+        ghostNotes: practicePrefs?.ghostNotes,
       }),
   );
 
   useEffect(() => {
     wait.setHitWindowPreset(activeHitWindowPreset);
   }, [activeHitWindowPreset, wait]);
+
+  useEffect(() => {
+    wait.setVelocityGates(engine.input.minVelocity, engine.input.ghostMinVelocity);
+  }, [engine.input.minVelocity, engine.input.ghostMinVelocity, wait]);
+
+  useEffect(() => {
+    wait.setGhostPolicy(practicePrefs?.judgeDifficulty ?? "baqueta", practicePrefs?.ghostNotes ?? "auto");
+  }, [practicePrefs?.ghostNotes, practicePrefs?.judgeDifficulty, wait]);
 
   const [snap, setSnap] = useState<WaitSnapshot>(() => wait.snapshot());
   const trainingWakeLockActive =
@@ -752,8 +768,8 @@ export function WaitModeScreen({
       }
       showTempoNotice(
         seeded.bpm < resolvedTempoGoal.targetBpm
-          ? `BPM Auto: ${seeded.bpm} → ${resolvedTempoGoal.targetBpm} BPM`
-          : `BPM Auto ativo (${seeded.bpm} BPM)`,
+          ? translate("bpm_auto_bpm", { v0: seeded.bpm, v1: resolvedTempoGoal.targetBpm })
+          : translate("bpm_auto_ativo_bpm", { v0: seeded.bpm }),
       );
       publishSnap();
     } else {
@@ -824,7 +840,7 @@ export function WaitModeScreen({
     [effectiveCtxTime, engine.synth, publishSnap, wait],
   );
 
-  const barRangeLabel = useMemo(() => formatBarRangeLabel(passage), [passage]);
+  const barRangeLabel = useMemo(() => formatBarRangeLabel(passage), [passage, uiLocale]);
   // Highest-pitched pieces at top, kick at bottom (natural drum reading order, synced with 2D lanes)
   const rows = useMemo(() => [...wait.piecesInPassage].reverse(), [wait.piecesInPassage]);
 
@@ -889,10 +905,11 @@ export function WaitModeScreen({
     ? resolvedTempoGoal.targetBpm
     : null;
   const stageContext = targetCycles != null ? "learn" : "practice";
-  const practiceScore = useMemo(
-    () => passageToPlayScore(passage, resolveStepNoteHand),
-    [passage, resolveStepNoteHand],
-  );
+  const practiceScore = useMemo(() => {
+    const score = passageToPlayScore(passage, resolveStepNoteHand);
+    if (!ghostsAreHidden(practicePrefs?.ghostNotes ?? "auto")) return score;
+    return { ...score, notes: score.notes.filter((note) => note.dynamic !== "ghost") };
+  }, [passage, practicePrefs?.ghostNotes, resolveStepNoteHand]);
   const practiceSheetClock = useMemo(
     () => createPracticeSheetClock(wait, passage),
     [passage, wait],
@@ -984,7 +1001,7 @@ export function WaitModeScreen({
       />
 
       {/* P0: Unified Reusable PlayStage (3D / 2D / Dedicated Partitura + Bottom/Side Auxiliary Sheet) */}
-      <main className="wm-main wm-dual-main" aria-label="Palco unificado de treino">
+      <main className="wm-main wm-dual-main" aria-label={translate("palco_unificado_de_treino")}>
         <PlayStage
           ref={dualStageRef}
           context={stageContext}
@@ -1035,7 +1052,7 @@ export function WaitModeScreen({
             onSheetForm: setSheetForm,
             auxSheetOpen: scoreOpen,
             showAuxSheetToggle: budget.showAuxSheetToggle,
-            auxSheetLabel: scoreOpen ? "Ocultar partitura" : "Mostrar partitura",
+            auxSheetLabel: scoreOpen ? translate("ocultar_partitura") : translate("mostrar_partitura"),
             onToggleAuxSheet: handleToggleAuxSheet,
           }}
           lanes={rows}

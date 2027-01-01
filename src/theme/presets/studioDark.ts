@@ -1,9 +1,10 @@
+import { translate } from "../../i18n/runtime";
 import type { ThemeDefinition } from "../types";
 
 export const STUDIO_DARK_THEME: ThemeDefinition = {
   id: "studio-dark",
-  label: "Estúdio Escuro",
-  shortHint: "Noturno com alto contraste",
+  get label() { return translate("estudio_escuro"); },
+  get shortHint() { return translate("noturno_com_alto_contraste"); },
   category: "studio",
   colorScheme: "dark",
   previewSwatches: ["#0f172a", "#38bdf8", "#6366f1"],
@@ -27,15 +28,15 @@ export const STUDIO_DARK_THEME: ThemeDefinition = {
     secondary: "#cbd5e1",
     muted: "#94a3b8",
     onPrimary: "#020617",
-    titleFill: "linear-gradient(90deg, #fcd34d 0%, #7dd3fc 52%, #22d3ee 100%)",
+    get titleFill() { return translate("linear_gradient_90deg_fcd34d_0_7dd3fc_52_22d3ee_100"); },
   },
   brand: {
     primary: "#38bdf8",
-    primaryGradient: "linear-gradient(135deg, #06b6d4 0%, #4f46e5 100%)",
+    get primaryGradient() { return translate("linear_gradient_135deg_06b6d4_0_4f46e5_100"); },
     primaryHover: "#0284c7",
     secondary: "#6366f1",
     accent: "#38bdf8",
-    streakBg: "linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%)",
+    get streakBg() { return translate("linear_gradient_180deg_fbbf24_0_f59e0b_100"); },
     streakText: "#451a03",
     streakBorder: "#fde68a",
   },

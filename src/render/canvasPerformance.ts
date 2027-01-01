@@ -6,21 +6,21 @@ export const CANVAS_PERFORMANCE_MODES: readonly CanvasPerformanceMode[] = [
   "quality",
 ];
 
-export const CANVAS_PERFORMANCE_LABELS: Record<
+export const CANVAS_PERFORMANCE_I18N_KEYS: Record<
   CanvasPerformanceMode,
-  { label: string; description: string }
+  { labelKey: string; descriptionKey: string }
 > = {
   auto: {
-    label: "Automático",
-    description: "Usa modo Leve (1×) no Android/tablet e até 1,5× no desktop.",
+    labelKey: "automatico",
+    descriptionKey: "desempenho_auto_desc",
   },
   tablet: {
-    label: "Desempenho / Tablet",
-    description: "Trava a resolução dos canvas em 1× para máxima fluidez e menor lag MIDI.",
+    labelKey: "desempenho_tablet",
+    descriptionKey: "desempenho_tablet_desc",
   },
   quality: {
-    label: "Alta nitidez",
-    description: "Permite até 1,5× de resolução em telas de alta densidade.",
+    labelKey: "alta_nitidez",
+    descriptionKey: "desempenho_qualidade_desc",
   },
 };
 

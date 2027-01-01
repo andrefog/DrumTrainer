@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { canEditSongInPlace, canForkToAdjust, canViewSong } from "./permissions";
 import type { LibrarySong, StudioProfile } from "./types";
 
@@ -25,19 +26,19 @@ export function libraryEditButtonState(
   selected: readonly LibrarySong[],
 ): LibraryEditButtonState {
   if (selected.length === 0) {
-    return { enabled: false, title: "Selecione 1 música para editar", mode: null };
+    return { enabled: false, title: translate("selecione_1_musica_para_editar"), mode: null };
   }
   if (selected.length > 1) {
-    return { enabled: false, title: "Selecione apenas 1 música para editar", mode: null };
+    return { enabled: false, title: translate("selecione_apenas_1_musica_para_editar"), mode: null };
   }
   const song = selected[0];
   const mode = resolveLibraryEditMode(profile, song);
   if (!mode) {
-    return { enabled: false, title: "Selecione 1 música para editar", mode: null };
+    return { enabled: false, title: translate("selecione_1_musica_para_editar"), mode: null };
   }
   return {
     enabled: true,
-    title: mode === "fork" ? "Editar cópia" : "Editar",
+    title: mode === "fork" ? translate("editar_copia") : translate("editar"),
     mode,
   };
 }

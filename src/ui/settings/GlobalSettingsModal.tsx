@@ -1,5 +1,5 @@
+import { translate } from "../../i18n/runtime";
 import { useEffect, useState } from "react";
-import { formatBuildStamp } from "../../buildInfo";
 import type { MidiDevice, MidiMonitorEvent } from "../../input/InputHub";
 import type { MidiStatus } from "../../input/midiMap";
 import type {
@@ -8,6 +8,7 @@ import type {
   GlobalSettings,
   GlobalSystemSettings,
 } from "../../prefs/globalSettings";
+import { BuildStamp } from "../BuildStamp";
 import { GlobalAudioTab } from "./GlobalAudioTab";
 import { GlobalMidiTab } from "./GlobalMidiTab";
 import { GlobalSystemTab } from "./GlobalSystemTab";
@@ -39,6 +40,7 @@ export function GlobalSettingsModal({
   onExportBackup,
   onImportBackup,
   onClearCache,
+  onOpenDrumMasterAdmin,
   onClose,
 }: {
   initialTab?: GlobalSettingsTabId;
@@ -63,6 +65,7 @@ export function GlobalSettingsModal({
   onExportBackup: () => void;
   onImportBackup: (rawJson: string) => { ok: boolean; message: string };
   onClearCache: () => Promise<{ clearedStems: boolean; clearedModel: boolean }>;
+  onOpenDrumMasterAdmin?: () => void;
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<GlobalSettingsTabId>(initialTab);
@@ -90,16 +93,16 @@ export function GlobalSettingsModal({
         <header className="gset-header">
           <div>
             <h2 id="global-settings-title" className="gset-title">
-              Configurações Globais
+              {translate("configuracoes_globais_2")}
             </h2>
-            <p className="gset-subtitle">Hardware, áudio e sistema compartilhados por todos os perfis</p>
+            <p className="gset-subtitle">{translate("hardware_audio_e_sistema_compartilhados_por_todos_os_per")}</p>
           </div>
-          <button type="button" className="gset-close" aria-label="Fechar configurações globais" onClick={onClose}>
+          <button type="button" className="gset-close" aria-label={translate("fechar_configuracoes_globais")} onClick={onClose}>
             ✕
           </button>
         </header>
 
-        <div className="gset-tabs" role="tablist" aria-label="Abas de configurações globais">
+        <div className="gset-tabs" role="tablist" aria-label={translate("abas_de_configuracoes_globais")}>
           <button
             type="button"
             role="tab"
@@ -116,7 +119,7 @@ export function GlobalSettingsModal({
             className={`gset-tab${tab === "audio" ? " is-active" : ""}`}
             onClick={() => setTab("audio")}
           >
-            Áudio
+            {translate("audio")}
           </button>
           <button
             type="button"
@@ -125,7 +128,7 @@ export function GlobalSettingsModal({
             className={`gset-tab${tab === "system" ? " is-active" : ""}`}
             onClick={() => setTab("system")}
           >
-            Sistema
+            {translate("sistema")}
           </button>
         </div>
 
@@ -162,16 +165,15 @@ export function GlobalSettingsModal({
               onExportBackup={onExportBackup}
               onImportBackup={onImportBackup}
               onClearCache={onClearCache}
+              onOpenDrumMasterAdmin={onOpenDrumMasterAdmin}
             />
           )}
         </div>
 
         <footer className="gset-footer">
-          <span className="gset-build-stamp" data-build-stamp title="Versão e commit em execução neste aparelho">
-            {formatBuildStamp()}
-          </span>
+          <BuildStamp />
           <button type="button" className="gset-btn is-accent" onClick={onClose}>
-            Concluir
+            {translate("concluir")}
           </button>
         </footer>
       </div>

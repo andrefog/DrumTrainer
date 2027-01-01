@@ -35,6 +35,22 @@ describe("PlayStage & WaitModeScreen vertical height propagation (100dvh lock)",
     );
   });
 
+  it("paints the kids stage and wait board with theme sky tokens, not the dark 3D road gradient", () => {
+    const appCss = readFileSync(path.resolve("src/styles/app.css"), "utf8");
+    expect(appCss).toMatch(
+      /\[data-experience-mode="kids"\] \.stage-split\s*\{[^}]*--dt-hw-sky-top[^}]*--dt-hw-sky-mid[^}]*--dt-hw-sky-bottom/s,
+    );
+    expect(appCss).not.toMatch(
+      /\[data-experience-mode="kids"\] \.stage-split\s*\{[^}]*--dt-hw-track-/s,
+    );
+    expect(waitCss).toMatch(
+      /\[data-experience-mode="kids"\]\.wm-screen \.wm-board\s*\{[^}]*--dt-hw-sky-top[^}]*--dt-hw-sky-mid[^}]*--dt-hw-sky-bottom/s,
+    );
+    expect(waitCss).not.toMatch(
+      /\[data-experience-mode="kids"\]\.wm-screen \.wm-board\s*\{[^}]*--dt-hw-track-/s,
+    );
+  });
+
   it("keeps 2–3 piece 2D practice lane cards proportionally capped and centered without label clipping", () => {
     expect(stageCss).toMatch(
       /\.play-stage\s+\.lane-rail\.is-practice-rail\s+\.wm-dual-piece-row\s+\.wm-piece-cell\s*\{[^}]*max-height:\s*82px[^}]*min-height:\s*44px/s,

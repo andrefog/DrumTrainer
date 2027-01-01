@@ -529,6 +529,7 @@
   scrollbar-gutter: stable;
   padding-top: 12px;
   padding-right: 4px;
+  padding-bottom: 20px;
 }
 
 .settings-level-tabs {
@@ -556,9 +557,16 @@
 }
 
 .settings-level-tab.is-active {
-  background: var(--accent, #22d3ee);
-  color: var(--accent-ink, #020617);
+  background: var(--dt-ctrl-tab-active-bg, var(--accent));
+  color: var(--dt-ctrl-tab-active-text, #ffffff);
   border-color: transparent;
+}
+@media (max-width: 420px) {
+  .settings-level-tab {
+    font-size: 0.78rem;
+    padding: 8px 6px;
+    white-space: nowrap;
+  }
 }
 
 .settings-subtabs {
@@ -1058,14 +1066,9 @@
   justify-content: flex-end;
   padding-top: 8px;
   border-top: 1px solid var(--line, rgba(148, 163, 184, 0.2));
-}
-
-.gset-build-stamp {
-  font-size: 0.72rem;
-  font-weight: 700;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  opacity: 0.65;
-  letter-spacing: 0.02em;
+  background: inherit;
+  position: relative;
+  z-index: 1;
 }
 
 /* MIDI -> Filter -> Judgment Trace Recorder card in Dispositivo -> MIDI */

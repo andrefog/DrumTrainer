@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { PRESETS } from "../score/presets";
 import {
   EXTRA_STAGE_ADULT_SONG,
@@ -14,7 +15,9 @@ import { scoreToChart, songToChart } from "./chartConvert";
 import { chartBarCount, type CustomSongRecord, type LibraryFilter, type LibrarySong, type StudioProfile } from "./types";
 import { canViewSong } from "./permissions";
 
-export const OFFICIAL_AUTHOR = "DrumTrainner";
+export function OFFICIAL_AUTHOR(): string {
+  return translate("drumtrainer");
+}
 
 function officialSong(
   id: string,
@@ -31,7 +34,7 @@ function officialSong(
     artist,
     bpm: chart.bpm,
     barCount: chartBarCount(chart),
-    ownerName: OFFICIAL_AUTHOR,
+    ownerName: OFFICIAL_AUTHOR(),
     chart,
   };
 }
@@ -46,11 +49,11 @@ export function officialLibrarySongs(
   const bossSong = experienceMode === "kids" ? FINAL_BOSS_KIDS_SONG : FINAL_BOSS_ADULT_SONG;
   const list: LibrarySong[] = [
     ...presets,
-    officialSong(FINAL_BOSS_ID, FINAL_BOSS_TITLE, "Final Boss", songToChart(bossSong)),
+    officialSong(FINAL_BOSS_ID, FINAL_BOSS_TITLE(), translate("final_boss_2"), songToChart(bossSong)),
   ];
   if (extraStageUnlocked) {
     const extraSong = experienceMode === "kids" ? EXTRA_STAGE_KIDS_SONG : EXTRA_STAGE_ADULT_SONG;
-    list.push(officialSong(EXTRA_STAGE_ID, EXTRA_STAGE_TITLE, "Extra Stage", songToChart(extraSong)));
+    list.push(officialSong(EXTRA_STAGE_ID, EXTRA_STAGE_TITLE(), translate("extra_stage_2"), songToChart(extraSong)));
   }
   return list;
 }
@@ -60,8 +63,8 @@ function officialTitleLookup(experienceMode: ExperienceMode): Map<string, string
   for (const [id, score] of Object.entries(PRESETS)) {
     map.set(`preset:${id}`, score.title);
   }
-  map.set(FINAL_BOSS_ID, FINAL_BOSS_TITLE);
-  map.set(EXTRA_STAGE_ID, EXTRA_STAGE_TITLE);
+  map.set(FINAL_BOSS_ID, FINAL_BOSS_TITLE());
+  map.set(EXTRA_STAGE_ID, EXTRA_STAGE_TITLE());
   void experienceMode;
   return map;
 }

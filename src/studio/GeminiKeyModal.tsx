@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useEffect, useState } from "react";
 import { CloseIcon, SaveIcon, TrashIcon } from "../ui/toolIcons";
 import { clearGeminiApiKey, hasGeminiApiKey, readGeminiApiKey, saveGeminiApiKey } from "./geminiKeyStorage";
@@ -56,46 +57,45 @@ export function GeminiKeyModal({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="studio-key-header">
-          <h2 id="gemini-key-title">Configurar chave gratuita do Gemini</h2>
+          <h2 id="gemini-key-title">{translate("configurar_chave_gratuita_do_gemini")}</h2>
           <button
             type="button"
             className="studio-btn studio-icon-btn"
-            aria-label="Fechar"
-            title="Fechar"
+            aria-label={translate("fechar")}
+            title={translate("fechar")}
             onClick={onClose}
           >
             <CloseIcon />
           </button>
         </div>
         <p className="studio-key-intro">
-          A chave é usada apenas pelo seu navegador para ler imagens de partitura com o modelo{" "}
-          <code>{GEMINI_SHEET_MODEL}</code>. Arquivos JSON, MIDI e MusicXML funcionam sem chave.
-          Ela fica salva localmente somente neste navegador, e o nível gratuito do Google AI Studio não exige cartão.
+          {translate("a_chave_e_usada_apenas_pelo_seu_navegador_para_ler_image")}{" "}
+          <code>{GEMINI_SHEET_MODEL}</code>{translate("arquivos_json_midi_e_musicxml_funcionam_sem_chave_ela_fi")}
         </p>
         <ol className="studio-key-steps">
           <li>
-            Acesse o{" "}
+            {translate("acesse_o")}{" "}
             <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
-              Google AI Studio
+              {translate("google_ai_studio")}
             </a>
             .
           </li>
-          <li>Faça login com sua conta Google, clique em “Create API key” (Criar chave de API) e selecione ou crie um projeto.</li>
-          <li>Copie a chave gerada (começa com AIza…) e cole no campo abaixo.</li>
+          <li>{translate("faca_login_com_sua_conta_google_clique_em_create_api_key")}</li>
+          <li>{translate("copie_a_chave_gerada_comeca_com_aiza_e_cole_no_campo_aba")}</li>
         </ol>
         <label className="studio-key-field">
-          Chave do Gemini
+          {translate("chave_do_gemini")}
           <span className="studio-key-input-row">
             <input
               type={visible ? "text" : "password"}
               value={value}
               autoComplete="off"
               spellCheck={false}
-              placeholder="Cole sua chave do Google AI Studio"
+              placeholder={translate("cole_sua_chave_do_google_ai_studio")}
               onChange={(event) => setValue(event.target.value)}
             />
             <button type="button" className="studio-btn" onClick={() => setVisible((current) => !current)}>
-              {visible ? "Ocultar" : "Mostrar"}
+              {visible ? translate("ocultar") : translate("mostrar")}
             </button>
           </span>
         </label>
@@ -107,16 +107,16 @@ export function GeminiKeyModal({
         <div className="studio-key-actions">
           <button type="button" className="studio-btn is-primary" onClick={handleSave}>
             <SaveIcon />
-            <span>Salvar chave</span>
+            <span>{translate("salvar_chave")}</span>
           </button>
           {saved ? (
             <button type="button" className="studio-btn is-danger" onClick={handleRemove}>
               <TrashIcon />
-              <span>Remover chave</span>
+              <span>{translate("remover_chave")}</span>
             </button>
           ) : null}
           <button type="button" className="studio-btn" onClick={onClose}>
-            Fechar
+            {translate("fechar")}
           </button>
         </div>
       </div>

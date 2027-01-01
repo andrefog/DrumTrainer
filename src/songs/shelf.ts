@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { ListenMode, MixRow } from "../audio/mixRows";
 import type { TrackMix } from "../audio/trackMix";
 import type { DrumChartHit } from "../enchor/map";
@@ -30,6 +31,7 @@ export type SavedSongEntry = {
   localChartId?: string;
   enchorHit?: DrumChartHit;
   fileName?: string;
+  hasDynamics?: boolean;
   openedAt: number;
   favoritedAt?: number;
   /** Last saved tempo and mixer settings for this song on this profile. */
@@ -71,8 +73,9 @@ export function localChartSongId(chartId: string): string {
 export function sanitizeCoverUrl(url: unknown): string | null {
   if (typeof url !== "string") return null;
   const trimmed = url.trim();
-  if (!trimmed.startsWith("/enchor-files/")) return null;
-  return trimmed;
+  if (trimmed.startsWith("/enchor-files/")) return trimmed;
+  if (trimmed.startsWith("blob:")) return trimmed;
+  return null;
 }
 
 /** Record a song open: promotes to top of history (max 10) and updates `lastSongId`. */
@@ -86,7 +89,7 @@ export function recordSongOpened(
   const keptPrefs = mergePrefs(prevHistory?.prefs ?? prevFavorite?.prefs, entry.prefs);
   const clean: SavedSongEntry = {
     ...entry,
-    title: entry.title.trim() || "Sem título",
+    title: entry.title.trim() || translate("sem_titulo"),
     artist: entry.artist.trim(),
     albumArtUrl: sanitizeCoverUrl(entry.albumArtUrl),
     openedAt: nowMs,
@@ -191,7 +194,7 @@ export function toggleSongFavorite(
   const existingHistory = state.history.find((item) => item.id === entry.id);
   const fav: SavedSongEntry = {
     ...entry,
-    title: entry.title.trim() || "Sem título",
+    title: entry.title.trim() || translate("sem_titulo"),
     artist: entry.artist.trim(),
     albumArtUrl: sanitizeCoverUrl(entry.albumArtUrl ?? existingHistory?.albumArtUrl),
     openedAt: existingHistory?.openedAt ?? nowMs,
@@ -266,7 +269,7 @@ function parseEntry(value: unknown): SavedSongEntry | null {
   return {
     id: r.id,
     kind: r.kind,
-    title: r.title.trim() || "Sem título",
+    title: r.title.trim() || translate("sem_titulo"),
     artist: artist.trim(),
     charter: typeof r.charter === "string" ? r.charter : undefined,
     durationLabel: typeof r.durationLabel === "string" ? r.durationLabel : undefined,
@@ -275,6 +278,7 @@ function parseEntry(value: unknown): SavedSongEntry | null {
     localChartId: typeof r.localChartId === "string" ? r.localChartId : undefined,
     enchorHit: parseEnchorHit(r.enchorHit),
     fileName: typeof r.fileName === "string" ? r.fileName : undefined,
+    hasDynamics: r.hasDynamics === true ? true : undefined,
     openedAt,
     favoritedAt,
     prefs: parseSongPrefs(r.prefs),
@@ -315,7 +319,7 @@ function parseEnchorHit(value: unknown): DrumChartHit | undefined {
   if (typeof h.downloadUrl !== "string" || !h.downloadUrl) return undefined;
   return {
     md5: h.md5,
-    title: typeof h.title === "string" ? h.title : "Sem título",
+    title: typeof h.title === "string" ? h.title : translate("sem_titulo"),
     artist: typeof h.artist === "string" ? h.artist : "",
     charter: typeof h.charter === "string" ? h.charter : "",
     durationMs: typeof h.durationMs === "number" ? h.durationMs : null,

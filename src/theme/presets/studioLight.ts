@@ -1,9 +1,10 @@
+import { translate } from "../../i18n/runtime";
 import type { ThemeDefinition } from "../types";
 
 export const STUDIO_LIGHT_THEME: ThemeDefinition = {
   id: "studio-light",
-  label: "Estúdio Claro",
-  shortHint: "Partitura limpa e foco total",
+  get label() { return translate("estudio_claro"); },
+  get shortHint() { return translate("partitura_limpa_e_foco_total"); },
   category: "studio",
   colorScheme: "light",
   previewSwatches: ["#eef4fb", "#2563eb", "#0f172a"],
@@ -11,10 +12,10 @@ export const STUDIO_LIGHT_THEME: ThemeDefinition = {
   badgeText: "#60a5fa",
   badgeBorder: "rgba(59, 130, 246, 0.45)",
   surface: {
-    appBg: "linear-gradient(180deg, #eef4fb 0%, #f8fafc 100%)",
+    get appBg() { return translate("linear_gradient_180deg_eef4fb_0_f8fafc_100"); },
     panelBg: "rgba(255, 255, 255, 0.94)",
     cardBg: "#ffffff",
-    cardFrame: "linear-gradient(135deg, #cbd5e1 0%, #dbe5f1 100%)",
+    get cardFrame() { return translate("linear_gradient_135deg_cbd5e1_0_dbe5f1_100"); },
     elevatedBg: "#f1f5f9",
     border: "#dbe5f1",
     borderAccent: "#2563eb",
@@ -29,11 +30,11 @@ export const STUDIO_LIGHT_THEME: ThemeDefinition = {
   },
   brand: {
     primary: "#2563eb",
-    primaryGradient: "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)",
+    get primaryGradient() { return translate("linear_gradient_135deg_2563eb_0_1d4ed8_100"); },
     primaryHover: "#1d4ed8",
     secondary: "#0284c7",
     accent: "#2563eb",
-    streakBg: "linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%)",
+    get streakBg() { return translate("linear_gradient_180deg_fbbf24_0_f59e0b_100"); },
     streakText: "#451a03",
     streakBorder: "#fde68a",
   },

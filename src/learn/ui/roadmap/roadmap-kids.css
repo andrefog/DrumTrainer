@@ -373,10 +373,18 @@
   justify-content: space-between;
   gap: 10px;
 }
+.kids-rm-jump-filters,
 .kids-rm-jump-pills {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+.kids-rm-jump-filters {
+  flex: 0 0 auto;
+}
+.kids-rm-jump-pills {
+  flex: 1 1 auto;
   overflow-x: auto;
 }
 .kids-rm-jump-label {
@@ -400,6 +408,7 @@
   color: #ffffff;
   font-size: 0.78rem;
   white-space: nowrap;
+  flex-shrink: 0;
   box-shadow: 0 2px 5px rgba(15, 23, 42, 0.12);
 }
 .kids-rm-filter-pill {
@@ -418,10 +427,7 @@
   flex-shrink: 0;
 }
 .kids-rm-drag-hint {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #94a3b8;
-  margin-right: 4px;
+  display: none;
 }
 .kids-rm-arrow-btn {
   width: 34px;
@@ -1218,6 +1224,24 @@
 }
 
 @media (max-width: 820px) {
+  .kids-rm-jumpbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "filters filters"
+      "pills controls";
+    align-items: center;
+  }
+  .kids-rm-jump-filters {
+    grid-area: filters;
+  }
+  .kids-rm-jump-pills {
+    grid-area: pills;
+    overflow-x: auto;
+  }
+  .kids-rm-scroll-controls {
+    grid-area: controls;
+  }
   .kids-rm-drag-hint,
   .kids-rm-jump-label {
     display: none;

@@ -1,12 +1,15 @@
+import { translate } from "../i18n/runtime";
 import type { AudioClock } from "../audio/AudioClock";
 import { hitTrace } from "../debug/hitTrace";
 import type { HitJudge } from "../judge/HitJudge";
 import { PIECE_ORDER, PIECES } from "../pieces/mapping";
 import {
   DEFAULT_DEBOUNCE_MS,
+  DEFAULT_GHOST_MIN_VELOCITY,
   DEFAULT_MIN_VELOCITY,
   DEFAULT_MIN_VELOCITY_BY_PIECE,
 } from "../prefs/globalSettings";
+import { shouldDropBelowGhostFloor } from "./velocityGate";
 import type { PieceId } from "../types/score";
 import { BindingStore, bookFromLegacy, type Binding, type InputKind } from "./bindings";
 import { CrosstalkFilter } from "./crosstalk";
@@ -205,8 +208,8 @@ export function classifyMidiInitError(err: unknown): {
   } else if (err != null) {
     message = String(err).trim();
   }
-  const detail = name ? (message ? `${name}: ${message}` : name) : message || "Erro desconhecido";
-  if (name === "SecurityError" || name === "NotAllowedError") {
+  const detail = name ? (message ? translate("msg_b6702e69", { name, message }) : name) : message || translate("erro_desconhecido");
+  if (name === translate("securityerror") || name === translate("notallowederror")) {
     return { status: "denied", detail };
   }
   return { status: "error", detail };
@@ -240,6 +243,7 @@ export class InputHub {
   readonly crosstalk = new CrosstalkFilter();
   debounceMs = DEFAULT_DEBOUNCE_MS;
   minVelocity = DEFAULT_MIN_VELOCITY;
+  ghostMinVelocity = DEFAULT_GHOST_MIN_VELOCITY;
   minVelocityByPiece: Partial<Record<PieceId, number>> = { ...DEFAULT_MIN_VELOCITY_BY_PIECE };
   listeners: InputListeners = {};
   /** Preferred persisted MIDI device id used for automatic selection on connect. */
@@ -318,7 +322,7 @@ export class InputHub {
       this.denied = false;
       this.midiError = null;
       this.status = "unsupported";
-      this.listeners.onMidiMonitor?.("Web MIDI indisponível neste navegador. O teclado segue ativo.");
+      this.listeners.onMidiMonitor?.(translate("web_midi_indisponivel_neste_navegador_o_teclado_segue_at"));
       this.listeners.onDevices?.([], "");
       this.listeners.onStatus?.(this.status, null);
       return false;
@@ -345,8 +349,8 @@ export class InputHub {
       this.status = classified.status;
       this.listeners.onMidiMonitor?.(
         classified.status === "denied"
-          ? "Permissão MIDI negada pelo navegador. Libere nas configurações do site e tente reconectar."
-          : `Erro ao iniciar MIDI (${classified.detail}). O teclado segue ativo.`,
+          ? translate("permissao_midi_negada_pelo_navegador_libere_nas_configur")
+          : translate("erro_ao_iniciar_midi_o_teclado_segue_ativo", { v0: classified.detail }),
       );
       this.listeners.onDevices?.([], "");
       this.listeners.onStatus?.(this.status, this.midiError);
@@ -363,7 +367,7 @@ export class InputHub {
       this.denied = false;
       this.midiError = classified.detail;
       this.status = "error";
-      this.listeners.onMidiMonitor?.(`Erro ao anexar portas MIDI (${classified.detail}).`);
+      this.listeners.onMidiMonitor?.(translate("erro_ao_anexar_portas_midi", { v0: classified.detail }));
       this.listeners.onDevices?.([], "");
       this.listeners.onStatus?.(this.status, this.midiError);
       console.warn("[InputHub] Failed to attach MIDI inputs:", err);
@@ -416,6 +420,11 @@ export class InputHub {
   setMinVelocity(velocity: number) {
     if (!Number.isFinite(velocity)) return;
     this.minVelocity = Math.max(0, Math.min(127, Math.round(velocity)));
+  }
+
+  setGhostMinVelocity(velocity: number) {
+    if (!Number.isFinite(velocity)) return;
+    this.ghostMinVelocity = Math.max(0, Math.min(127, Math.round(velocity)));
   }
 
   setMinVelocityByPiece(overrides?: Partial<Record<PieceId, number>>) {
@@ -487,7 +496,7 @@ export class InputHub {
     this.learnPiece = piece;
     this.listeners.onLearn?.(piece);
     this.listeners.onMidiMonitor?.(
-      piece ? `Bate no pad pra mapear: ${PIECES[piece].label}` : "Mapeamento em espera.",
+      piece ? translate("bate_no_pad_pra_mapear", { v0: PIECES[piece].label }) : translate("mapeamento_em_espera"),
     );
   }
 
@@ -497,7 +506,7 @@ export class InputHub {
     this.learnPiece = null;
     this.listeners.onLearn?.(null);
     this.listeners.onMap?.();
-    this.listeners.onMidiMonitor?.("Mapeamento restaurado.");
+    this.listeners.onMidiMonitor?.(translate("mapeamento_restaurado"));
   }
 
   private isMidiInputReady(input: MIDIInput | null): boolean {
@@ -588,7 +597,7 @@ export class InputHub {
         const classified = classifyMidiInitError(err);
         this.midiError = classified.detail;
         this.refreshStatus();
-        this.listeners.onMidiMonitor?.(`Erro ao abrir porta MIDI (${classified.detail}).`);
+        this.listeners.onMidiMonitor?.(translate("erro_ao_abrir_porta_midi", { v0: classified.detail }));
         this.listeners.onDevices?.(this.deviceList(), "");
         console.warn("[InputHub] input.open() failed:", err);
         return false;
@@ -615,7 +624,7 @@ export class InputHub {
     this.midiError = null;
     this.presetId = detectKitProfile({ name: input.name, manufacturer: input.manufacturer });
     this.refreshStatus();
-    this.listeners.onMidiMonitor?.(`Conectado: ${input.name || "MIDI"}`);
+    this.listeners.onMidiMonitor?.(translate("conectado_2", { v0: input.name || "MIDI" }));
     this.listeners.onDevices?.(this.deviceList(), id);
     return true;
   }
@@ -698,7 +707,7 @@ export class InputHub {
     }
 
     const piece = this.bindings.pieceFor({ kind: "midi", note });
-    const label = piece ? PIECES[piece].label : "sem peça";
+    const label = piece ? PIECES[piece].label : translate("sem_peca");
     const now = this.nowMs();
     const channel = status & 0x0f;
     const rawLagMs =
@@ -713,8 +722,9 @@ export class InputHub {
       this.minVelocity,
       this.minVelocityByPiece,
     );
-    if (shouldIgnoreMidiVelocity(velocity, effectiveMinVel)) {
-      const reasonText = `vel < ${effectiveMinVel}`;
+    if (shouldDropBelowGhostFloor(velocity, this.ghostMinVelocity, effectiveMinVel)) {
+      const ghostFloor = Math.min(this.ghostMinVelocity, effectiveMinVel);
+      const reasonText = translate("vel", { effectiveMinVel: ghostFloor });
       if (tracing) {
         hitTrace.recordInput({
           wallMs: now,
@@ -742,7 +752,7 @@ export class InputHub {
         timestamp: now,
       });
       if (!this.clock.playing || this.clock.paused) {
-        this.listeners.onMidiMonitor?.(`Nota ${note} · vel ${velocity} · ${label} (ignorado: ${reasonText})`);
+        this.listeners.onMidiMonitor?.(translate("nota_vel_ignorado", { note, velocity, label, reasonText }));
       }
       return;
     }
@@ -750,9 +760,11 @@ export class InputHub {
     let crosstalkBypassed = false;
     let bypassedDetail = null;
     if (piece) {
-      const evalRes = this.crosstalk.evaluateDetailed(piece, velocity, now, (p) =>
-        this.isPieceExpectedInWindow(p),
-      );
+      const evalRes = this.crosstalk.evaluateDetailed(piece, velocity, now, (p) => {
+        // Weak strikes may hit an expected ghost, but spill from another pad stays blocked.
+        if (velocity < effectiveMinVel) return false;
+        return this.isPieceExpectedInWindow(p);
+      });
       if (evalRes.reason) {
         const tag = evalRes.reason === "hihat_pedal" ? "pedal" : "crosstalk";
         if (tracing) {
@@ -782,7 +794,7 @@ export class InputHub {
           timestamp: now,
         });
         if (!this.clock.playing || this.clock.paused) {
-          this.listeners.onMidiMonitor?.(`Nota ${note} · vel ${velocity} · ${label} (ignorado: ${tag})`);
+          this.listeners.onMidiMonitor?.(translate("nota_vel_ignorado_2", { note, velocity, label, tag }));
         }
         return;
       }
@@ -804,7 +816,7 @@ export class InputHub {
       });
     }
     if (this.listeners.onMidiMonitor || this.listeners.onHit) {
-      const text = `Nota ${note} · vel ${velocity} · ${label}`;
+      const text = translate("nota_vel", { note, velocity, label });
       this.listeners.onMidiMonitor?.(text);
       this.listeners.onHit?.(text);
     }
@@ -904,7 +916,7 @@ export class InputHub {
     this.noteKind(binding.kind);
     this.listeners.onLearn?.(null);
     this.listeners.onMap?.();
-    this.listeners.onMidiMonitor?.(`${PIECES[piece].label} mapeado.`);
+    this.listeners.onMidiMonitor?.(translate("mapeado", { v0: PIECES[piece].label }));
   }
 
   private noteKind(kind: InputKind) {
@@ -954,7 +966,9 @@ export class InputHub {
       }
       return;
     }
-    this._lastPieceAt[pieceId] = now;
+    // Weak hits between the ghost floor and the normal floor must not arm retrigger debounce.
+    const debounceFloor = effectiveMinVelocityForPiece(pieceId, this.minVelocity, this.minVelocityByPiece);
+    if (velocity >= debounceFloor) this._lastPieceAt[pieceId] = now;
     if (this.hitInterceptor) {
       this.hitInterceptor(pieceId, velocity, source, callbackLagMs);
       return;

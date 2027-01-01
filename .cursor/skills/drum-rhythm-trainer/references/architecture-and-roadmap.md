@@ -1,8 +1,8 @@
-# DrumTrainner — Architecture & Roadmap
+# DrumTrainer — Architecture & Roadmap
 
 ## Vision
 
-DrumTrainner is a browser-first drum rhythm trainer aimed at electronic kits (primary target: **Alesis Nitro Pro** via Web MIDI), with keyboard fallback and three visual languages (Rock Band–style 3D highway, Melodics-style lanes, and scrolling staff / partitura).
+DrumTrainer is a browser-first drum rhythm trainer aimed at electronic kits (primary target: **Alesis Nitro Pro** via Web MIDI), with keyboard fallback and three visual languages (Rock Band–style 3D highway, Melodics-style lanes, and scrolling staff / partitura).
 
 ## Three-phase roadmap
 
@@ -128,4 +128,4 @@ type Note = {
 ## UI language
 
 - Identifiers & comments: **English**
-- Visible strings: **Brazilian Portuguese (PT-BR)** — e.g. Play/Pausar, Parar e Zerar, PERFEITO, CEDO, TARDE, ERRO, Ouvir Guia, Próxima Seção
+- No hardcoded user-visible text. Every new string (including `aria-label` and `title`) goes through `src/i18n` catalogs and is translated into all 8 languages (`pt-BR`, `pt-PT`, `en`, `es`, `fr`, `de`, `ja`, `zh-Hans`) in the same change, with English as the fallback. Internal IDs used in comparisons must never be translated text. The home screen follows the device locale and falls back to English. Each profile can use a different language.

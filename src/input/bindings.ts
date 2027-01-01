@@ -1,8 +1,9 @@
+import { translate } from "../i18n/runtime";
 import { ALESIS_NITRO_PRO_XL, GM_COMPAT_NOTES, type MidiStorage } from "./midiMap";
 import { PIECES, PIECE_ORDER } from "../pieces/mapping";
 import type { PieceId } from "../types/score";
 
-export const BINDING_STORAGE_KEY = "drumtrainner.bindings.v1";
+export const BINDING_STORAGE_KEY = "drumtrainer.bindings.v1";
 
 export type InputKind = "keyboard" | "gamepad" | "midi";
 
@@ -34,7 +35,7 @@ export function codeForKey(key: string): string | null {
 }
 
 export function keyLabel(code: string): string {
-  if (code === "Space") return "Espaço";
+  if (code === "Space") return translate("espaco");
   if (code.startsWith("Key") && code.length === 4) return code.slice(3);
   if (code.startsWith("Digit") && code.length === 6) return code.slice(5);
   return code;
@@ -42,8 +43,8 @@ export function keyLabel(code: string): string {
 
 export function bindingLabel(binding: Binding): string {
   if (binding.kind === "keyboard") return keyLabel(binding.code);
-  if (binding.kind === "gamepad") return `Botão ${binding.button + 1}`;
-  return `Nota ${binding.note}`;
+  if (binding.kind === "gamepad") return translate("botao", { v0: binding.button + 1 });
+  return translate("nota", { v0: binding.note });
 }
 
 export function isBinding(value: unknown): value is Binding {

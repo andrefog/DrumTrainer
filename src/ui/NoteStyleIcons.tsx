@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { CSSProperties } from "react";
 
 export type IconTheme = "dark" | "infantil";
@@ -115,10 +116,10 @@ export function IconNoteNotation({
         <g stroke={OUTLINE_INFANTIL} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M18.5 6.5 L26.5 14.5 M26.5 6.5 L18.5 14.5" stroke={OUTLINE_INFANTIL} strokeWidth="5.4" />
           <path d="M18.5 6.5 L26.5 14.5 M26.5 6.5 L18.5 14.5" stroke={cymbalColor} strokeWidth="2.6" />
-          <ellipse cx="10.5" cy="14.5" rx="5.2" ry="3.8" transform="rotate(-18 10.5 14.5)" fill={snareColor} />
-          <ellipse cx="9.4" cy="13.5" rx="1.8" ry="1" transform="rotate(-18 9.4 13.5)" fill="#FFFFFF" fillOpacity="0.5" stroke="none" />
-          <ellipse cx="18.5" cy="23.5" rx="5.4" ry="3.9" transform="rotate(-18 18.5 23.5)" fill={kickColor} />
-          <ellipse cx="17.4" cy="22.5" rx="1.8" ry="1" transform="rotate(-18 17.4 22.5)" fill="#FFFFFF" fillOpacity="0.5" stroke="none" />
+          <ellipse cx="10.5" cy="14.5" rx="5.2" ry="3.8" transform={translate("rotate_18_10_5_14_5")} fill={snareColor} />
+          <ellipse cx="9.4" cy="13.5" rx="1.8" ry="1" transform={translate("rotate_18_9_4_13_5")} fill="#FFFFFF" fillOpacity="0.5" stroke="none" />
+          <ellipse cx="18.5" cy="23.5" rx="5.4" ry="3.9" transform={translate("rotate_18_18_5_23_5")} fill={kickColor} />
+          <ellipse cx="17.4" cy="22.5" rx="1.8" ry="1" transform={translate("rotate_18_17_4_22_5")} fill="#FFFFFF" fillOpacity="0.5" stroke="none" />
         </g>
       </svg>
     );
@@ -135,8 +136,8 @@ export function IconNoteNotation({
       aria-hidden="true"
     >
       <path d="M19 6.5 L26.5 14 M26.5 6.5 L19 14" stroke={cymbalColor} strokeWidth="2.6" strokeLinecap="round" />
-      <ellipse cx="10.5" cy="14.5" rx="4.8" ry="3.4" transform="rotate(-18 10.5 14.5)" fill={snareColor} />
-      <ellipse cx="18.5" cy="23.5" rx="5" ry="3.5" transform="rotate(-18 18.5 23.5)" fill={kickColor} />
+      <ellipse cx="10.5" cy="14.5" rx="4.8" ry="3.4" transform={translate("rotate_18_10_5_14_5")} fill={snareColor} />
+      <ellipse cx="18.5" cy="23.5" rx="5" ry="3.5" transform={translate("rotate_18_18_5_23_5")} fill={kickColor} />
     </svg>
   );
 }
@@ -172,7 +173,7 @@ export function IconNoteInstruments({
           <line x1="6.5" y1="9.5" x2="6.5" y2="26.5" stroke="#94A3B8" strokeWidth="2" />
           <line x1="25.5" y1="8" x2="25.5" y2="26.5" stroke="#94A3B8" strokeWidth="2" />
           <ellipse cx="6.5" cy="10.2" rx="4.5" ry="1.8" fill={hihatColor} />
-          <ellipse cx="25.5" cy="8.5" rx="5" ry="2" transform="rotate(14 25.5 8.5)" fill={crashColor} />
+          <ellipse cx="25.5" cy="8.5" rx="5" ry="2" transform={translate("rotate_14_25_5_8_5")} fill={crashColor} />
           <rect x="13" y="10.5" width="6" height="4.5" rx="1.4" fill={tomColor} />
           <rect x="4" y="16.5" width="6.8" height="5" rx="1.5" fill={snareColor} />
           <ellipse cx="7.4" cy="16.5" rx="3.4" ry="1.1" fill="#FAF4E6" />
@@ -205,7 +206,7 @@ export function IconNoteInstruments({
           cy="8.5"
           rx="4.8"
           ry="1.8"
-          transform="rotate(14 25.5 8.5)"
+          transform={translate("rotate_14_25_5_8_5")}
           fill={`${crashColor}30`}
           stroke={crashColor}
           strokeWidth="1.9"

@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import {
   CALL_RESPONSE_PAUSE_IDS,
   CALL_RESPONSE_PAUSE_LABEL,
@@ -75,7 +76,7 @@ type Props = {
 export function WaitModeHeader({
   title,
   barRangeLabel,
-  backLabel = "← Partitura",
+  backLabel = translate("partitura_3"),
   warmup,
   handsActive = false,
   handsAuto = false,
@@ -117,24 +118,24 @@ export function WaitModeHeader({
     status === "waiting" ||
     status === "counting_in" ||
     status === "armed";
-  const backAria = backLabel.replace(/^[←\s]+/, "").trim() || "Voltar";
+  const backAria = backLabel.replace(/^[←\s]+/, "").trim() || translate("voltar");
   return (
     <header className="wm-header">
       <div className="wm-header-left">
         <button type="button" className="wm-back-btn icon-action-btn" aria-label={backAria} title={backAria} onClick={onBack}>
           <BackIcon />
         </button>
-        <div className="wm-title-group" title={`${title} • ${barRangeLabel}`}>
+        <div className="wm-title-group" title={translate("msg_5b90dbe3", { title, barRangeLabel })}>
           <strong className="wm-title">{title}</strong>
           <span className="wm-range">{barRangeLabel}</span>
         </div>
         {warmup ? (
-          <div className="wm-warmup-bar" role="group" aria-label="Progresso do aquecimento">
+          <div className="wm-warmup-bar" role="group" aria-label={translate("progresso_do_aquecimento")}>
             <span className="wm-warmup-badge">
               ⚡ {warmup.step}/{warmup.total}
             </span>
             <button type="button" className="wm-warmup-next" onClick={warmup.onNext}>
-              {warmup.step < warmup.total ? "Próximo →" : "Concluir ✓"}
+              {warmup.step < warmup.total ? translate("proximo_2") : translate("concluir_2")}
             </button>
           </div>
         ) : null}
@@ -144,8 +145,8 @@ export function WaitModeHeader({
         <button
           type="button"
           className={`wm-play-btn${running ? " is-running" : ""}`}
-          aria-label={running ? "Pausar" : "Tocar"}
-          title={running ? "Pausar" : "Tocar"}
+          aria-label={running ? translate("pausar") : translate("tocar")}
+          title={running ? translate("pausar") : translate("tocar")}
           onClick={onTogglePlay}
         >
           {running ? <PauseIcon /> : <PlayIcon />}
@@ -153,14 +154,14 @@ export function WaitModeHeader({
         <button
           type="button"
           className="wm-icon-btn"
-          aria-label="Reiniciar trecho"
-          title="Reiniciar"
+          aria-label={translate("reiniciar_trecho")}
+          title={translate("reiniciar")}
           onClick={onRestart}
         >
           <RestartIcon />
         </button>
-        <div className="wm-bpm" data-tour="train-tempo-visual" role="group" aria-label="Andamento em BPM">
-          <button type="button" className="wm-bpm-btn" aria-label="Diminuir BPM" onClick={() => onBpmDelta(-5)}>
+        <div className="wm-bpm" data-tour="train-tempo-visual" role="group" aria-label={translate("andamento_em_bpm")}>
+          <button type="button" className="wm-bpm-btn" aria-label={translate("diminuir_bpm")} onClick={() => onBpmDelta(-5)}>
             −
           </button>
           <button
@@ -168,22 +169,22 @@ export function WaitModeHeader({
             className={`wm-bpm-val${requireTargetToAdvance && targetBpm != null && bpm < targetBpm ? " is-below-target" : ""}`}
             title={
               requireTargetToAdvance && targetBpm != null && bpm < targetBpm
-                ? `Abaixo do tempo da lição (${targetBpm} BPM). Clique para voltar ao BPM alvo`
-                : "Clique para voltar ao BPM original"
+                ? translate("abaixo_do_tempo_da_licao_bpm_clique_para_voltar_ao_bpm_a", { targetBpm })
+                : translate("clique_para_voltar_ao_bpm_original")
             }
             onClick={onBpmReset}
           >
             {bpm} <small>{requireTargetToAdvance && targetBpm != null && bpm < targetBpm ? `/${targetBpm}` : "BPM"}</small>
           </button>
-          <button type="button" className="wm-bpm-btn" aria-label="Aumentar BPM" onClick={() => onBpmDelta(5)}>
+          <button type="button" className="wm-bpm-btn" aria-label={translate("aumentar_bpm")} onClick={() => onBpmDelta(5)}>
             +
           </button>
         </div>
         <button
           type="button"
           className={`wm-icon-btn${metronome ? " is-on" : ""}`}
-          aria-label="Metrônomo"
-          title="Metrônomo"
+          aria-label={translate("metronomo")}
+          title={translate("metronomo")}
           aria-pressed={metronome}
           onClick={onToggleMetronome}
         >
@@ -196,20 +197,20 @@ export function WaitModeHeader({
             aria-label={
               hasSongAudio
                 ? songAudioEnabled
-                  ? "Desligar áudio original da música"
-                  : "Ligar áudio original da música"
+                  ? translate("desligar_audio_original_da_musica")
+                  : translate("ligar_audio_original_da_musica")
                 : songAudioEnabled
-                  ? "Desligar áudio guia da bateria"
-                  : "Ligar áudio guia da bateria"
+                  ? translate("desligar_audio_guia_da_bateria")
+                  : translate("ligar_audio_guia_da_bateria")
             }
             title={
               hasSongAudio
                 ? songAudioEnabled
-                  ? "Áudio original da música (ligado)"
-                  : "Áudio original da música (desligado)"
+                  ? translate("audio_original_da_musica_ligado")
+                  : translate("audio_original_da_musica_desligado")
                 : songAudioEnabled
-                  ? "Áudio guia da bateria (ligado)"
-                  : "Áudio guia da bateria (desligado)"
+                  ? translate("audio_guia_da_bateria_ligado")
+                  : translate("audio_guia_da_bateria_desligado")
             }
             aria-pressed={songAudioEnabled}
             onClick={onToggleSongAudio}
@@ -224,13 +225,13 @@ export function WaitModeHeader({
             aria-label={
               handsAuto
                 ? handsActive
-                  ? "Desativar indicação automática de mãos"
-                  : "Ativar indicação automática de mãos"
+                  ? translate("desativar_indicacao_automatica_de_maos")
+                  : translate("ativar_indicacao_automatica_de_maos")
                 : handsActive
-                  ? "Ocultar indicação de mãos"
-                  : "Mostrar indicação de mãos"
+                  ? translate("ocultar_indicacao_de_maos")
+                  : translate("mostrar_indicacao_de_maos")
             }
-            title={handsAuto ? "Mãos (Auto)" : "Indicação de mãos"}
+            title={handsAuto ? translate("maos_auto") : translate("indicacao_de_maos")}
             aria-pressed={handsActive}
             onClick={onToggleHands}
           >
@@ -241,17 +242,17 @@ export function WaitModeHeader({
 
       <div className="wm-header-controls">
         {onToggleCallResponse || onToggleAdaptiveTempo ? (
-          <div className="wm-seg is-learnkit" role="group" aria-label="Recursos de treino guiado">
+          <div className="wm-seg is-learnkit" role="group" aria-label={translate("recursos_de_treino_guiado")}>
             {onToggleCallResponse ? (
               <button
                 type="button"
                 className={callResponse ? "is-on" : ""}
                 aria-pressed={callResponse}
-                aria-label="Ouça e Repita"
-                title="Ouça e Repita: o app toca a frase primeiro e depois é a sua vez"
+                aria-label={translate("ouca_e_repita")}
+                title={translate("ouca_e_repita_o_app_toca_a_frase_primeiro_e_depois_e_a_s")}
                 onClick={onToggleCallResponse}
               >
-                🎧 Ouça e Repita
+                {translate("ouca_e_repita_2")}
               </button>
             ) : null}
             {onToggleAdaptiveTempo ? (
@@ -259,25 +260,25 @@ export function WaitModeHeader({
                 type="button"
                 className={adaptiveTempo ? "is-on" : ""}
                 aria-pressed={adaptiveTempo}
-                aria-label="BPM automático"
-                title="BPM Auto: sobe a velocidade após 2 voltas boas e reduz se precisar"
+                aria-label={translate("bpm_automatico")}
+                title={translate("bpm_auto_sobe_a_velocidade_apos_2_voltas_boas_e_reduz_se")}
                 onClick={onToggleAdaptiveTempo}
               >
-                ⚡ BPM Auto
+                {translate("bpm_auto")}
               </button>
             ) : null}
           </div>
         ) : null}
 
         {callResponse && onCallResponsePause ? (
-          <div className="wm-seg is-call-pause" role="group" aria-label="Pausa entre turnos">
+          <div className="wm-seg is-call-pause" role="group" aria-label={translate("pausa_entre_turnos")}>
             {CALL_RESPONSE_PAUSE_IDS.map((id) => (
               <button
                 key={id}
                 type="button"
                 className={callResponsePause === id ? "is-on" : ""}
                 aria-pressed={callResponsePause === id}
-                title={`Pausa entre demonstração e sua vez: ${CALL_RESPONSE_PAUSE_LABEL[id]}`}
+                title={translate("pausa_entre_demonstracao_e_sua_vez", { v0: CALL_RESPONSE_PAUSE_LABEL[id] })}
                 onClick={() => onCallResponsePause(id)}
               >
                 {CALL_RESPONSE_PAUSE_LABEL[id]}
@@ -291,7 +292,7 @@ export function WaitModeHeader({
           data-tour="train-practice-modes"
           style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}
         >
-        <div className="wm-seg is-start-mode" role="group" aria-label="Modo de início do treino">
+        <div className="wm-seg is-start-mode" role="group" aria-label={translate("modo_de_inicio_do_treino")}>
           {PRACTICE_START_MODE_IDS.map((id) => (
             <button
               key={id}
@@ -306,7 +307,7 @@ export function WaitModeHeader({
           ))}
         </div>
 
-        <div className="wm-seg" role="group" aria-label="Modo de prática">
+        <div className="wm-seg" role="group" aria-label={translate("modo_de_pratica")}>
           {WAIT_CHORD_MODE_IDS.map((id) => (
             <button
               key={id}
@@ -322,7 +323,7 @@ export function WaitModeHeader({
         </div>
         </div>
 
-        <div className="wm-seg" role="group" aria-label="Dificuldade do treino">
+        <div className="wm-seg" role="group" aria-label={translate("dificuldade_do_treino")}>
           {WAIT_DIFFICULTY_IDS.map((id) => (
             <button
               key={id}
@@ -352,8 +353,8 @@ export function WaitModeHeader({
           <button
             type="button"
             className="wm-edit-studio wm-icon-btn icon-action-btn"
-            aria-label="Editar no Estúdio"
-            title="Editar no Estúdio"
+            aria-label={translate("editar_no_estudio")}
+            title={translate("editar_no_estudio")}
             onClick={onEditInStudio}
           >
             <PencilIcon />

@@ -1,21 +1,22 @@
+import { translate } from "../i18n/runtime";
 import { parseMidiBytes } from "../import/midiFile";
 import { applyAutoSticking, parseChartJson } from "./chartIo";
 import { gmNoteToVoice } from "./gmMap";
 import { beatFromStep, stepsForBar } from "./timing";
 import { CHART_VERSION, emptyChart, type ChartParseResult, type SongChart, type SongChartNote } from "./types";
 
-export function parseMidiChart(data: Uint8Array, title = "MIDI importado"): ChartParseResult {
+export function parseMidiChart(data: Uint8Array, title = translate("midi_importado")): ChartParseResult {
   let parsed;
   try {
     parsed = parseMidiBytes(data);
   } catch {
-    return { ok: false, errors: ["Não foi possível ler o arquivo MIDI."] };
+    return { ok: false, errors: [translate("nao_foi_possivel_ler_o_arquivo_midi")] };
   }
 
   const drumTracks = parsed.tracks.filter((track) => track.channel === 9 || /drum/i.test(track.name));
   const tracks = drumTracks.length ? drumTracks : parsed.tracks;
   const hits = tracks.flatMap((track) => track.notes);
-  if (!hits.length) return { ok: false, errors: ["O arquivo MIDI não tem notas de bateria."] };
+  if (!hits.length) return { ok: false, errors: [translate("o_arquivo_midi_nao_tem_notas_de_bateria")] };
 
   const opening = parsed.timeSignatures[0] ?? { tick: 0, numerator: 4, denominator: 4 };
   const bpm = parsed.tempos[0]?.bpm ?? 120;
@@ -73,6 +74,6 @@ function locateTick(chart: SongChart, quarters: number): { bar: number; beat: nu
 }
 
 export async function parseMidiFile(file: File): Promise<ChartParseResult> {
-  const name = file.name.replace(/\.(mid|midi)$/i, "") || "MIDI importado";
+  const name = file.name.replace(/\.(mid|midi)$/i, "") || translate("midi_importado");
   return parseMidiChart(new Uint8Array(await file.arrayBuffer()), name);
 }

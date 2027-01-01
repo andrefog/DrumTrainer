@@ -29,7 +29,7 @@ describe("Enchor search mapping", () => {
       instrument: "drums",
       drumsReviewed: false,
       page: 2,
-      per_page: 20,
+      per_page: 200,
       source: "api",
     });
     const page = mapEnchorSearch({ found: 7, page: 1, data: [HIT, { name: "sem md5" }] });

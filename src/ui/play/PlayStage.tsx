@@ -1,3 +1,5 @@
+import { useI18n } from "../../i18n/I18nProvider";
+import { translate } from "../../i18n/runtime";
 import {
   forwardRef,
   useCallback,
@@ -219,6 +221,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
     onToggleAuxSheet,
   } = viewControls;
 
+  const { locale } = useI18n();
   const isGame = context === "game";
   const capabilities = useMemo(
     () => resolvePlayStageCapabilities(context, sheetDock, mode),
@@ -572,7 +575,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
           className={`highway-pane${mode === "staff" ? " is-sheet" : ""}`}
           data-highway={mode}
           data-extras={extras.length > 0 ? "1" : "0"}
-          aria-label="Pista"
+          aria-label={translate("pista")}
         >
           {mode === "melodics" ? (
             capabilities.filterToActivePieces ? (
@@ -635,9 +638,10 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
           className={`sheet-pane${sheetInBottom ? " is-bottom" : ""}`}
           data-sheet-dock={sheetInBottom ? "bottom" : "side"}
           data-tour={visible === "both" ? "game-aux-sheet" : undefined}
-          aria-label="Partitura"
+          aria-label={translate("partitura")}
         >
           <SheetView
+            locale={locale}
             score={sheetScore}
             form={sheetForm}
             colored={coloredNotes}
@@ -666,7 +670,7 @@ export const PlayStage = forwardRef<PlayStagePracticeHandle, PlayStageProps>(fun
             onForm={onSheetForm ?? NOOP_FORM}
             onSelect={allowMarkAndTrain && onSelectBars ? onSelectBars : NOOP_SELECT}
             onSeek={allowMarkAndTrain ? onSeekBar : undefined}
-            collapseLabel="Recolher partitura"
+            collapseLabel={translate("recolher_partitura")}
             onCollapse={onToggleAuxSheet}
           />
           {sheetInBottom ? (
@@ -718,7 +722,7 @@ export function BottomSheetDockControls({
 }) {
   if (!onBottomSheetFlow && !(canDockSide && onDockSide)) return null;
   return (
-    <div className="sheet-bottom-dock-controls" role="group" aria-label="Controles da partitura inferior">
+    <div className="sheet-bottom-dock-controls" role="group" aria-label={translate("controles_da_partitura_inferior")}>
       {onBottomSheetFlow ? (
         <button
           type="button"
@@ -727,13 +731,13 @@ export function BottomSheetDockControls({
           aria-pressed={bottomSheetFlow === "rolling"}
           aria-label={
             bottomSheetFlow === "rolling"
-              ? "Partitura rolante contínua (trocar para por linha fixa)"
-              : "Partitura fixa por linha (trocar para rolante contínua)"
+              ? translate("partitura_rolante_continua_trocar_para_por_linha_fixa")
+              : translate("partitura_fixa_por_linha_trocar_para_rolante_continua")
           }
           title={
             bottomSheetFlow === "rolling"
-              ? "Rolando (contínuo) — clique para Por linha"
-              : "Por linha (fixa) — clique para Rolando"
+              ? translate("rolando_continuo_clique_para_por_linha")
+              : translate("por_linha_fixa_clique_para_rolando")
           }
           onClick={() => onBottomSheetFlow(bottomSheetFlow === "rolling" ? "paged" : "rolling")}
         >
@@ -744,8 +748,8 @@ export function BottomSheetDockControls({
         <button
           type="button"
           className="sheet-bottom-to-side-btn round-btn"
-          aria-label="Mover partitura para a lateral"
-          title="Mover partitura para a lateral"
+          aria-label={translate("mover_partitura_para_a_lateral")}
+          title={translate("mover_partitura_para_a_lateral")}
           onClick={onDockSide}
         >
           <StaffPanelIcon />
@@ -777,18 +781,18 @@ function PracticeStageBanners({
           data-call-banner={overlay.callPhase}
         >
           {overlay.callPhase === "listen"
-            ? "🎧 Minha vez! Ouça e aprenda..."
+            ? translate("minha_vez_ouca_e_aprenda")
             : overlay.callPhase === "pause"
               ? overlay.callNextTurn === "play"
-                ? `⏱ Prepare-se! Sua vez em ${overlay.callPauseBeatsLeft}...`
-                : `⏱ Respire! Próxima demonstração em ${overlay.callPauseBeatsLeft}...`
-              : "🥁 Sua vez! Toque agora!"}
+                ? translate("prepare_se_sua_vez_em_2", { v0: overlay.callPauseBeatsLeft })
+                : translate("respire_proxima_demonstracao_em", { v0: overlay.callPauseBeatsLeft })
+              : translate("sua_vez_toque_agora")}
         </div>
       ) : null}
 
       {overlay.status === "counting_in" && overlay.countInLabel ? (
         <div className="wm-countin-overlay" role="status" aria-live="assertive">
-          <span className="wm-countin-kicker">Contagem</span>
+          <span className="wm-countin-kicker">{translate("contagem")}</span>
           <strong key={overlay.countInLabel} className="wm-countin-number">
             {overlay.countInLabel}
           </strong>
@@ -803,7 +807,7 @@ function PracticeStageBanners({
           aria-live="polite"
         >
           <span className="wm-armed-text">
-            {showWrongArmedHint ? "Comece tocando:" : "Toque a 1ª nota para começar:"}
+            {showWrongArmedHint ? translate("comece_tocando") : translate("toque_a_1a_nota_para_comecar")}
           </span>
           <div className="wm-armed-pieces">
             {overlay.armedPieces.map((piece) => {
@@ -858,7 +862,7 @@ function PracticeStageBanners({
             role="status"
             aria-live="polite"
           >
-            <span>{overlay.lastJudgmentTone === "miss" ? "Toque para continuar:" : "Aguardando:"}</span>
+            <span>{overlay.lastJudgmentTone === "miss" ? translate("toque_para_continuar") : translate("aguardando")}</span>
             {overlay.pendingPieces.map((id) => (
               <span
                 key={id}
@@ -913,7 +917,7 @@ function PracticeLaneRail({
                   type="button"
                   className="wm-piece-trigger"
                   onClick={() => onPadHit(piece)}
-                  title={`Tocar ${PIECES[piece].label}`}
+                  title={translate("tocar_3", { v0: PIECES[piece].label })}
                 >
                   <span className="wm-piece-icon">
                     <DrumPieceIcon piece={piece} color={color} size={26} decorative />
@@ -925,10 +929,10 @@ function PracticeLaneRail({
                   className={`wm-eye-btn${enabled ? " is-on" : ""}`}
                   aria-label={
                     enabled
-                      ? `Desabilitar ${PIECES[piece].label}`
-                      : `Habilitar ${PIECES[piece].label}`
+                      ? translate("desabilitar", { v0: PIECES[piece].label })
+                      : translate("habilitar", { v0: PIECES[piece].label })
                   }
-                  title={enabled ? "Desabilitar peça" : "Habilitar peça"}
+                  title={enabled ? translate("desabilitar_peca") : translate("habilitar_peca")}
                   aria-pressed={enabled}
                   onClick={() => onTogglePiece(piece)}
                 >

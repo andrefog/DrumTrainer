@@ -140,7 +140,7 @@ describe("studio upgrades", () => {
   it("asks for a Gemini key before image import and validates vision Chart JSON", async () => {
     const missing = await transcribeSheetImage({ mimeType: "image/png", imageBase64: "abc", apiKey: "" });
     expect(missing.ok).toBe(false);
-    if (!missing.ok) expect(missing.errors[0]).toBe(MISSING_GEMINI_KEY_MESSAGE);
+    if (!missing.ok) expect(missing.errors[0]).toBe(MISSING_GEMINI_KEY_MESSAGE());
 
     const parsed = parseGeminiVisionText(`{
       "version": "1.0",

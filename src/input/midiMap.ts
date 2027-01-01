@@ -1,3 +1,5 @@
+import { translate } from "../i18n/runtime";
+import { readMigratedItem } from "../prefs/legacyProductStorage";
 import type { PieceId } from "../types/score";
 
 /**
@@ -32,7 +34,7 @@ export const GM_COMPAT_NOTES: Record<PieceId, readonly number[]> = {
   ride: [],
 };
 
-export const MIDI_MAP_STORAGE_KEY = "drumtrainner.midiMap.v1";
+export const MIDI_MAP_STORAGE_KEY = "drumtrainer.midiMap.v1";
 
 export type MidiBinding = { note: number; piece: PieceId };
 
@@ -143,7 +145,14 @@ export class PadMap {
 export const browserMidiStorage: MidiStorage = {
   getItem(key) {
     try {
-      return globalThis.localStorage?.getItem(key) ?? null;
+      const storage = globalThis.localStorage;
+      if (!storage) return null;
+      return readMigratedItem(
+        (itemKey) => storage.getItem(itemKey),
+        (itemKey, value) => storage.setItem(itemKey, value),
+        (itemKey) => storage.removeItem(itemKey),
+        key,
+      );
     } catch {
       return null;
     }
@@ -169,16 +178,16 @@ export type MidiStatus = "unsupported" | "denied" | "error" | "disconnected" | "
 export function midiStatusLabel(status: MidiStatus): string {
   switch (status) {
     case "connected":
-      return "Conectado";
+      return translate("conectado");
     case "available":
-      return "Disponível";
+      return translate("disponivel");
     case "denied":
-      return "Permissão negada";
+      return translate("permissao_negada");
     case "error":
-      return "Erro ao conectar MIDI";
+      return translate("erro_ao_conectar_midi");
     case "unsupported":
-      return "Web MIDI indisponível";
+      return translate("web_midi_indisponivel");
     default:
-      return "Desconectado";
+      return translate("desconectado");
   }
 }

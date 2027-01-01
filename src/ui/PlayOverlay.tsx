@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { CSSProperties } from "react";
 import type { HudSnapshot } from "../engine/GameEngine";
 import type { PerspectiveHudPlacement, PerspectiveHudSlot } from "../layout/perspectiveHudSlot";
@@ -15,13 +16,13 @@ function ProTelemetryBlock({ hud }: { hud: HudSnapshot }) {
       </div>
       <div className="pro-stats">
         <span className="pro-stat-acc">{hud.accuracy}%</span>
-        <span className="pro-stat is-perfect" title="Perfeito">
+        <span className="pro-stat is-perfect" title={translate("perfeito")}>
           <small>P</small> {hud.perfect}
         </span>
-        <span className="pro-stat is-good" title="Bom">
+        <span className="pro-stat is-good" title={translate("bom")}>
           <small>B</small> {hud.good}
         </span>
-        <span className="pro-stat is-miss" title="Passou" aria-label={`Passou: ${hud.miss}`}>
+        <span className="pro-stat is-miss" title={translate("passou")} aria-label={translate("passou_2", { v0: hud.miss })}>
           <small aria-hidden="true">✕</small> {hud.miss}
         </span>
         <span>{hud.msText}</span>
@@ -83,7 +84,7 @@ export function PlayOverlay({
             <span className="song-progress" data-zone={meterZone(meter)} aria-hidden="true">
               <span style={{ width: `${meter}%` }} />
             </span>
-            <span className="combo-play">{hud.combo}x COMBO!</span>
+            <span className="combo-play">{hud.combo}{translate("x_combo")}</span>
             <span className="score-quiet">{formatHudScore(hud.score)}</span>
           </div>
           {pro ? <ProTelemetryBlock hud={hud} /> : null}
@@ -93,7 +94,7 @@ export function PlayOverlay({
           {showMascot ? <StageMascot id={mascot} expression={expression} /> : null}
           <div className="combo-card" data-hud-block="combo">
             {playful ? (
-              <span className="combo-play">{hud.combo}x COMBO!</span>
+              <span className="combo-play">{hud.combo}{translate("x_combo")}</span>
             ) : (
               <span className="score-num">{formatHudScore(hud.score)}</span>
             )}
@@ -168,14 +169,14 @@ export function PerspectiveMascotHud({
           "--hud-size": `${slot.width}px`,
         } as CSSProperties
       }
-      aria-label="Mascote e pontuação"
+      aria-label={translate("mascote_e_pontuacao")}
     >
       <StageMascot id={id} expression={expression} />
       <div className="perspective-hud-footer" data-hud-block="combo">
         <span className="song-progress" data-zone={meterZone(meter)} aria-hidden="true">
           <span style={{ width: `${meter}%` }} />
         </span>
-        <span className="combo-play">{combo}x COMBO!</span>
+        <span className="combo-play">{combo}{translate("x_combo")}</span>
         <span className="score-quiet">
           {pro && hud ? `${hud.mult}× · ${formatHudScore(score)}` : formatHudScore(score)}
         </span>

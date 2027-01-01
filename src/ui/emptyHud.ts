@@ -1,3 +1,5 @@
+import { timingLabelText } from "../i18n/labels";
+import { translate } from "../i18n/runtime";
 import type { HudSnapshot } from "../engine/GameEngine";
 
 export const emptyHud: HudSnapshot = {
@@ -11,19 +13,19 @@ export const emptyHud: HudSnapshot = {
   maxCombo: 0,
   judgment: "—",
   judgmentClass: "",
-  msText: "Δ 0 ms",
-  timingLabel: "No tempo",
+  get msText() { return translate("n_0_ms"); },
+  get timingLabel() { return timingLabelText("No tempo"); },
   timingMs: 0,
   timingGauge: 0,
   playing: false,
-  sectionLabel: "Seção: —",
+  get sectionLabel() { return translate("secao_2"); },
   nextSection: { next: "—", current: "—", barsLeft: 0 },
-  midiMonitor: "MIDI: —",
+  get midiMonitor() { return translate("midi_2"); },
   midiDevices: [],
   midiSelectedId: "",
   midiStatus: "disconnected",
   midiHitNonce: 0,
-  midiHitText: "Nenhum hit ainda",
+  get midiHitText() { return translate("nenhum_hit_ainda"); },
   lastMidiEvent: null,
   learnPiece: null,
   midiNotes: {},

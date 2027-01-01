@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ExperienceMode } from "../theme/themes";
 import {
@@ -312,17 +313,17 @@ export function TourOverlay({
       >
         <div className="dt-tour-popover-head">
           <span className="dt-tour-step-badge">
-            Passo {stepIndex + 1} de {totalSteps}
+            {translate("passo")} {stepIndex + 1} de {totalSteps}
           </span>
           <button
             type="button"
             className="dt-tour-skip-btn"
-            aria-label="Pular tour"
-            title="Pular tour (Esc)"
+            aria-label={translate("pular_tour")}
+            title={translate("pular_tour_esc")}
             onClick={onClose}
           >
             <span aria-hidden="true">×</span>
-            <span className="dt-tour-skip-label">Pular</span>
+            <span className="dt-tour-skip-label">{translate("pular")}</span>
           </button>
         </div>
 
@@ -336,14 +337,14 @@ export function TourOverlay({
             disabled={isFirst}
             onClick={onPrev}
           >
-            Anterior
+            {translate("anterior_2")}
           </button>
           <button
             type="button"
             className="dt-tour-btn is-primary"
             onClick={onNext}
           >
-            {isLast ? "Concluir" : "Próximo"}
+            {isLast ? translate("concluir") : translate("proximo")}
           </button>
         </div>
       </div>

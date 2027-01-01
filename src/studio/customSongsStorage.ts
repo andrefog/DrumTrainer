@@ -1,3 +1,5 @@
+import { translate } from "../i18n/runtime";
+import { migrateLegacyIndexedDb } from "../prefs/legacyProductStorage";
 import { parseChartJson } from "./chartIo";
 import {
   isSongOrigin,
@@ -20,7 +22,7 @@ export interface CustomSongsRepository {
   clear(): Promise<void>;
 }
 
-const DB_NAME = "drumtrainner-studio";
+const DB_NAME = "drumtrainer-studio";
 const STORE = "custom-songs";
 const DB_VERSION = 1;
 
@@ -34,29 +36,29 @@ export type CustomSongRecordValidation =
 
 function formatChartValidationErrors(errors: readonly string[]): string[] {
   return errors.map((entry) =>
-    entry === "title é obrigatório" ? "Informe um título para salvar a música." : entry,
+    entry === translate("title_e_obrigatorio") ? translate("informe_um_titulo_para_salvar_a_musica") : entry,
   );
 }
 
 /** Validate and sanitize a custom song record, returning specific PT-BR errors on failure. */
 export function validateCustomSongRecord(input: unknown): CustomSongRecordValidation {
-  if (!isRecord(input)) return { ok: false, errors: ["Registro de música inválido."] };
+  if (!isRecord(input)) return { ok: false, errors: [translate("registro_de_musica_invalido")] };
   if (typeof input.id !== "string" || !input.id.trim()) {
-    return { ok: false, errors: ["Identificador da música inválido."] };
+    return { ok: false, errors: [translate("identificador_da_musica_invalido")] };
   }
   if (typeof input.ownerProfileId !== "string" || !input.ownerProfileId.trim()) {
-    return { ok: false, errors: ["Perfil do autor inválido."] };
+    return { ok: false, errors: [translate("perfil_do_autor_invalido")] };
   }
   if (typeof input.ownerNameSnapshot !== "string") {
-    return { ok: false, errors: ["Nome do autor inválido."] };
+    return { ok: false, errors: [translate("nome_do_autor_invalido")] };
   }
   if (!isSongVisibility(input.visibility) || !isSongOrigin(input.origin)) {
-    return { ok: false, errors: ["Visibilidade ou origem da música inválida."] };
+    return { ok: false, errors: [translate("visibilidade_ou_origem_da_musica_invalida")] };
   }
   const createdAt = typeof input.createdAt === "number" && Number.isFinite(input.createdAt) ? input.createdAt : null;
   const updatedAt = typeof input.updatedAt === "number" && Number.isFinite(input.updatedAt) ? input.updatedAt : null;
   if (createdAt == null || updatedAt == null) {
-    return { ok: false, errors: ["Data do registro de música inválida."] };
+    return { ok: false, errors: [translate("data_do_registro_de_musica_invalida")] };
   }
   const parsed = parseChartJson(input.chart);
   if (!parsed.ok) {
@@ -65,7 +67,7 @@ export function validateCustomSongRecord(input: unknown): CustomSongRecordValida
   const record: CustomSongRecord = {
     id: input.id.trim(),
     ownerProfileId: input.ownerProfileId.trim(),
-    ownerNameSnapshot: input.ownerNameSnapshot.trim() || "Jogador",
+    ownerNameSnapshot: input.ownerNameSnapshot.trim() || translate("jogador"),
     visibility: input.visibility,
     origin: input.origin,
     createdAt,
@@ -142,24 +144,27 @@ function openDb(): Promise<IDBDatabase> {
         store.createIndex("visibility", "visibility", { unique: false });
       }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB"));
+    request.onsuccess = () => {
+      const db = request.result;
+      migrateLegacyIndexedDb(db).then(() => resolve(db), reject);
+    };
+    request.onerror = () => reject(request.error ?? new Error(translate("indexeddb")));
   });
 }
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error("IndexedDB"));
+    req.onerror = () => reject(req.error ?? new Error(translate("indexeddb")));
   });
 }
 
 function formatIndexedDbError(err: unknown): Error {
-  if (err instanceof DOMException && err.name === "QuotaExceededError") {
-    return new Error("Espaço de armazenamento cheio no navegador. Exclua músicas antigas para salvar.");
+  if (err instanceof DOMException && err.name === translate("quotaexceedederror")) {
+    return new Error(translate("espaco_de_armazenamento_cheio_no_navegador_exclua_musica"));
   }
   if (err instanceof Error && err.message) return err;
-  return new Error("Não foi possível gravar a música no armazenamento local.");
+  return new Error(translate("nao_foi_possivel_gravar_a_musica_no_armazenamento_local"));
 }
 
 function runWriteTransaction(
@@ -214,7 +219,7 @@ export function createIndexedDbCustomSongsRepository(): CustomSongsRepository {
       const checked = validateCustomSongRecord(record);
       if (!checked.ok) throw new Error(checked.errors.join(" "));
       if (typeof indexedDB === "undefined") {
-        throw new Error("Armazenamento local indisponível neste navegador.");
+        throw new Error(translate("armazenamento_local_indisponivel_neste_navegador"));
       }
       const db = await openDb();
       try {

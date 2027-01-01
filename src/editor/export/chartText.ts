@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { isCymbalLane } from "../lanes";
 import type { LaneId, Song, SongNote, TimeSignatureEvent } from "../../song/types";
 
@@ -39,7 +40,7 @@ export function songToChart(song: Song): string {
   lines.push("}");
   if (song.sections?.length) {
     lines.push("[Events]", "{");
-    for (const section of song.sections) lines.push(`  ${section.tick} = E ${quote(`section ${section.name}`)}`);
+    for (const section of song.sections) lines.push(`  ${section.tick} = E ${quote(translate("section", { v0: section.name }))}`);
     lines.push("}");
   }
   lines.push("[ExpertDrums]", "{");
@@ -73,7 +74,7 @@ function drumLines(notes: SongNote[]): string[] {
       else if (note.flags?.ghost) ghosts.add(GHOST[gem.color]);
     }
     for (const fret of [...frets, ...accents, ...ghosts].sort((a, b) => a - b)) {
-      lines.push(`${tick} = N ${fret} 0`);
+      lines.push(translate("n_0", { tick, fret }));
     }
   }
   return lines;
@@ -81,9 +82,9 @@ function drumLines(notes: SongNote[]): string[] {
 
 function formatMeter(meter: TimeSignatureEvent): string {
   const exponent = Math.round(Math.log2(meter.denominator));
-  if (2 ** exponent !== meter.denominator) return `TS ${meter.numerator}`;
-  if (exponent === 2) return `TS ${meter.numerator}`;
-  return `TS ${meter.numerator} ${exponent}`;
+  if (2 ** exponent !== meter.denominator) return translate("ts", { v0: meter.numerator });
+  if (exponent === 2) return translate("ts", { v0: meter.numerator });
+  return translate("ts_2", { v0: meter.numerator, exponent });
 }
 
 function formatOffset(offsetMs: number): string {

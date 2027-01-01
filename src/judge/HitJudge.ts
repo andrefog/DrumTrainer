@@ -8,6 +8,17 @@ import type { ScoreLoop } from "../score/ScoreLoop";
 import type { Floater, Judgment, PieceId, RuntimeNote } from "../types/score";
 import { DEFAULT_JUDGE_DIFFICULTY, type JudgeDifficultyId } from "./difficulty";
 import {
+  DEFAULT_GHOST_NOTES_PREF,
+  isOptionalGhostNote,
+  type GhostNotesPref,
+} from "./ghostPolicy";
+import { acceptsContextualVelocity } from "../input/velocityGate";
+import {
+  DEFAULT_GHOST_MIN_VELOCITY,
+  DEFAULT_MIN_VELOCITY,
+  DEFAULT_MIN_VELOCITY_BY_PIECE,
+} from "../prefs/globalSettings";
+import {
   DEFAULT_HIT_WINDOW_PRESET,
   getHitWindows,
   JUDGMENT_DISPLAY,
@@ -35,6 +46,11 @@ export class HitJudge {
   enabled: ReadonlySet<PieceId> | null = null;
   /** 4-level judgment strictness: mamae (1) -> ninguem (2) -> baqueta (3) -> estepario (4). */
   difficulty: JudgeDifficultyId = DEFAULT_JUDGE_DIFFICULTY;
+  /** Profile ghost-note policy (`auto` follows `difficulty`). */
+  ghostNotes: GhostNotesPref = DEFAULT_GHOST_NOTES_PREF;
+  minVelocity = DEFAULT_MIN_VELOCITY;
+  ghostMinVelocity = DEFAULT_GHOST_MIN_VELOCITY;
+  minVelocityByPiece: Partial<Record<PieceId, number>> = { ...DEFAULT_MIN_VELOCITY_BY_PIECE };
   /** Timing tolerance preset shared with Wait Mode (adult vs kid). */
   windowPreset: HitWindowPresetId = DEFAULT_HIT_WINDOW_PRESET;
   /** Ignore accidental hi-hat pedal chicks on Level 4 when the chart has no hihat_pedal notes. */
@@ -135,6 +151,16 @@ export class HitJudge {
     return false;
   }
 
+  /** True when this piece has an unhit ghost inside the current hit window. */
+  hasExpectedGhostInWindow(pieceId: PieceId): boolean {
+    if (!this.clock.playing || this.clock.paused || !this.allows(pieceId)) return false;
+    const beatNow = this.clock.effectiveBeat();
+    const windows = getHitWindows(this.windowPreset);
+    const window = windowBeats(windows.poorMs, this.clock.beatDuration(beatNow), this.clock.playbackRate);
+    const note = this.loop.upcomingUnhit(pieceId, beatNow, window);
+    return Boolean(note && note.dynamic === "ghost");
+  }
+
   registerInput(
     pieceId: PieceId,
     velocity: number,
@@ -182,6 +208,19 @@ export class HitJudge {
         });
       }
       this.listeners.onFlashPiece?.(pieceId);
+      return;
+    }
+
+    if (source === "midi" && !this.acceptsMidiVelocity(pieceId, velocity)) {
+      if (tracing) {
+        hitTrace.annotateJudgment({
+          piece: pieceId,
+          velocity,
+          source,
+          verdict: "no_match",
+          rejectReason: "below_min_velocity",
+        });
+      }
       return;
     }
 
@@ -241,7 +280,7 @@ export class HitJudge {
       }
       const chord = this.loop.chordAt(anchor.beat, (n) => this.allows(n.piece));
       const matched = chord.length ? chord : [anchor];
-      this.recordHit(matched, judgment, deltaMs, pieceId);
+      this.recordHit(matched, judgment, deltaMs, pieceId, velocity);
       if (tracing) {
         hitTrace.annotateJudgment({
           piece: pieceId,
@@ -307,7 +346,7 @@ export class HitJudge {
         return;
       }
       this.markPadUsed(note.beat, pieceId);
-      this.recordHit([note], judgment, deltaMs, pieceId);
+      this.recordHit([note], judgment, deltaMs, pieceId, velocity);
       if (tracing) {
         hitTrace.annotateJudgment({
           piece: pieceId,
@@ -329,7 +368,7 @@ export class HitJudge {
       const deltaMs = hitDeltaMs(this.clock.timeForBeat(note.beat), audioNow);
       const judgment = classifyDelta(deltaMs, this.windowPreset);
       if (judgment !== "miss") {
-        this.recordHit([note], judgment, deltaMs, pieceId);
+        this.recordHit([note], judgment, deltaMs, pieceId, velocity);
         if (tracing) {
           hitTrace.annotateJudgment({
             piece: pieceId,
@@ -420,16 +459,34 @@ export class HitJudge {
     set.add(pieceId);
   }
 
+  private acceptsMidiVelocity(pieceId: PieceId, velocity: number): boolean {
+    const override = this.minVelocityByPiece[pieceId];
+    const minVelocity =
+      typeof override === "number" && Number.isFinite(override) ? override : this.minVelocity;
+    return acceptsContextualVelocity({
+      velocity,
+      minVelocity,
+      ghostMinVelocity: this.ghostMinVelocity,
+      expectedGhost: this.hasExpectedGhostInWindow(pieceId),
+    });
+  }
+
   private recordHit(
     notes: readonly RuntimeNote[],
     judgment: "perfect" | "good" | "poor",
     deltaMs: number,
     pieceId: PieceId,
+    velocity = 100,
   ) {
     for (const note of notes) {
       note.hit = true;
       note.judgment = judgment;
-      this.board.register(judgment, deltaMs, note.piece);
+      note.hitVelocity = velocity;
+      if (isOptionalGhostNote(note.dynamic, this.difficulty, this.ghostNotes)) {
+        this.board.registerOptionalGhost(judgment, deltaMs);
+      } else {
+        this.board.register(judgment, deltaMs, note.piece);
+      }
     }
     this.lastJudgment = judgment;
     this.lastMs = Math.round(deltaMs);
@@ -482,6 +539,10 @@ export class HitJudge {
     let any = false;
     for (const note of this.loop.overdue(now - limit, (beat) => this.clock.timeForBeat(beat))) {
       if (!this.allows(note.piece)) {
+        note.ignored = true;
+        continue;
+      }
+      if (isOptionalGhostNote(note.dynamic, this.difficulty, this.ghostNotes)) {
         note.ignored = true;
         continue;
       }

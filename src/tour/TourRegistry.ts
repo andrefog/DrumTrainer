@@ -8,7 +8,7 @@ import { TRAIN_TOUR } from "./tours/trainTour";
 import type { TourDefinition, TourScreenId } from "./types";
 
 /**
- * Central registry of contextual Spotlight tours covering every screen in DrumTrainner.
+ * Central registry of contextual Spotlight tours covering every screen in DrumTrainer.
  */
 const TOUR_REGISTRY: Readonly<Partial<Record<TourScreenId, TourDefinition>>> = {
   learn: LEARN_TOUR,

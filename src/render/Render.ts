@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { AudioClock } from "../audio/AudioClock";
 import type { HitJudge } from "../judge/HitJudge";
 import { DEFAULT_COLORS, type PieceColors } from "../pieces/colors";
@@ -210,6 +211,11 @@ export class Render {
   /** Clear transient 2D/3D visual effects (floor magic, sparks, burst timestamps, section cache) between attempts. */
   resetVisualState() {
     this._magic.clear();
+    this.invalidateLocalizedLabels();
+  }
+
+  /** Drop cached section labels so the next frame re-reads names in the active locale. */
+  invalidateLocalizedLabels() {
     this._lastSoftBar = -1;
     this._lastSoftScore = null;
   }
@@ -501,7 +507,7 @@ export class Render {
     this._lastSoftScore = this.loop.score;
     const { section, localBar } = this.loop.sectionAtBar(absBar);
     this.soft.onSectionLabel?.(
-      `Seção: ${section.name} · compasso ${localBar - section.startBar + 1}/${section.barCount}`,
+      translate("secao_compasso", { v0: section.name, v1: localBar - section.startBar + 1, v2: section.barCount }),
     );
     const preview = this.loop.nextSectionPreview(absBar);
     this.soft.onNextSection?.({

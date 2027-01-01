@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { defineModule } from "../factory";
 import { altHands, cell, hatEighths, hatSixteenths, layer, rockBackbeat } from "../patterns";
 
@@ -104,16 +105,16 @@ const everlongTurn = [
 export const MODULE_3 = defineModule(
   {
     id: "m3",
-    title: "Semicolcheias e Controle de Mãos",
-    description: "Chimbal miúdo, bumbo nos 'e' e 'a', caixa deslocada e resistência.",
+    get title() { return translate("semicolcheias_e_controle_de_maos"); },
+    get description() { return translate("chimbal_miudo_bumbo_nos_e_e_a_caixa_deslocada_e_resisten"); },
     order: 4,
     unlockStickerId: "sticker-unidade-16",
   },
   [
     {
       id: "rock-16-facil",
-      title: "Chimbal em Semicolcheias com 2 Mãos",
-      description: "As duas mãos se revezam no chimbal. A caixa continua no 2 e no 4.",
+      get title() { return translate("chimbal_em_semicolcheias_com_2_maos"); },
+      get description() { return translate("as_duas_maos_se_revezam_no_chimbal_a_caixa_continua_no_2"); },
       badge: "semicolcheias",
       bpmMin: 72,
       bpmTarget: 96,
@@ -121,8 +122,8 @@ export const MODULE_3 = defineModule(
     },
     {
       id: "m3-hat-1hand",
-      title: "Chimbal em Semicolcheias com 1 Mão",
-      description: "Só a mão direita no chimbal, em semicolcheias, sem perder o pulso.",
+      get title() { return translate("chimbal_em_semicolcheias_com_1_mao"); },
+      get description() { return translate("so_a_mao_direita_no_chimbal_em_semicolcheias_sem_perder_"); },
       badge: "semicolcheias",
       bpmMin: 68,
       bpmTarget: 92,
@@ -131,8 +132,8 @@ export const MODULE_3 = defineModule(
     },
     {
       id: "m3-kick-ea",
-      title: "Bumbo nas Semicolcheias (\"e\" e \"a\")",
-      description: "O bumbo entra no 'e' e no 'a', enquanto o chimbal segue em colcheias.",
+      get title() { return translate("bumbo_nas_semicolcheias_e_e_a"); },
+      get description() { return translate("o_bumbo_entra_no_e_e_no_a_enquanto_o_chimbal_segue_em_co"); },
       badge: "bumbo",
       bpmMin: 72,
       bpmTarget: 96,
@@ -141,8 +142,8 @@ export const MODULE_3 = defineModule(
     },
     {
       id: "m3-snare-shift",
-      title: "Caixa Deslocada em Semicolcheias",
-      description: "A caixa sai do 2 e do 4 e cai no 'e' seguinte.",
+      get title() { return translate("caixa_deslocada_em_semicolcheias"); },
+      get description() { return translate("a_caixa_sai_do_2_e_do_4_e_cai_no_e_seguinte"); },
       badge: "deslocada",
       bpmMin: 76,
       bpmTarget: 100,
@@ -151,8 +152,8 @@ export const MODULE_3 = defineModule(
     },
     {
       id: "pegada-walk-this-way",
-      title: "Pegada de Música: Walk This Way — intro",
-      description: "Chimbal aberto no 1, bumbo no 1, no 'a' do 2, no 3 e no 'e' do 3, caixa no 2 e no 4.",
+      get title() { return translate("pegada_de_musica_walk_this_way_intro"); },
+      get description() { return translate("chimbal_aberto_no_1_bumbo_no_1_no_a_do_2_no_3_e_no_e_do_"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 106,
@@ -162,8 +163,8 @@ export const MODULE_3 = defineModule(
     },
     {
       id: "m3-fill-16",
-      title: "Viradas em Semicolcheias (4 por tempo)",
-      description: "Quatro golpes por tempo na virada, descendo da caixa para o surdo.",
+      get title() { return translate("viradas_em_semicolcheias_4_por_tempo"); },
+      get description() { return translate("quatro_golpes_por_tempo_na_virada_descendo_da_caixa_para"); },
       badge: "virada",
       bpmMin: 72,
       bpmTarget: 104,
@@ -172,8 +173,8 @@ export const MODULE_3 = defineModule(
     },
     {
       id: "m3-moving-accents",
-      title: "Acentos Móveis em Semicolcheias",
-      description: "O acento anda pelo chimbal: agora no 'e', sem acelerar o pulso.",
+      get title() { return translate("acentos_moveis_em_semicolcheias"); },
+      get description() { return translate("o_acento_anda_pelo_chimbal_agora_no_e_sem_acelerar_o_pul"); },
       badge: "acentos",
       bpmMin: 68,
       bpmTarget: 96,
@@ -182,8 +183,8 @@ export const MODULE_3 = defineModule(
     },
     {
       id: "m3-groove-16-fill",
-      title: "Groove 16th com Bumbo Duplo e Virada",
-      description: "Groove em semicolcheias com bumbo duplo e uma virada no último compasso.",
+      get title() { return translate("groove_16th_com_bumbo_duplo_e_virada"); },
+      get description() { return translate("groove_em_semicolcheias_com_bumbo_duplo_e_uma_virada_no_"); },
       badge: "groove",
       bpmMin: 80,
       bpmTarget: 104,
@@ -192,8 +193,8 @@ export const MODULE_3 = defineModule(
     },
     {
       id: "pegada-everlong",
-      title: "Pegada de Música: Everlong — resistência",
-      description: "Chimbal em semicolcheias RLRL, caixa no 2 e no 4, bumbo no 'e' do 1, no 3 e no 'e' do 3.",
+      get title() { return translate("pegada_de_musica_everlong_resistencia"); },
+      get description() { return translate("chimbal_em_semicolcheias_rlrl_caixa_no_2_e_no_4_bumbo_no"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 150,

@@ -1,5 +1,10 @@
 import { DEFAULT_JUDGE_DIFFICULTY, isJudgeDifficulty, type JudgeDifficultyId } from "../judge/difficulty";
 import {
+  DEFAULT_GHOST_NOTES_PREF,
+  parseGhostNotesPref,
+  type GhostNotesPref,
+} from "../judge/ghostPolicy";
+import {
   defaultTimingToleranceForKind,
   isTimingTolerance,
   type TimingToleranceId,
@@ -106,6 +111,8 @@ export type ProfilePrefs = {
   sheetBgColor: string | null;
   /** 4-level hit-judgment difficulty (Orgulho da Mamãe -> El Estepario Siberiano). */
   judgeDifficulty: JudgeDifficultyId;
+  /** Ghost-note handling: auto by level, optional, required, or hidden. */
+  ghostNotes: GhostNotesPref;
   /** Configurable hit-window timing tolerance (`relaxed` / `normal` / `strict`). */
   timingTolerance: TimingToleranceId;
   /** Suppress weak pad-to-pad crosstalk and accidental hi-hat pedal chicks. */
@@ -163,6 +170,7 @@ export function defaultPrefs(kind: ProfileKind): ProfilePrefs {
     performanceMode: "auto",
     sheetBgColor: null,
     judgeDifficulty: kid ? "mamae" : DEFAULT_JUDGE_DIFFICULTY,
+    ghostNotes: DEFAULT_GHOST_NOTES_PREF,
     timingTolerance: defaultTimingToleranceForKind(kind),
     crosstalkFilter: true,
     useUniversalStickingNotation: true,
@@ -261,6 +269,7 @@ export function parsePrefs(value: unknown, kind: ProfileKind): ProfilePrefs {
     performanceMode: parseCanvasPerformanceMode(value.performanceMode, base.performanceMode),
     sheetBgColor: isValidHexColor(value.sheetBgColor) ? value.sheetBgColor.trim().toLowerCase() : null,
     judgeDifficulty: isJudgeDifficulty(value.judgeDifficulty) ? value.judgeDifficulty : base.judgeDifficulty,
+    ghostNotes: parseGhostNotesPref(value.ghostNotes, base.ghostNotes),
     timingTolerance: isTimingTolerance(value.timingTolerance) ? value.timingTolerance : base.timingTolerance,
     crosstalkFilter: typeof value.crosstalkFilter === "boolean" ? value.crosstalkFilter : base.crosstalkFilter,
     useUniversalStickingNotation:

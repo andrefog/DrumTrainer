@@ -7,7 +7,7 @@ import type { ExperienceMode, LegacyThemeId, ThemeCategory, ThemeDefinition, The
 export const DEFAULT_THEME_ID: ThemeId = "kids-sky";
 
 /**
- * Central Theme Registry — Single Source of Truth for all themes in DrumTrainner.
+ * Central Theme Registry — Single Source of Truth for all themes in DrumTrainer.
  * To add a new theme, create a `ThemeDefinition` file in `src/theme/presets/` and register it here.
  */
 export const THEME_REGISTRY: Record<ThemeId, ThemeDefinition> = {

@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { useState } from "react";
 import {
   AUDIO_LATENCY_MAX_MS,
@@ -50,9 +51,9 @@ export function GlobalAudioTab({
       <section className="gset-card">
         <div className="gset-card-head">
           <div>
-            <h3 className="gset-card-title">Saída de áudio e latência</h3>
+            <h3 className="gset-card-title">{translate("saida_de_audio_e_latencia")}</h3>
             <p className="gset-card-sub">
-              Configuração global salva neste aparelho. O deslocamento de “Sincronizar áudio” continua salvo por música.
+              {translate("configuracao_global_salva_neste_aparelho_o_deslocamento_")}
             </p>
           </div>
           <span className={`gset-output-pill is-${activeProfile}`} data-output-profile={activeProfile}>
@@ -60,7 +61,7 @@ export function GlobalAudioTab({
           </span>
         </div>
 
-        <div className="gset-output-profiles" role="radiogroup" aria-label="Perfil de saída de áudio">
+        <div className="gset-output-profiles" role="radiogroup" aria-label={translate("perfil_de_saida_de_audio")}>
           {AUDIO_OUTPUT_PROFILES.map((profileId) => {
             const meta = AUDIO_OUTPUT_PROFILE_META[profileId];
             const selected = activeProfile === profileId;
@@ -77,7 +78,7 @@ export function GlobalAudioTab({
                 <span className="gset-profile-card-top">
                   <strong>{meta.label}</strong>
                   <span className="gset-profile-ms">
-                    {profileId === "bluetooth" ? `~${storedMs} ms` : `${storedMs} ms`}
+                    {profileId === "bluetooth" ? translate("ms_10", { storedMs }) : translate("ms_7", { storedMs })}
                   </span>
                 </span>
                 <small>{meta.description}</small>
@@ -87,13 +88,13 @@ export function GlobalAudioTab({
         </div>
 
         <OffsetMsControl
-          label={`Compensação (${activeMeta.label})`}
-          ariaLabel="Compensação de latência da saída em milissegundos"
+          label={translate("compensacao", { v0: activeMeta.label })}
+          ariaLabel={translate("compensacao_de_latencia_da_saida_em_milissegundos")}
           value={activeLatency}
           min={AUDIO_LATENCY_MIN_MS}
           max={AUDIO_LATENCY_MAX_MS}
           resetValue={activeMeta.defaultLatencyMs}
-          resetLabel={activeMeta.defaultLatencyMs === 0 ? "Zerar" : `Padrão (${activeMeta.defaultLatencyMs})`}
+          resetLabel={activeMeta.defaultLatencyMs === 0 ? translate("zerar") : translate("padrao", { v0: activeMeta.defaultLatencyMs })}
           onChange={setActiveLatency}
           headerAction={
             <>
@@ -104,7 +105,7 @@ export function GlobalAudioTab({
                   aria-expanded={calibrating}
                   onClick={() => setCalibrating((prev) => !prev)}
                 >
-                  {calibrating ? "Fechar calibrador" : "Calibrar"}
+                  {calibrating ? translate("fechar_calibrador") : translate("calibrar")}
                 </button>
               ) : null}
               <button
@@ -115,7 +116,7 @@ export function GlobalAudioTab({
                   setBrowserRefresh((n) => n + 1);
                 }}
               >
-                Testar metrônomo
+                {translate("testar_metronomo")}
               </button>
             </>
           }
@@ -132,12 +133,12 @@ export function GlobalAudioTab({
         ) : null}
 
         <p className="gset-browser-latency" role="note">
-          <strong>Referência do navegador:</strong>{" "}
+          <strong>{translate("referencia_do_navegador")}</strong>{" "}
           {browserLatency?.supported && browserLatency.totalMs != null
-            ? `${browserLatency.totalMs} ms (saída ${browserLatency.outputMs ?? 0} ms + base ${browserLatency.baseMs ?? 0} ms).`
-            : "indisponível ou áudio ainda não iniciado."}
+            ? translate("ms_saida_ms_base_ms", { v0: browserLatency.totalMs, v1: browserLatency.outputMs ?? 0, v2: browserLatency.baseMs ?? 0 })
+            : translate("indisponivel_ou_audio_ainda_nao_iniciado")}
           {" "}
-          Usamos sempre o valor do perfil acima como compensação principal, pois o Bluetooth raramente reporta o atraso real ao navegador.
+          {translate("usamos_sempre_o_valor_do_perfil_acima_como_compensacao_p")}
         </p>
 
         <div className="gset-divider" />
@@ -149,9 +150,9 @@ export function GlobalAudioTab({
             onChange={(event) => onChange({ muteInternalPads: event.target.checked })}
           />
           <span>
-            <strong>Desligar retorno sonoro dos pads no app (usar som do módulo)</strong>
+            <strong>{translate("desligar_retorno_sonoro_dos_pads_no_app_usar_som_do_modu")}</strong>
             <small>
-              Ativado por padrão no modo Bluetooth para evitar atraso dobrado dos pads. Mantém a música de fundo, stems e samples pré-agendados da faixa intactos.
+              {translate("ativado_por_padrao_no_modo_bluetooth_para_evitar_atraso_")}
             </small>
           </span>
         </label>
@@ -163,9 +164,9 @@ export function GlobalAudioTab({
             onChange={(event) => onChange({ sessionSyncOnFirstPlay: event.target.checked })}
           />
           <span>
-            <strong>Pedir sincronia na 1ª música da sessão</strong>
+            <strong>{translate("pedir_sincronia_na_1a_musica_da_sessao")}</strong>
             <small>
-              Executa a contagem rápida 1-2-3-4 ao dar Play pela primeira vez neste perfil (ligado por padrão no Bluetooth, opcional no Cabo P2).
+              {translate("executa_a_contagem_rapida_1_2_3_4_ao_dar_play_pela_prime")}
             </small>
           </span>
         </label>
@@ -174,13 +175,13 @@ export function GlobalAudioTab({
       <section className="gset-card">
         <div className="gset-card-head">
           <div>
-            <h3 className="gset-card-title">Mixer global</h3>
-            <p className="gset-card-sub">Volumes independentes compartilhados por todos os perfis.</p>
+            <h3 className="gset-card-title">{translate("mixer_global")}</h3>
+            <p className="gset-card-sub">{translate("volumes_independentes_compartilhados_por_todos_os_perfis")}</p>
           </div>
           <div className="gset-inline-actions">
             {onTestSound ? (
               <button type="button" className="gset-btn" onClick={onTestSound}>
-                Testar som
+                {translate("testar_som")}
               </button>
             ) : null}
             <button
@@ -188,23 +189,23 @@ export function GlobalAudioTab({
               className="gset-btn"
               onClick={() => onChange(defaultMixerVolumesPatch())}
             >
-              Restaurar volumes
+              {translate("restaurar_volumes")}
             </button>
           </div>
         </div>
 
         <div className="gset-slider-block">
           <div className="gset-slider-top">
-            <span>Volume Mestre</span>
+            <span>{translate("volume_mestre")}</span>
             <div className="gset-inline-actions">
-              <strong>{settings.masterMuted ? "Mudo" : pct(settings.masterVolume)}</strong>
+              <strong>{settings.masterMuted ? translate("mudo") : pct(settings.masterVolume)}</strong>
               <button
                 type="button"
                 className={`gset-btn${settings.masterMuted ? " is-danger" : ""}`}
                 aria-pressed={settings.masterMuted}
                 onClick={() => onChange({ masterMuted: !settings.masterMuted })}
               >
-                {settings.masterMuted ? "Desmutar" : "Silenciar"}
+                {settings.masterMuted ? translate("desmutar") : translate("silenciar")}
               </button>
             </div>
           </div>
@@ -212,7 +213,7 @@ export function GlobalAudioTab({
             type="range"
             min={0}
             max={100}
-            aria-label="Volume Master"
+            aria-label={translate("volume_master")}
             value={settings.masterMuted ? 0 : Math.round(settings.masterVolume * 100)}
             onChange={(event) => {
               const nextVol = Number(event.target.value) / 100;
@@ -226,14 +227,14 @@ export function GlobalAudioTab({
 
         <label className="gset-slider-block">
           <div className="gset-slider-top">
-            <span>Música de fundo</span>
+            <span>{translate("musica_de_fundo")}</span>
             <strong>{pct(settings.backingVolume)}</strong>
           </div>
           <input
             type="range"
             min={0}
             max={100}
-            aria-label="Volume da música de fundo"
+            aria-label={translate("volume_da_musica_de_fundo")}
             value={Math.round(settings.backingVolume * 100)}
             onChange={(event) => onChange({ backingVolume: Number(event.target.value) / 100 })}
           />
@@ -241,14 +242,14 @@ export function GlobalAudioTab({
 
         <label className="gset-slider-block">
           <div className="gset-slider-top">
-            <span>Metrônomo</span>
+            <span>{translate("metronomo")}</span>
             <strong>{pct(settings.metronomeVolume)}</strong>
           </div>
           <input
             type="range"
             min={0}
             max={100}
-            aria-label="Volume do metrônomo"
+            aria-label={translate("volume_do_metronomo")}
             value={Math.round(settings.metronomeVolume * 100)}
             onChange={(event) => onChange({ metronomeVolume: Number(event.target.value) / 100 })}
           />
@@ -256,15 +257,15 @@ export function GlobalAudioTab({
 
         <label className="gset-slider-block">
           <div className="gset-slider-top">
-            <span>Som interno dos pads</span>
-            <strong>{settings.muteInternalPads ? "Silenciado" : pct(settings.padVolume)}</strong>
+            <span>{translate("som_interno_dos_pads")}</span>
+            <strong>{settings.muteInternalPads ? translate("silenciado") : pct(settings.padVolume)}</strong>
           </div>
           <input
             type="range"
             min={0}
             max={100}
             disabled={settings.muteInternalPads}
-            aria-label="Volume do som interno dos pads"
+            aria-label={translate("volume_do_som_interno_dos_pads")}
             value={Math.round(settings.padVolume * 100)}
             onChange={(event) => onChange({ padVolume: Number(event.target.value) / 100 })}
           />
@@ -274,47 +275,47 @@ export function GlobalAudioTab({
       <section className="gset-card">
         <div className="gset-card-head">
           <div>
-            <h3 className="gset-card-title">Som da bateria</h3>
+            <h3 className="gset-card-title">{translate("som_da_bateria")}</h3>
             <p className="gset-card-sub">
-              Samples acústicos com fallback automático para o sintetizador quando não houver arquivos carregados.
+              {translate("samples_acusticos_com_fallback_automatico_para_o_sinteti")}
             </p>
           </div>
         </div>
 
-        <div className="gset-segmented" role="radiogroup" aria-label="Tipo de som da bateria">
+        <div className="gset-segmented" role="radiogroup" aria-label={translate("tipo_de_som_da_bateria")}>
           <button
             type="button"
             role="radio"
             aria-checked={settings.drumKitMode === "acoustic"}
             className={`gset-seg-btn${settings.drumKitMode === "acoustic" ? " is-active" : ""}`}
-            title="Usar samples acústicos com fallback automático para o sintetizador"
+            title={translate("usar_samples_acusticos_com_fallback_automatico_para_o_si")}
             onClick={() => onChange({ drumKitMode: "acoustic" })}
           >
-            Kit Acústico
+            {translate("kit_acustico")}
           </button>
           <button
             type="button"
             role="radio"
             aria-checked={settings.drumKitMode === "synth"}
             className={`gset-seg-btn${settings.drumKitMode === "synth" ? " is-active" : ""}`}
-            title="Usar apenas o sintetizador Web Audio"
+            title={translate("usar_apenas_o_sintetizador_web_audio")}
             onClick={() => onChange({ drumKitMode: "synth" })}
           >
-            Sintetizado
+            {translate("sintetizado")}
           </button>
         </div>
 
         <label className="gset-slider-block">
           <div className="gset-slider-top">
-            <span>Ambiência (Sala)</span>
+            <span>{translate("ambiencia_sala")}</span>
             <strong>{pct(settings.roomAmbience)}</strong>
           </div>
           <input
             type="range"
             min={0}
             max={100}
-            aria-label="Ambiência (Sala)"
-            title="Ambiência (Sala)"
+            aria-label={translate("ambiencia_sala")}
+            title={translate("ambiencia_sala")}
             value={Math.round(settings.roomAmbience * 100)}
             onChange={(event) => onChange({ roomAmbience: Number(event.target.value) / 100 })}
           />

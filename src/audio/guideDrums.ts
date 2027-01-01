@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 export type DrumBed = "separated" | "full-mix" | "none";
 
 export type GuideDrumPlan = {
@@ -44,4 +45,6 @@ export function drumBedOf(mode: "song" | "none" | "stems", separated: boolean, h
   return "none";
 }
 
-export const FULL_MIX_DRUMS_NOTE = "A bateria está dentro da música. Separar tira só ela.";
+export function FULL_MIX_DRUMS_NOTE(): string {
+  return translate("a_bateria_esta_dentro_da_musica_separar_tira_so_ela");
+}

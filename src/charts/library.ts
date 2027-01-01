@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { foldTitle } from "../search/titleMatch";
 import type { Song } from "../song/types";
 
@@ -27,17 +28,17 @@ export function songIdentity(artist: string, title: string): string {
 }
 
 export function editedLabel(chart: Pick<LocalChart, "label" | "title">): string {
-  const name = chart.label.trim() || chart.title.trim() || "Versão";
-  return `${EDITED_TAG} ${name}`;
+  const name = chart.label.trim() || chart.title.trim() || translate("versao");
+  return translate("msg_654f8670", { EDITED_TAG, name });
 }
 
 export function addLocalChart(charts: readonly LocalChart[], draft: LocalChartDraft, updatedAt: string, id: string): LocalChart[] {
   const next: LocalChart = {
     id,
     identity: draft.identity,
-    title: draft.title.trim() || "Sem título",
+    title: draft.title.trim() || translate("sem_titulo"),
     artist: draft.artist.trim(),
-    label: draft.label.trim() || draft.title.trim() || "Versão",
+    label: draft.label.trim() || draft.title.trim() || translate("versao"),
     song: draft.song,
     updatedAt,
   };

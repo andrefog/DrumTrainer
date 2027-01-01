@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 /**
  * Drummer count-off, as data.
  * A style plus a time signature becomes the click list. The clock only schedules those times.
@@ -8,9 +9,9 @@ export type CountInStyle = "classic" | "simple" | "off";
 export const COUNT_IN_STYLES: readonly CountInStyle[] = ["classic", "simple", "off"];
 
 export const COUNT_IN_LABEL: Record<CountInStyle, string> = {
-  classic: "Clássica (2 compassos)",
-  simple: "Simples (1 compasso)",
-  off: "Desligada",
+  get classic() { return translate("classica_2_compassos"); },
+  get simple() { return translate("simples_1_compasso"); },
+  get off() { return translate("desligada"); },
 };
 
 export type CountClick = {

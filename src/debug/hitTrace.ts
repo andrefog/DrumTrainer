@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { InputSource } from "../input/hitAudio";
 import type { PieceId } from "../types/score";
 
@@ -758,12 +759,12 @@ export class HitTraceRecorder {
         : "";
 
     const lines: string[] = [
-      "=== DrumTrainner MIDI Trace ===",
-      `Música: ${ctx.songTitle || "(sem música)"} | Modo: ${ctx.mode} | BPM: ${Math.round(ctx.bpm)} | Latência: ${ctx.outputLatencyMs} ms | Só tocando: ${this.recordOnlyWhilePlaying ? "ON" : "OFF"}`,
-      `Filtros: crosstalk=${ctx.crosstalkEnabled ? "ON" : "OFF"} | minVel=${ctx.minVelocity} | debounce=${ctx.debounceMs} ms`,
-      `Totais: inputs=${c.totalInputs} (passaram=${c.passedInputs}, ignoradosForaPlay=${c.skippedNotPlaying}) | bloqueados: minVel=${c.blockedMinVelocity}, crosstalk=${c.blockedCrosstalk}, debounce=${c.blockedDebounce}, unmapped=${c.blockedUnmapped}, disabled=${c.blockedDisabledPiece} | crosstalkBypass=${c.crosstalkBypassed}`,
-      `MIDI não-NoteOn: cc4(pedal)=${c.cc4Count}, noteOff=${c.noteOffCount}, outros=${c.otherMidiCount}${otherStatusPart} | pacotesMulti=${c.multiMessagePackets}, maxBytes=${c.maxPacketBytes}`,
-      `Julgamento: perfect=${c.verdictPerfect}, good=${c.verdictGood}, bad=${c.verdictBad}, extraMiss=${c.verdictMiss}, noMatch=${c.verdictNoMatch} | NOTE_MISSED=${c.notesMissed} | buffer=${events.length}/${this.capacity} (descartados=${this.dropped})`,
+      "=== DrumTrainer MIDI Trace ===",
+      translate("musica_modo_bpm_latencia_ms_so_tocando", { v0: ctx.songTitle || translate("sem_musica"), v1: ctx.mode, v2: Math.round(ctx.bpm), v3: ctx.outputLatencyMs, v4: this.recordOnlyWhilePlaying ? "ON" : "OFF" }),
+      translate("filtros_crosstalk_minvel_debounce_ms", { v0: ctx.crosstalkEnabled ? "ON" : "OFF", v1: ctx.minVelocity, v2: ctx.debounceMs }),
+      translate("totais_inputs_passaram_ignoradosforaplay_bloqueados_minv", { v0: c.totalInputs, v1: c.passedInputs, v2: c.skippedNotPlaying, v3: c.blockedMinVelocity, v4: c.blockedCrosstalk, v5: c.blockedDebounce, v6: c.blockedUnmapped, v7: c.blockedDisabledPiece, v8: c.crosstalkBypassed }),
+      translate("midi_nao_noteon_cc4_pedal_noteoff_outros_pacotesmulti_ma", { v0: c.cc4Count, v1: c.noteOffCount, v2: c.otherMidiCount, otherStatusPart, v4: c.multiMessagePackets, v5: c.maxPacketBytes }),
+      translate("julgamento_trace", { v0: c.verdictPerfect, v1: c.verdictGood, v2: c.verdictBad, v3: c.verdictMiss, v4: c.verdictNoMatch, v5: c.notesMissed, v6: events.length, v7: this.capacity, v8: this.dropped }),
     ];
 
     if (lags.length > 0) {
@@ -771,19 +772,19 @@ export class HitTraceRecorder {
       const medLag = round1(computeMedian(sortedLags));
       const p95Lag = round1(sortedLags[Math.min(sortedLags.length - 1, Math.floor(sortedLags.length * 0.95))]);
       const maxLag = round1(sortedLags[sortedLags.length - 1]);
-      lines.push(`CallbackLag (n=${lags.length}): med=${medLag}ms | p95=${p95Lag}ms | max=${maxLag}ms`);
+      lines.push(translate("callbacklag_n_med_ms_p95_ms_max_ms", { v0: lags.length, medLag, p95Lag, maxLag }));
     }
 
     const pieceEntries = Object.entries(byPiece);
     if (pieceEntries.length > 0) {
-      lines.push("--- Por peça (byPiece) ---");
+      lines.push(translate("por_peca_bypiece"));
       for (const [piece, s] of pieceEntries) {
         const deltaPart =
           s.medianDeltaMs != null && s.meanDeltaMs != null
             ? ` Δmed=${fmtSigned(s.medianDeltaMs)}ms Δmean=${fmtSigned(s.meanDeltaMs)}ms`
             : "";
         lines.push(
-          `${piece}: in=${s.inputs} blk(v=${s.blockedMinVelocity},deb=${s.blockedDebounce},xt=${s.blockedCrosstalk}) ok(P=${s.perfect},G=${s.good},B=${s.bad}) noMatch=${s.noMatch} missed=${s.notesMissed}${deltaPart}`,
+          translate("in_blk_v_deb_xt_ok_p_g_b_nomatch_missed", { piece, v1: s.inputs, v2: s.blockedMinVelocity, v3: s.blockedDebounce, v4: s.blockedCrosstalk, v5: s.perfect, v6: s.good, v7: s.bad, v8: s.noMatch, v9: s.notesMissed, deltaPart }),
         );
       }
     }
@@ -791,19 +792,19 @@ export class HitTraceRecorder {
     const missedEvents = events.filter((ev): ev is TraceNoteMissedEvent => ev.type === "NOTE_MISSED");
     const missedTail = missedEvents.slice(-Math.max(1, maxHighlightEvents));
     if (missedTail.length > 0) {
-      lines.push(`--- Últimos ${missedTail.length} NOTE_MISSED (±${MISSED_NEARBY_WINDOW_MS}ms) ---`);
+      lines.push(translate("ultimos_note_missed", { v0: missedTail.length, MISSED_NEARBY_WINDOW_MS }));
       for (const ev of missedTail) {
         const chord = ev.expectedChordPieces.length ? `[${ev.expectedChordPieces.join("+")}]` : "[]";
         const nearby =
           ev.nearbyRawInputs.length === 0
-            ? `NENHUM MIDI ±${MISSED_NEARBY_WINDOW_MS}ms`
+            ? translate("nenhum_midi_ms", { MISSED_NEARBY_WINDOW_MS })
             : ev.nearbyRawInputs
                 .map((r) => {
                   const noteStr = r.rawNote != null ? `n${r.rawNote}` : r.source;
                   const blockStr = r.stageBlocked ? ` BLOCKED:${r.stageBlocked}` : "";
                   const lagStr = r.callbackLagMs != null && r.callbackLagMs >= 10 ? ` lag=${Math.round(r.callbackLagMs)}ms` : "";
                   const dtSign = r.dtFromNoteMs >= 0 ? `+${r.dtFromNoteMs}` : `${r.dtFromNoteMs}`;
-                  return `${noteStr}(${r.mappedPiece ?? "?"} v${r.velocity} ${dtSign}ms${lagStr}${blockStr})`;
+                  return translate("v_ms", { noteStr, v1: r.mappedPiece ?? "?", v2: r.velocity, dtSign, lagStr, blockStr });
                 })
                 .join(", ");
         lines.push(
@@ -817,11 +818,11 @@ export class HitTraceRecorder {
     );
     const blockedTail = blockedEvents.slice(-Math.min(15, Math.max(1, maxHighlightEvents)));
     if (blockedTail.length > 0) {
-      lines.push(`--- Últimos ${blockedTail.length} BLOCKED ---`);
+      lines.push(translate("ultimos_blocked", { v0: blockedTail.length }));
       for (const ev of blockedTail) {
         const rawStr =
           ev.rawNote != null
-            ? `midi=${ev.rawNote} ch=${ev.channel ?? "?"} v=${ev.velocity}`
+            ? translate("midi_ch_v", { v0: ev.rawNote, v1: ev.channel ?? "?", v2: ev.velocity })
             : `${ev.source} v=${ev.velocity}`;
         const detailStr = formatFilterDetailInline(ev.filterDetail);
         const lagStr = ev.callbackLagMs != null && ev.callbackLagMs >= 10 ? ` lag=${Math.round(ev.callbackLagMs)}ms` : "";
@@ -832,7 +833,7 @@ export class HitTraceRecorder {
     }
 
     if (missedTail.length === 0 && blockedTail.length === 0) {
-      lines.push("Eventos críticos (BLOCKED / NOTE_MISSED): nenhum registrado.");
+      lines.push(translate("eventos_criticos_nenhum_registrado"));
     }
 
     return lines.join("\n");

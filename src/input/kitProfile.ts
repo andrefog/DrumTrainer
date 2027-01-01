@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { PIECE_ORDER } from "../pieces/mapping";
 import type { PieceId } from "../types/score";
 
@@ -31,19 +32,19 @@ const PRO_PIECES: readonly PieceId[] = [
 export const KIT_PROFILES: Record<KitProfileId, KitProfile> = {
   "alesis-nitro-pro": {
     id: "alesis-nitro-pro",
-    label: "Alesis Nitro Pro",
+    get label() { return translate("alesis_nitro_pro"); },
     pieces: PRO_PIECES,
     extra: [],
   },
   "alesis-nitro-pro-xl": {
     id: "alesis-nitro-pro-xl",
-    label: "Alesis Nitro Pro XL",
+    get label() { return translate("alesis_nitro_pro_xl"); },
     pieces: PRO_PIECES,
     extra: [],
   },
   generic: {
     id: "generic",
-    label: "Kit genérico",
+    get label() { return translate("kit_generico"); },
     pieces: PIECE_ORDER,
     extra: [],
   },

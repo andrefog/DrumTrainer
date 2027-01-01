@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { ReactNode } from "react";
 import type { AudioOutputProfileId } from "../audio/outputLatency";
 import { useFullscreen, type FullscreenState } from "../hooks/useFullscreen";
@@ -25,6 +26,7 @@ import type { VisualMode } from "../types/score";
 
 export function PlayTopBar({
   title,
+  hasDynamics = false,
   isFavorite,
   onToggleFavorite,
   canEdit,
@@ -63,6 +65,7 @@ export function PlayTopBar({
   fullscreen,
 }: {
   title: string;
+  hasDynamics?: boolean;
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
   canEdit: boolean;
@@ -119,17 +122,17 @@ export function PlayTopBar({
   const passage = spanPreview(loop) != null;
   const loopLabel =
     loopMode === "ab"
-      ? "Loop do trecho A–B ativo"
+      ? translate("loop_do_trecho_a_b_ativo")
       : loopMode === "full-song"
-        ? "Loop da música inteira ativo"
+        ? translate("loop_da_musica_inteira_ativo")
         : passage
-          ? "Ativar loop do trecho A–B"
-          : "Ativar loop da música inteira";
+          ? translate("ativar_loop_do_trecho_a_b")
+          : translate("ativar_loop_da_musica_inteira");
   const loopTitle =
     loopMode === "full-song"
-      ? "Loop da música inteira ativo (reinício automático)"
+      ? translate("loop_da_musica_inteira_ativo_reinicio_automatico")
       : loopLabel;
-  const playLabel = countIn ? "Contagem" : playing ? "Pausar" : "Tocar";
+  const playLabel = countIn ? translate("contagem") : playing ? translate("pausar") : translate("tocar");
   return (
     <header
       className="play-top"
@@ -143,8 +146,8 @@ export function PlayTopBar({
           className="round-btn"
           data-tone="blue"
           data-tour="game-menu-button"
-          aria-label="Menu"
-          title="Menu"
+          aria-label={translate("menu")}
+          title={translate("menu")}
           onClick={onMenu}
         >
           <MenuIcon />
@@ -153,8 +156,8 @@ export function PlayTopBar({
           <button
             type="button"
             className="round-btn"
-            aria-label="Voltar ao editor"
-            title="Voltar ao editor"
+            aria-label={translate("voltar_ao_editor")}
+            title={translate("voltar_ao_editor")}
             onClick={onReturnToEditor}
           >
             <BackIcon />
@@ -165,13 +168,18 @@ export function PlayTopBar({
             <button type="button" className="song-pill-main" title={title} onClick={onMenu}>
               <NoteIcon size={18} />
               <span>{title}</span>
+              {hasDynamics ? (
+                <span className="song-dynamics-badge" title={translate("dinamica")}>
+                  {translate("dinamica")}
+                </span>
+              ) : null}
             </button>
             {onToggleFavorite ? (
               <button
                 type="button"
                 className={`song-fav-btn${isFavorite ? " is-on" : ""}`}
-                aria-label={isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
-                title={isFavorite ? "Remover dos favoritos" : "Favoritar música"}
+                aria-label={isFavorite ? translate("remover_dos_favoritos") : translate("adicionar_aos_favoritos")}
+                title={isFavorite ? translate("remover_dos_favoritos") : translate("favoritar_musica")}
                 aria-pressed={Boolean(isFavorite)}
                 onClick={onToggleFavorite}
               >
@@ -182,8 +190,8 @@ export function PlayTopBar({
               <button
                 type="button"
                 className="song-edit"
-                aria-label="Editar no Estúdio"
-                title="Editar no Estúdio"
+                aria-label={translate("editar_no_estudio")}
+                title={translate("editar_no_estudio")}
                 onClick={onForkCopy ?? onEdit}
               >
                 <PencilIcon />
@@ -220,8 +228,8 @@ export function PlayTopBar({
               <button
                 type="button"
                 className="round-btn stop-btn candy-btn"
-                aria-label="Parar"
-                title="Parar"
+                aria-label={translate("parar")}
+                title={translate("parar")}
                 onClick={onStop}
               >
                 <StopIcon />
@@ -253,8 +261,8 @@ export function PlayTopBar({
           <button
             type="button"
             className={`round-btn is-metro${metronome ? " is-on" : ""}`}
-            aria-label="Metrônomo"
-            title="Metrônomo"
+            aria-label={translate("metronomo")}
+            title={translate("metronomo")}
             aria-pressed={metronome}
             onClick={() => onMetronome(!metronome)}
           >
@@ -267,13 +275,13 @@ export function PlayTopBar({
               aria-label={
                 handsAuto
                   ? handsActive
-                    ? "Desativar indicação automática de mãos"
-                    : "Ativar indicação automática de mãos"
+                    ? translate("desativar_indicacao_automatica_de_maos")
+                    : translate("ativar_indicacao_automatica_de_maos")
                   : handsActive
-                    ? "Ocultar indicação de mãos"
-                    : "Mostrar indicação de mãos"
+                    ? translate("ocultar_indicacao_de_maos")
+                    : translate("mostrar_indicacao_de_maos")
               }
-              title={handsAuto ? "Mãos (Auto)" : "Indicação de mãos"}
+              title={handsAuto ? translate("maos_auto") : translate("indicacao_de_maos")}
               aria-pressed={handsActive}
               onClick={onToggleHands}
             >
@@ -286,8 +294,8 @@ export function PlayTopBar({
               type="button"
               className={`round-btn fullscreen-btn${fs.isFullscreen ? " is-on" : ""}`}
               data-action="fullscreen"
-              aria-label={fs.isFullscreen ? "Sair da tela cheia" : "Entrar em tela cheia"}
-              title={fs.isFullscreen ? "Sair da tela cheia" : "Tela cheia"}
+              aria-label={fs.isFullscreen ? translate("sair_da_tela_cheia") : translate("entrar_em_tela_cheia")}
+              title={fs.isFullscreen ? translate("sair_da_tela_cheia") : translate("tela_cheia")}
               aria-pressed={fs.isFullscreen}
               onClick={() => void fs.toggleFullscreen()}
             >

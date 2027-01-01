@@ -1,5 +1,6 @@
+import { translate } from "../i18n/runtime";
 import { isFootPiece, type StickingOrigin } from "../notation/sticking";
-import type { Hand, PieceId, Score } from "../types/score";
+import type { Hand, NoteDynamic, PieceId, Score } from "../types/score";
 
 export type WaitPassageNote = {
   /** 0-based bar index relative to the start of the extracted passage. */
@@ -10,6 +11,7 @@ export type WaitPassageNote = {
   absBeat: number;
   piece: PieceId;
   vel: number;
+  dynamic?: NoteDynamic;
   hand?: Hand;
   graceHand?: Hand;
   stickingOrigin?: StickingOrigin;
@@ -94,6 +96,7 @@ export function extractWaitPassage(input: {
       absBeat,
       piece: note.piece,
       vel: note.vel || 100,
+      ...(note.dynamic && note.dynamic !== "normal" ? { dynamic: note.dynamic } : {}),
       ...(foot ? {} : { hand: note.hand, graceHand: note.graceHand, stickingOrigin: note.stickingOrigin }),
     });
   }
@@ -105,6 +108,7 @@ export function extractWaitPassage(input: {
     if (prev && prev.piece === note.piece && Math.abs(prev.absBeat - note.absBeat) < DEDUP_BEAT_EPS) {
       if (note.vel > prev.vel) {
         prev.vel = note.vel;
+        if (note.dynamic) prev.dynamic = note.dynamic;
         if (note.hand) prev.hand = note.hand;
         if (note.graceHand) prev.graceHand = note.graceHand;
         if (note.stickingOrigin) prev.stickingOrigin = note.stickingOrigin;
@@ -115,7 +119,7 @@ export function extractWaitPassage(input: {
   }
 
   return {
-    title: title || score.title || "Trecho",
+    title: title || score.title || translate("trecho"),
     bpm,
     beatsPerBar,
     beatUnit,
@@ -131,5 +135,5 @@ export function extractWaitPassage(input: {
 export function formatBarRangeLabel(passage: Pick<WaitPassage, "sourceStartBar" | "sourceEndBar">): string {
   const first = passage.sourceStartBar + 1;
   const last = passage.sourceEndBar + 1;
-  return first === last ? `Comp. ${first}` : `Comp. ${first}–${last}`;
+  return first === last ? translate("comp_2", { first }) : translate("comp_3", { first, last });
 }

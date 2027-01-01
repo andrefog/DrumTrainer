@@ -1,10 +1,10 @@
-# DrumTrainner
+# DrumTrainer
 
 Treinador de bateria 100% no navegador (Vite, React, TypeScript), compatível com baterias eletrônicas via Web MIDI (Alesis Nitro Pro e qualquer kit General MIDI), controles USB/Gamepad e teclado de reserva, com modos visuais 3D, 2D (Wait Mode), partitura e Estúdio.
 
 Publicação estática + Pages Functions diretamente da raiz do repositório no Cloudflare Pages. A separação de stems (HTDemucs) roda inteiramente no navegador.
 
-Regras do projeto: [`.cursor/skills/drum-rhythm-trainer/`](.cursor/skills/drum-rhythm-trainer/SKILL.md) e [`AGENTS.md`](AGENTS.md).
+Regras do projeto: [`.cursor/skills/drum-rhythm-trainer/`](.cursor/skills/drum-rhythm-trainer/SKILL.md) e [`AGENTS.md`](AGENTS.md). Especificação técnica: [`docs/DrumTrainer-Especificacao-Tecnica.md`](docs/DrumTrainer-Especificacao-Tecnica.md). O pacote npm privado chama-se `drumtrainer`.
 
 ## Produção
 
@@ -28,7 +28,7 @@ npm run dev
 
 Abra http://localhost:5173/ . Web MIDI não funciona em `file://`.
 
-O Vite encaminha `/enchor-api` → `https://api.enchor.us` e `/enchor-files` → `https://files.enchor.us`. Em produção, as Pages Functions usam os mesmos caminhos. Para desligar o proxy local: `DRUMTRAINNER_ENCHOR_PROXY=0`.
+O Vite encaminha `/enchor-api` → `https://api.enchor.us` e `/enchor-files` → `https://files.enchor.us`. Em produção, as Pages Functions usam os mesmos caminhos. Para desligar o proxy local: `DRUMTRAINER_ENCHOR_PROXY=0`.
 
 ## Separar bateria no navegador
 
@@ -65,7 +65,11 @@ A busca de charts de bateria fala com o Chorus Encore pelos caminhos `/enchor-ap
 
 - Relógio: `AudioContext.currentTime` + agendador com lookahead (~120 ms). `requestAnimationFrame` só desenha.
 - Contrato JSON (`version`, `title`, `bpm`, `timeSignature`, `audio`, `sections[]`, `notes[]`). `t` é o tempo dentro do compasso.
-- Código e comentários em inglês. Texto da interface em português do Brasil.
+- Código e comentários em inglês.
+- Interface em duas camadas de idioma, com 8 línguas: `pt-BR`, `pt-PT`, `en`, `es`, `fr`, `de`, `ja` e `zh-Hans`.
+- A tela inicial usa o idioma do aparelho; se ele não for suportado, cai em inglês. A bandeira no canto superior direito troca só esse idioma da tela inicial. O seletor mostra bandeiras e o nome de cada língua escrito nela mesma.
+- Ao criar um perfil, o idioma padrão é o da tela inicial. Na criação, na edição e nas configurações do perfil dá para escolher outro idioma, que vale só dentro daquele perfil.
+- Texto ausente no catálogo ativo cai no inglês. Os catálogos ficam em `src/i18n/catalogs/`.
 
 ## Licença
 

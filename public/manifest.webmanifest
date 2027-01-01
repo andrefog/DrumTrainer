@@ -2,7 +2,7 @@
   "name": "DrumTrainer",
   "short_name": "DrumTrainer",
   "description": "Treinador de bateria em tempo real com partitura, pista 3D/2D, MIDI e separação de trilhas.",
-  "lang": "pt-BR",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "fullscreen",

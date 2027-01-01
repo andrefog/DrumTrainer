@@ -51,7 +51,7 @@ function identity(note: SongNote) {
 describe("export round trip", () => {
   const song = sample();
 
-  it("reimports DrumTrainner JSON with the notes, tempo, meter, and offset intact", () => {
+  it("reimports DrumTrainer JSON with the notes, tempo, meter, and offset intact", () => {
     const normalized = assertSong(JSON.parse(songToJson(song)));
     const again = imported(`${fileStem(song.title)}.json`, new TextEncoder().encode(songToJson(song)));
     expect(again.title).toBe(normalized.title);

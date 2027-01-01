@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { defineModule } from "../factory";
 import { altHands, cell, hatEighths, layer, rideEighths, rockBackbeat, sixteenthTripletOffsets } from "../patterns";
 
@@ -142,16 +143,16 @@ const sundayMarch = (() => {
 export const MODULE_4 = defineModule(
   {
     id: "m4",
-    title: "Chimbal Vivo e Dinâmica",
-    description: "Pedal, chimbal aberto, fantasmas e a diferença entre verso e refrão.",
+    get title() { return translate("chimbal_vivo_e_dinamica"); },
+    get description() { return translate("pedal_chimbal_aberto_fantasmas_e_a_diferenca_entre_verso"); },
     order: 5,
     unlockStickerId: "sticker-unidade-dinamica",
   },
   [
     {
       id: "hat-pedal-facil",
-      title: "Pezinho no chimbal / Pedal Chick",
-      description: "O pé esquerdo fecha o chimbal em cada tempo. O chick é curto e seco.",
+      get title() { return translate("pezinho_no_chimbal_pedal_chick"); },
+      get description() { return translate("o_pe_esquerdo_fecha_o_chimbal_em_cada_tempo_o_chick_e_cu"); },
       badge: "pedal",
       bpmMin: 72,
       bpmTarget: 84,
@@ -159,8 +160,8 @@ export const MODULE_4 = defineModule(
     },
     {
       id: "accent-facil",
-      title: "Acentos e Fantasmas na Caixa",
-      description: "Acento forte e toque fantasma bem baixo, na mesma caixa.",
+      get title() { return translate("acentos_e_fantasmas_na_caixa"); },
+      get description() { return translate("acento_forte_e_toque_fantasma_bem_baixo_na_mesma_caixa"); },
       badge: "acentos",
       bpmMin: 80,
       bpmTarget: 88,
@@ -168,8 +169,8 @@ export const MODULE_4 = defineModule(
     },
     {
       id: "disco-medio",
-      title: "Disco com Chimbal Aberto no Contratempo",
-      description: "Four on the floor com o chimbal abrindo no contratempo.",
+      get title() { return translate("disco_com_chimbal_aberto_no_contratempo"); },
+      get description() { return translate("four_on_the_floor_com_o_chimbal_abrindo_no_contratempo"); },
       badge: "disco",
       bpmMin: 118,
       bpmTarget: 118,
@@ -177,8 +178,8 @@ export const MODULE_4 = defineModule(
     },
     {
       id: "m4-hat-bark",
-      title: "Bark de Chimbal no \"e\" do 4",
-      description: "Abra o chimbal só no 'e' do 4 e feche de novo no tempo 1.",
+      get title() { return translate("bark_de_chimbal_no_e_do_4"); },
+      get description() { return translate("abra_o_chimbal_so_no_e_do_4_e_feche_de_novo_no_tempo_1"); },
       badge: "bark",
       bpmMin: 84,
       bpmTarget: 112,
@@ -187,8 +188,8 @@ export const MODULE_4 = defineModule(
     },
     {
       id: "pegada-you-could-be-mine",
-      title: "Pegada de Música: You Could Be Mine — entrada",
-      description: "Quad em semicolcheias nos tons, bumbo em cada tempo e caixa marcada, no andamento da faixa.",
+      get title() { return translate("pegada_de_musica_you_could_be_mine_entrada"); },
+      get description() { return translate("quad_em_semicolcheias_nos_tons_bumbo_em_cada_tempo_e_cai"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 146,
@@ -198,8 +199,8 @@ export const MODULE_4 = defineModule(
     },
     {
       id: "m4-sloshy",
-      title: "Chimbal Semi-Aberto (Sloshy Rock)",
-      description: "Chimbal aberto o tempo todo, som largo, caixa no 2 e no 4.",
+      get title() { return translate("chimbal_semi_aberto_sloshy_rock"); },
+      get description() { return translate("chimbal_aberto_o_tempo_todo_som_largo_caixa_no_2_e_no_4"); },
       badge: "sloshy",
       bpmMin: 96,
       bpmTarget: 130,
@@ -208,8 +209,8 @@ export const MODULE_4 = defineModule(
     },
     {
       id: "m4-ghosts",
-      title: "Ghost Notes no Backbeat",
-      description: "Caixa forte no 2 e no 4, fantasmas baixinhos no meio.",
+      get title() { return translate("ghost_notes_no_backbeat"); },
+      get description() { return translate("caixa_forte_no_2_e_no_4_fantasmas_baixinhos_no_meio"); },
       badge: "fantasmas",
       bpmMin: 76,
       bpmTarget: 100,
@@ -218,8 +219,8 @@ export const MODULE_4 = defineModule(
     },
     {
       id: "m4-ride-pedal",
-      title: "Condução no Ride + Pedal de Chimbal no 2 e 4",
-      description: "Ride na mão direita, chick do pedal junto com a caixa.",
+      get title() { return translate("conducao_no_ride_pedal_de_chimbal_no_2_e_4"); },
+      get description() { return translate("ride_na_mao_direita_chick_do_pedal_junto_com_a_caixa"); },
       badge: "ride",
       bpmMin: 80,
       bpmTarget: 110,
@@ -228,9 +229,9 @@ export const MODULE_4 = defineModule(
     },
     {
       id: "m4-verse-chorus",
-      title: "Dinâmica de Verso e Refrão",
-      description: "Dois compassos macios e dois compassos cheios, sem mudar o desenho.",
-      badge: "dinâmica",
+      get title() { return translate("dinamica_de_verso_e_refrao"); },
+      get description() { return translate("dois_compassos_macios_e_dois_compassos_cheios_sem_mudar_"); },
+      get badge() { return translate("dinamica_2"); },
       bpmMin: 88,
       bpmTarget: 116,
       bars: 4,
@@ -238,8 +239,8 @@ export const MODULE_4 = defineModule(
     },
     {
       id: "pegada-come-together",
-      title: "Pegada de Música: Come Together — tons e chimbal",
-      description: "Ride e bumbo no 1, rufo de chimbal no 2 e a descida dos tons em tercinas de semicolcheia.",
+      get title() { return translate("pegada_de_musica_come_together_tons_e_chimbal"); },
+      get description() { return translate("ride_e_bumbo_no_1_rufo_de_chimbal_no_2_e_a_descida_dos_t"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 80,
@@ -249,8 +250,8 @@ export const MODULE_4 = defineModule(
     },
     {
       id: "pegada-sunday-bloody-sunday",
-      title: "Pegada de Música: Sunday Bloody Sunday — marcha",
-      description: "Marcha militar: caixa em 1, 1a, 2&, 3 e 4, bumbo em cada tempo e chimbal aberto no 'e' do 4.",
+      get title() { return translate("pegada_de_musica_sunday_bloody_sunday_marcha"); },
+      get description() { return translate("marcha_militar_caixa_em_1_1a_2_3_e_4_bumbo_em_cada_tempo"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 100,

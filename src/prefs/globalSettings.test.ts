@@ -126,6 +126,7 @@ describe("independent persistence between globalSettings and profileSettings", (
       selectedDeviceId: "alesis-nitro-1",
       debounceMs: 35,
       minVelocity: 18,
+      ghostMinVelocity: 2,
       minVelocityByPiece: { kick: 24 },
       crosstalkFilter: true,
     });
@@ -275,11 +276,11 @@ describe("backup export and import validation", () => {
     expect(parseAppBackup("").ok).toBe(false);
     expect(parseAppBackup("{not-valid-json").ok).toBe(false);
     expect(parseAppBackup(JSON.stringify({ app: "other", version: 1 })).ok).toBe(false);
-    expect(parseAppBackup(JSON.stringify({ app: "drumtrainner", version: 99 })).ok).toBe(false);
+    expect(parseAppBackup(JSON.stringify({ app: "drumtrainer", version: 99 })).ok).toBe(false);
     expect(parseAppBackup("x".repeat(MAX_BACKUP_BYTES + 10)).ok).toBe(false);
 
     const malicious = JSON.stringify({
-      app: "drumtrainner",
+      app: "drumtrainer",
       version: 1,
       exportedAt: "2026-04-10T10:00:00.000Z",
       globalSettings: defaultGlobalSettings(),
@@ -322,23 +323,26 @@ describe("debounceMs, minVelocity, and muteInternalPads", () => {
         } as MIDIMessageEvent);
       };
 
-      // Below minVelocity (15 < 20) -> ignored
-      sendMidi(38, 15);
+      // Below the ghost floor is dropped in InputHub. A weak hit above that floor is forwarded.
+      sendMidi(38, 1);
       expect(hits).toHaveLength(0);
+
+      sendMidi(38, 15);
+      expect(hits).toHaveLength(1);
 
       // Valid hit (80 >= 20) -> accepted
       sendMidi(38, 80);
-      expect(hits).toHaveLength(1);
+      expect(hits).toHaveLength(2);
 
       // Rebound 20ms later (< 50ms debounce) -> ignored
       fakeNow += 20;
       sendMidi(38, 90);
-      expect(hits).toHaveLength(1);
+      expect(hits).toHaveLength(2);
 
       // After 55ms (>= 50ms debounce) -> accepted
       fakeNow += 55;
       sendMidi(38, 95);
-      expect(hits).toHaveLength(2);
+      expect(hits).toHaveLength(3);
     } finally {
       perfSpy.mockRestore();
     }

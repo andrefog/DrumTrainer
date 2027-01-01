@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useEffect } from "react";
 import type { UnsavedLeaveChoice } from "./editorReturn";
 
@@ -37,9 +38,9 @@ export function UnsavedChangesModal({ saving = false, onChoice }: Props) {
         aria-labelledby="studio-unsaved-title"
         aria-describedby="studio-unsaved-desc"
       >
-        <h2 id="studio-unsaved-title">Alterações não salvas</h2>
+        <h2 id="studio-unsaved-title">{translate("alteracoes_nao_salvas")}</h2>
         <p id="studio-unsaved-desc">
-          Você alterou esta música. Deseja salvar as alterações antes de sair?
+          {translate("voce_alterou_esta_musica_deseja_salvar_as_alteracoes_ant")}
         </p>
         <div className="studio-unsaved-actions">
           <button
@@ -48,7 +49,7 @@ export function UnsavedChangesModal({ saving = false, onChoice }: Props) {
             disabled={saving}
             onClick={() => onChoice("save")}
           >
-            {saving ? "Salvando..." : "Sim"}
+            {saving ? translate("salvando") : translate("sim")}
           </button>
           <button
             type="button"
@@ -56,7 +57,7 @@ export function UnsavedChangesModal({ saving = false, onChoice }: Props) {
             disabled={saving}
             onClick={() => onChoice("discard")}
           >
-            Não
+            {translate("nao")}
           </button>
           <button
             type="button"
@@ -64,7 +65,7 @@ export function UnsavedChangesModal({ saving = false, onChoice }: Props) {
             disabled={saving}
             onClick={() => onChoice("cancel")}
           >
-            Cancelar
+            {translate("cancelar")}
           </button>
         </div>
       </div>

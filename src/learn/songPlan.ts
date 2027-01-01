@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { barWidthTicks, inferBarCount } from "../editor/meter";
 import { emptySong } from "../editor/document";
 import { piecesInSong } from "./chart";
@@ -15,7 +16,7 @@ export type SongStep = {
   kind: SongStepKind;
 };
 
-const GROOVE_NAMES = ["Groove do verso", "Groove do refrão"];
+const GROOVE_NAME_KEYS = ["groove_do_verso", "groove_do_refrao"] as const;
 
 /** Split a drum chart into grooves, fills, then a chain and the full song. */
 export function planSong(song: Song): SongStep[] {
@@ -24,9 +25,9 @@ export function planSong(song: Song): SongStep[] {
   const musical = marked ?? patternSegments(song, total);
   const steps = musical.length ? musical : [whole(total)];
   if (steps.length >= 2) {
-    steps.push({ id: "chain", name: "Juntando as partes", startBar: 0, barCount: total, kind: "chain" });
+    steps.push({ id: "chain", name: translate("juntando_as_partes"), startBar: 0, barCount: total, kind: "chain" });
   }
-  steps.push({ id: "song", name: "Música inteira", startBar: 0, barCount: total, kind: "song" });
+  steps.push({ id: "song", name: translate("musica_inteira"), startBar: 0, barCount: total, kind: "song" });
   return steps;
 }
 
@@ -56,7 +57,7 @@ export function lessonForStep(song: Song, step: SongStep, plan: readonly SongSte
     id: `${songKey}:${step.id}`,
     unitId: "song",
     title: step.name,
-    description: step.kind === "song" ? "A música inteira, do começo ao fim." : "Ouça e toque junto.",
+    description: step.kind === "song" ? translate("a_musica_inteira_do_comeco_ao_fim") : translate("ouca_e_toque_junto"),
     badge: step.kind === "fill" ? "fill" : "groove",
     stickerId: null,
     pieces: piecesInSong(chart),
@@ -71,7 +72,7 @@ export function lessonForStep(song: Song, step: SongStep, plan: readonly SongSte
 }
 
 function whole(total: number): SongStep {
-  return { id: "bar-0", name: "Groove do verso", startBar: 0, barCount: total, kind: "groove" };
+  return { id: "bar-0", name: translate("groove_do_verso"), startBar: 0, barCount: total, kind: "groove" };
 }
 
 function patternSegments(song: Song, total: number): SongStep[] {
@@ -86,11 +87,11 @@ function patternSegments(song: Song, total: number): SongStep[] {
     const fill = !repeated;
     if (fill) {
       fills += 1;
-      return { id: `bar-${run.start}`, name: `Virada ${fills}`, startBar: run.start, barCount: run.bars, kind: "fill" as const };
+      return { id: `bar-${run.start}`, name: translate("virada_3", { fills }), startBar: run.start, barCount: run.bars, kind: "fill" as const };
     }
     let name = grooveName.get(run.print);
     if (!name) {
-      name = grooves < GROOVE_NAMES.length ? GROOVE_NAMES[grooves] : `Groove ${grooves + 1}`;
+      name = grooves < GROOVE_NAME_KEYS.length ? translate(GROOVE_NAME_KEYS[grooves]) : translate("groove", { v0: grooves + 1 });
       grooves += 1;
       grooveName.set(run.print, name);
     }
@@ -110,7 +111,7 @@ function markerSegments(song: Song, total: number): SongStep[] | null {
     else points.push({ bar, name });
   }
   if (points.length < 2) return null;
-  if (points[0].bar > 0) points.unshift({ bar: 0, name: song.title || "Início" });
+  if (points[0].bar > 0) points.unshift({ bar: 0, name: song.title || translate("inicio") });
   let fills = 0;
   return points.map((point, index) => {
     const next = index + 1 < points.length ? points[index + 1].bar : total;
@@ -132,11 +133,11 @@ function markerKind(name: string): "groove" | "fill" {
 }
 
 function markerTitle(name: string, kind: "groove" | "fill", fillNumber: number): string {
-  if (kind === "fill") return /virada/i.test(name) ? name : `Virada ${fillNumber}`;
-  if (/chorus/i.test(name)) return "Groove do refrão";
-  if (/verse/i.test(name)) return "Groove do verso";
+  if (kind === "fill") return /virada/i.test(name) ? name : translate("virada_2", { fillNumber });
+  if (/chorus/i.test(name)) return translate("groove_do_refrao");
+  if (/verse/i.test(name)) return translate("groove_do_verso");
   if (/refr[aã]o/i.test(name)) return name;
-  if (/verso/i.test(name)) return /groove/i.test(name) ? name : "Groove do verso";
+  if (/verso/i.test(name)) return /groove/i.test(name) ? name : translate("groove_do_verso");
   return name;
 }
 
@@ -197,7 +198,7 @@ function concatenate(song: Song, parts: readonly SongStep[]): Song {
     }
     cursor += part.barCount * width;
   }
-  return finish(song, "Juntando as partes", notes);
+  return finish(song, translate("juntando_as_partes"), notes);
 }
 
 function grounded(song: Song, name: string): Song {

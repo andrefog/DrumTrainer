@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { Song } from "../song/types";
 
 /** Editor session. `barCount` keeps empty bars that the note list cannot express. */
@@ -7,10 +8,10 @@ export type EditorDoc = {
 };
 
 export const SUBDIVISIONS = [
-  { id: "quarter", label: "1/4 (semínima)", quarters: 1 },
-  { id: "eighth", label: "1/8 (colcheia)", quarters: 1 / 2 },
-  { id: "sixteenth", label: "1/16 (semicolcheia)", quarters: 1 / 4 },
-  { id: "triplet", label: "1/8T (tercina)", quarters: 1 / 3 },
+  { id: "quarter", get label() { return translate("n_1_4_seminima"); }, quarters: 1 },
+  { id: "eighth", get label() { return translate("n_1_8_colcheia"); }, quarters: 1 / 2 },
+  { id: "sixteenth", get label() { return translate("n_1_16_semicolcheia"); }, quarters: 1 / 4 },
+  { id: "triplet", get label() { return translate("n_1_8t_tercina"); }, quarters: 1 / 3 },
 ] as const;
 
 export type SubdivisionId = (typeof SUBDIVISIONS)[number]["id"];

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { PieceId } from "../types/score";
 import { hexToRgb } from "./stageLook";
 
@@ -55,7 +56,7 @@ export function shadeHex(hex: string, amount: number): string {
   const nr = Math.round(r + (target - r) * t);
   const ng = Math.round(g + (target - g) * t);
   const nb = Math.round(b + (target - b) * t);
-  return `rgb(${nr}, ${ng}, ${nb})`;
+  return translate("rgb", { nr, ng, nb });
 }
 
 /** Shared perspective math so bgCanvas rails, SVG pads, and fgCanvas notes lock to 1px. */

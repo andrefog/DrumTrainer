@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import {
   classifyHitDelta,
   DEFAULT_HIT_WINDOW_PRESET,
@@ -13,7 +14,16 @@ import type { StickingOrigin } from "../notation/sticking";
 import type { PracticeStartMode } from "../prefs/uiPrefs";
 import { LANE_ORDER } from "../render/laneLayout";
 import { countInClicks, countInSpanBeats, type CountInStyle } from "../train/countIn";
-import type { Hand, Judgment, PieceId } from "../types/score";
+import type { Hand, Judgment, NoteDynamic, PieceId } from "../types/score";
+import { DEFAULT_JUDGE_DIFFICULTY, type JudgeDifficultyId } from "../judge/difficulty";
+import {
+  DEFAULT_GHOST_NOTES_PREF,
+  ghostsAreHidden,
+  isOptionalGhostNote,
+  type GhostNotesPref,
+} from "../judge/ghostPolicy";
+import { acceptsContextualVelocity } from "../input/velocityGate";
+import { DEFAULT_GHOST_MIN_VELOCITY } from "../prefs/globalSettings";
 import {
   collectRollingLoopWindow,
   type PieceJudgmentEntry,
@@ -27,12 +37,12 @@ export type WaitCountInStyle = Exclude<CountInStyle, "off">;
 
 export const PRACTICE_START_MODE_IDS: readonly PracticeStartMode[] = ["count-in", "first-hit"];
 export const PRACTICE_START_MODE_LABEL: Record<PracticeStartMode, string> = {
-  "count-in": "Contagem",
-  "first-hit": "1º toque",
+  get "count-in"() { return translate("contagem"); },
+  get "first-hit"() { return translate("n_1o_toque"); },
 };
 export const PRACTICE_START_MODE_HINT: Record<PracticeStartMode, string> = {
-  "count-in": "Contagem (1, 2, 1-2-3-4) antes de começar",
-  "first-hit": "Começa direto ao tocar a 1ª nota",
+  get "count-in"() { return translate("contagem_1_2_1_2_3_4_antes_de_comecar"); },
+  get "first-hit"() { return translate("comeca_direto_ao_tocar_a_1a_nota"); },
 };
 
 export type WaitDifficulty = "beginner" | "intermediate" | "full";
@@ -77,26 +87,29 @@ export type WaitChallengeProgress = {
 
 export const WAIT_DIFFICULTY_IDS: readonly WaitDifficulty[] = ["beginner", "intermediate", "full"];
 export const WAIT_DIFFICULTY_LABEL: Record<WaitDifficulty, string> = {
-  beginner: "Iniciante",
-  intermediate: "Intermediário",
-  full: "Completo",
+  get beginner() { return translate("iniciante"); },
+  get intermediate() { return translate("intermediario"); },
+  get full() { return translate("completo"); },
 };
 
 export const WAIT_CHORD_MODE_IDS: readonly WaitChordMode[] = ["together", "free"];
 export const WAIT_CHORD_MODE_LABEL: Record<WaitChordMode, string> = {
-  together: "Junto",
-  free: "Livre",
+  get together() { return translate("junto"); },
+  get free() { return translate("livre"); },
 };
 export const WAIT_CHORD_MODE_HINT: Record<WaitChordMode, string> = {
-  together: "Espera na linha de batida com relógio de atraso real",
-  free: "Fluxo contínuo sem pausar nas notas",
+  get together() { return translate("espera_na_linha_de_batida_com_relogio_de_atraso_real"); },
+  get free() { return translate("fluxo_continuo_sem_pausar_nas_notas"); },
 };
 
 export type WaitStepNote = {
   piece: PieceId;
   vel: number;
+  dynamic?: NoteDynamic;
   /** True when the note passes both difficulty and enabled-piece filters. */
   required: boolean;
+  /** Optional ghost: hittable for bonus, but Junto does not wait for it. */
+  optionalGhost?: boolean;
   /** True when the piece itself is enabled by the user (even if filtered by difficulty). */
   pieceEnabled: boolean;
   /** True when included by the active difficulty filter. */
@@ -154,6 +167,9 @@ export type WaitEngineOptions = {
   togetherWindowSec?: number;
   /** Minimum MIDI velocity accepted (filters ultra-low electrical noise). */
   minVelocity?: number;
+  ghostMinVelocity?: number;
+  judgeDifficulty?: JudgeDifficultyId;
+  ghostNotes?: GhostNotesPref;
 };
 
 export type WaitCallPhase = "off" | "listen" | "pause" | "play";
@@ -163,9 +179,9 @@ export type CallResponsePauseId = "none" | "2-beats" | "1-bar";
 export const CALL_RESPONSE_PAUSE_IDS: readonly CallResponsePauseId[] = ["none", "2-beats", "1-bar"];
 
 export const CALL_RESPONSE_PAUSE_LABEL: Record<CallResponsePauseId, string> = {
-  none: "Sem pausa",
-  "2-beats": "2 tempos",
-  "1-bar": "1 compasso",
+  get none() { return translate("sem_pausa"); },
+  get "2-beats"() { return translate("n_2_tempos"); },
+  get "1-bar"() { return translate("n_1_compasso"); },
 };
 
 export type WaitGuideHit = {
@@ -447,7 +463,10 @@ export class WaitModeEngine {
   private _callResponse: boolean;
   private _callResponsePause: CallResponsePauseId;
   private readonly togetherWindowSec: number;
-  private readonly minVelocity: number;
+  private minVelocity: number;
+  private ghostMinVelocity: number;
+  private judgeDifficulty: JudgeDifficultyId;
+  private ghostNotes: GhostNotesPref;
 
   private _pages: WaitPage[] = [];
   private _allSteps: WaitStep[] = [];
@@ -524,6 +543,9 @@ export class WaitModeEngine {
         : null;
     this.togetherWindowSec = options.togetherWindowSec ?? DEFAULT_TOGETHER_WINDOW_SEC;
     this.minVelocity = options.minVelocity ?? DEFAULT_MIN_VELOCITY;
+    this.ghostMinVelocity = options.ghostMinVelocity ?? DEFAULT_GHOST_MIN_VELOCITY;
+    this.judgeDifficulty = options.judgeDifficulty ?? DEFAULT_JUDGE_DIFFICULTY;
+    this.ghostNotes = options.ghostNotes ?? DEFAULT_GHOST_NOTES_PREF;
 
     const used = new Set<PieceId>();
     for (const note of passage.notes) used.add(note.piece);
@@ -995,6 +1017,22 @@ export class WaitModeEngine {
     this.bump();
   }
 
+  setVelocityGates(minVelocity: number, ghostMinVelocity: number) {
+    if (Number.isFinite(minVelocity)) this.minVelocity = Math.max(0, Math.min(127, Math.round(minVelocity)));
+    if (Number.isFinite(ghostMinVelocity)) {
+      this.ghostMinVelocity = Math.max(0, Math.min(127, Math.round(ghostMinVelocity)));
+    }
+  }
+
+  setGhostPolicy(difficulty: JudgeDifficultyId, pref: GhostNotesPref, nowSec?: number) {
+    if (this.judgeDifficulty === difficulty && this.ghostNotes === pref) return;
+    this.judgeDifficulty = difficulty;
+    this.ghostNotes = pref;
+    this.rebuildPages();
+    this.reconcileArmedOrWait(nowSec);
+    this.bump();
+  }
+
   /**
    * Returns continuously ordered visible steps and bar/beat/cycle-boundary markers
    * for the rolling 5-line percussion staff across `[continuousTimeSec - pastSec, continuousTimeSec + lookaheadSec]`.
@@ -1229,7 +1267,15 @@ export class WaitModeEngine {
    * and normal `playing`/`waiting` across the 3-cycle sliding window.
    */
   registerHit(piece: PieceId, velocity: number, nowSec: number): WaitHitResult {
-    if (velocity < this.minVelocity) {
+    const expectedGhost = this.hasExpectedGhostInWindow(piece);
+    if (
+      !acceptsContextualVelocity({
+        velocity,
+        minVelocity: this.minVelocity,
+        ghostMinVelocity: this.ghostMinVelocity,
+        expectedGhost,
+      })
+    ) {
       return {
         accepted: false,
         matchedStepId: null,
@@ -1260,7 +1306,7 @@ export class WaitModeEngine {
     }
 
     if (!this._enabledPieces.has(piece)) {
-      const hint = this.recordOutOfWindowHint("muted_piece", "Peça desativada", null, piece);
+      const hint = this.recordOutOfWindowHint("muted_piece", translate("peca_desativada"), null, piece);
       return {
         accepted: true,
         matchedStepId: null,
@@ -1279,7 +1325,7 @@ export class WaitModeEngine {
       (this.callPhase === "listen" || this.callPhase === "pause") &&
       this.targetInstanceForHit(piece, nowSec) == null
     ) {
-      const hint = this.recordOutOfWindowHint("wait_turn", "Aguarde sua vez", null, piece);
+      const hint = this.recordOutOfWindowHint("wait_turn", translate("aguarde_sua_vez"), null, piece);
       return {
         accepted: true,
         matchedStepId: null,
@@ -1299,7 +1345,11 @@ export class WaitModeEngine {
       // upcoming uncompleted step penalizes real accuracy & star bar once (no duplicate loop penalty).
       if (this._chordMode === "together" && this._status === "playing") {
         const nextInst = this.findNextUncompletedInstance(nowSec);
-        if (nextInst && !nextInst.step.required.includes(piece)) {
+        if (
+          nextInst &&
+          !nextInst.step.required.includes(piece) &&
+          !nextInst.step.notes.some((note) => note.piece === piece && note.optionalGhost)
+        ) {
           this.statsForCycle(nextInst.cycle).wrongHits += 1;
           this._sessionWrongHits += 1;
           const newlyMissed = !nextInst.judged;
@@ -1310,7 +1360,7 @@ export class WaitModeEngine {
             const deltaMs = ((liveBeat - nextInst.absBeat) / beatsPerSec) * 1000;
             this.finalizeInstance(nextInst, "miss", deltaMs);
           }
-          const hint = this.recordOutOfWindowHint("outside", "Peça errada", null, piece);
+          const hint = this.recordOutOfWindowHint("outside", translate("peca_errada"), null, piece);
           return {
             accepted: true,
             matchedStepId: null,
@@ -1339,6 +1389,22 @@ export class WaitModeEngine {
     }
 
     const { instance, deltaMs } = target;
+    const optionalGhost = instance.step.notes.find((note) => note.piece === piece && note.optionalGhost);
+    if (optionalGhost && !instance.step.required.includes(piece)) {
+      this._combo += 1;
+      if (this._combo > this._maxCombo) this._maxCombo = this._combo;
+      instance.partialHits.set(piece, { timeSec: nowSec, deltaMs });
+      return {
+        accepted: true,
+        matchedStepId: instance.step.id,
+        matchedInstanceId: instance.instanceId,
+        matchedCycle: instance.cycle,
+        releasedWait: false,
+        completedStep: false,
+        judgment: classifyHitDelta(deltaMs, this._hitWindowPreset) === "miss" ? "poor" : classifyHitDelta(deltaMs, this._hitWindowPreset),
+        deltaMs,
+      };
+    }
     if (!instance.step.required.includes(piece)) {
       if (this._status === "playing" || this._status === "waiting") {
         this.statsForCycle(instance.cycle).wrongHits += 1;
@@ -1348,7 +1414,7 @@ export class WaitModeEngine {
           if (newlyMissed) {
             this.finalizeInstance(instance, "miss", deltaMs);
           }
-          const hint = this.recordOutOfWindowHint("outside", "Peça errada", null, piece);
+          const hint = this.recordOutOfWindowHint("outside", translate("peca_errada"), null, piece);
           return {
             accepted: true,
             matchedStepId: null,
@@ -2037,9 +2103,32 @@ export class WaitModeEngine {
     const windowBeatsSpan = (getHitWindows(this._hitWindowPreset).poorMs / 1000) * beatsPerSec * 1.1;
     const currentBeat = this._continuousBeat;
     for (const inst of this._windowInstances) {
-      if ((this._chordMode === "together" ? inst.completed : inst.judged) || inst.step.required.length === 0) continue;
+      if (this._chordMode === "together" ? inst.completed : inst.judged) continue;
       if (this.isListenCycle(inst.cycle)) continue;
-      if (!inst.step.required.includes(piece)) continue;
+      const expectsPiece =
+        inst.step.required.includes(piece) ||
+        inst.step.notes.some((note) => note.piece === piece && note.optionalGhost);
+      if (!expectsPiece) continue;
+      if (this._status === "waiting" && inst.instanceId === this._waitingInstanceId) return true;
+      if (Math.abs(inst.absBeat - currentBeat) <= windowBeatsSpan) return true;
+    }
+    return false;
+  }
+
+  hasExpectedGhostInWindow(piece: PieceId): boolean {
+    if (this._status !== "playing" && this._status !== "waiting" && this._status !== "armed") {
+      return false;
+    }
+    const beatsPerSec = Math.max(0.25, this._bpm / 60);
+    const windowBeatsSpan = (getHitWindows(this._hitWindowPreset).poorMs / 1000) * beatsPerSec * 1.1;
+    const currentBeat = this._continuousBeat;
+    for (const inst of this._windowInstances) {
+      if ((this._chordMode === "together" ? inst.completed : inst.judged) && !inst.step.notes.some((n) => n.piece === piece && n.dynamic === "ghost")) {
+        continue;
+      }
+      if (this.isListenCycle(inst.cycle)) continue;
+      const ghost = inst.step.notes.some((note) => note.piece === piece && note.dynamic === "ghost");
+      if (!ghost) continue;
       if (this._status === "waiting" && inst.instanceId === this._waitingInstanceId) return true;
       if (Math.abs(inst.absBeat - currentBeat) <= windowBeatsSpan) return true;
     }
@@ -2279,10 +2368,10 @@ export class WaitModeEngine {
     if (nearestDeltaMs !== null && Math.abs(nearestDeltaMs) <= 1500) {
       const rounded = Math.round(nearestDeltaMs);
       return rounded < 0
-        ? this.recordOutOfWindowHint("early", "Cedo", rounded, piece)
-        : this.recordOutOfWindowHint("late", "Tarde", rounded, piece);
+        ? this.recordOutOfWindowHint("early", translate("cedo"), rounded, piece)
+        : this.recordOutOfWindowHint("late", translate("tarde"), rounded, piece);
     }
-    return this.recordOutOfWindowHint("outside", "Fora", null, piece);
+    return this.recordOutOfWindowHint("outside", translate("fora"), null, piece);
   }
 
   private findNextUncompletedInstance(nowSec: number): WaitStepInstance | null {
@@ -2327,7 +2416,10 @@ export class WaitModeEngine {
 
     const maxCycle = this.maxActiveCycle();
     for (const inst of this._windowInstances) {
-      if (inst.step.required.length === 0) continue;
+      const expectsPiece =
+        inst.step.required.includes(piece) ||
+        inst.step.notes.some((note) => note.piece === piece && note.optionalGhost);
+      if (inst.step.required.length === 0 && !expectsPiece) continue;
       if (this._chordMode === "together" ? inst.completed : inst.judged) continue;
       if (this.isListenCycle(inst.cycle)) continue;
       if (inst.cycle >= maxCycle) continue;
@@ -2341,7 +2433,7 @@ export class WaitModeEngine {
         bestAny = candidate;
       }
       const alreadyHasPiece = inst.partialHits.has(piece);
-      if (!firstMatching && inst.step.required.includes(piece) && !alreadyHasPiece) {
+      if (!firstMatching && expectsPiece && !alreadyHasPiece) {
         firstMatching = candidate;
       }
     }
@@ -2438,7 +2530,10 @@ export class WaitModeEngine {
   }
 
   private rebuildPages() {
-    const allowedByDifficulty = filterNotesByDifficulty(this.passage.notes, this._difficulty);
+    const visibleNotes = ghostsAreHidden(this.ghostNotes)
+      ? this.passage.notes.filter((note) => note.dynamic !== "ghost")
+      : this.passage.notes;
+    const allowedByDifficulty = filterNotesByDifficulty(visibleNotes, this._difficulty);
     const beatsPerBar = this.passage.beatsPerBar;
     const totalBars = Math.max(1, this.passage.barCount);
     const pageCount = Math.max(1, Math.ceil(totalBars / this.barsPerPage));
@@ -2454,7 +2549,7 @@ export class WaitModeEngine {
       const endBeat = (startBar + barCount) * beatsPerBar;
       const totalBeats = barCount * beatsPerBar;
 
-      const pageNotes = this.passage.notes.filter(
+      const pageNotes = visibleNotes.filter(
         (n) => n.absBeat >= startBeat - 1e-6 && n.absBeat < endBeat - 1e-6,
       );
 
@@ -2474,13 +2569,19 @@ export class WaitModeEngine {
         for (const note of grouped) {
           const pieceEnabled = this._enabledPieces.has(note.piece);
           const inDifficulty = allowedByDifficulty.has(note);
-          const required = pieceEnabled && inDifficulty;
+          const optionalGhost =
+            pieceEnabled &&
+            inDifficulty &&
+            isOptionalGhostNote(note.dynamic, this.judgeDifficulty, this.ghostNotes);
+          const required = pieceEnabled && inDifficulty && !optionalGhost;
           const existing = byPiece.get(note.piece);
           if (!existing || note.vel > existing.vel || (required && !existing.required)) {
             byPiece.set(note.piece, {
               piece: note.piece,
               vel: note.vel,
+              ...(note.dynamic && note.dynamic !== "normal" ? { dynamic: note.dynamic } : {}),
               required,
+              optionalGhost,
               pieceEnabled,
               inDifficulty,
               hand: note.hand ?? existing?.hand,

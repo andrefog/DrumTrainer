@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { TendencyLabel } from "../judge/scoring";
 import type { StarRating } from "../learn/types";
 import type { ExperienceMode } from "../theme/types";
@@ -79,12 +80,12 @@ export const CONSISTENCY_RULES: Readonly<Record<ExperienceMode, ConsistencyRuleS
     minTargetLaps: 12,
     maxTargetLaps: 16,
   },
-} as const;
+};
 
 export const STABILITY_THRESHOLDS_MS = {
   tight: 22,
   steady: 38,
-} as const;
+};
 
 export function unlockMinStarsForMode(mode: ExperienceMode): 1 | 2 {
   return CONSISTENCY_RULES[mode].unlockMinStars;
@@ -165,18 +166,18 @@ export function classifyTimingStability(
   if (safe <= STABILITY_THRESHOLDS_MS.tight) {
     return {
       tier: "tight",
-      label: mode === "kids" ? "No Ritmo!" : "Relógio Suíço",
+      label: mode === "kids" ? translate("no_ritmo") : translate("relogio_suico"),
     };
   }
   if (safe <= STABILITY_THRESHOLDS_MS.steady) {
     return {
       tier: "steady",
-      label: mode === "kids" ? "Mandou Bem!" : "Pulso Firme",
+      label: mode === "kids" ? translate("mandou_bem") : translate("pulso_firme"),
     };
   }
   return {
     tier: "uneven",
-    label: mode === "kids" ? "Quase lá!" : "Oscilando",
+    label: mode === "kids" ? translate("quase_la") : translate("oscilando"),
   };
 }
 
@@ -310,16 +311,16 @@ export function formatConsistencyCardLabel(input: {
 }): string {
   if (input.status === "unstarted" || input.completedRunsCount === 0) return "";
   if (input.status === "sharp") {
-    return `Afiado • ${input.consistencyAvgPercent}%`;
+    return translate("afiado_2", { v0: input.consistencyAvgPercent });
   }
   if (input.status === "rusty") {
-    return `Enferrujou — revise! (${input.consistencyAvgPercent}%)`;
+    return translate("enferrujou_revise_2", { v0: input.consistencyAvgPercent });
   }
   const denom =
     input.completedRunsCount < input.minRunsForMastery
       ? input.minRunsForMastery
       : input.maxRecentRuns;
-  return `Média ${input.consistencyAvgPercent}% • ${input.completedRunsCount}/${denom}`;
+  return translate("media", { v0: input.consistencyAvgPercent, v1: input.completedRunsCount, denom });
 }
 
 /**
@@ -336,31 +337,31 @@ export function formatConsistencyEvolution(
 
   if (after.isSharp) {
     return before.isSharp
-      ? `Afiado mantido! Consistência: ${avgTransition} (${after.completedRunsCount} sessões)`
-      : `Selo Afiado conquistado! Consistência: ${avgTransition} (${after.completedRunsCount} sessões)`;
+      ? translate("afiado_mantido_consistencia_sessoes", { avgTransition, v1: after.completedRunsCount })
+      : translate("selo_afiado_conquistado_consistencia_sessoes", { avgTransition, v1: after.completedRunsCount });
   }
 
   if (after.needsReview) {
     const targetHint =
       after.masteryMaxAvgJitterMs != null
-        ? `meta ≥${after.masteryAccuracyAvg}% e ≤${after.masteryMaxAvgJitterMs}ms`
-        : `meta ≥${after.masteryAccuracyAvg}%`;
-    return `Enferrujou — revise! Consistência: ${avgTransition} (${targetHint})`;
+        ? translate("meta_e_ms", { v0: after.masteryAccuracyAvg, v1: after.masteryMaxAvgJitterMs })
+        : translate("meta", { v0: after.masteryAccuracyAvg });
+    return translate("enferrujou_revise_consistencia", { avgTransition, targetHint });
   }
 
   if (after.completedRunsCount < after.minRunsForMastery) {
-    return `Consistência: ${avgTransition} (${after.completedRunsCount}/${after.minRunsForMastery} sessões para ficar Afiado)`;
+    return translate("consistencia_sessoes_para_ficar_afiado", { avgTransition, v1: after.completedRunsCount, v2: after.minRunsForMastery });
   }
 
   if (!after.meetsAccuracyGoal) {
-    return `Consistência: ${avgTransition} (alcance ${after.masteryAccuracyAvg}% de média para ficar Afiado)`;
+    return translate("consistencia_alcance_de_media_para_ficar_afiado", { avgTransition, v1: after.masteryAccuracyAvg });
   }
 
   if (after.masteryMaxAvgJitterMs != null && !after.meetsJitterGoal) {
-    return `Consistência: ${avgTransition} (estabilize para ≤${after.masteryMaxAvgJitterMs}ms para ficar Afiado)`;
+    return translate("consistencia_estabilize_para_ms_para_ficar_afiado", { avgTransition, v1: after.masteryMaxAvgJitterMs });
   }
 
-  return `Consistência: ${avgTransition}`;
+  return translate("consistencia_2", { avgTransition });
 }
 
 function wasEverSharpInPrefix(

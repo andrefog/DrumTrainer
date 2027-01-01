@@ -1,3 +1,5 @@
+import { exerciseLevelLabel } from "../../i18n/labels";
+import { translate } from "../../i18n/runtime";
 import { useMemo, useState } from "react";
 import { formatStickingSequence } from "../../notation/sticking";
 import type { PieceColors } from "../../pieces/colors";
@@ -21,9 +23,9 @@ import "./drills-adult.css";
 
 const DIFFICULTIES: readonly (ExerciseLevel | "all")[] = ["all", "Fácil", "Médio", "Difícil"];
 const STATUSES: readonly { id: DrillStatusFilter; label: string }[] = [
-  { id: "all", label: "Todos" },
-  { id: "pending", label: "Pendentes" },
-  { id: "mastered", label: "Dominados" },
+  { id: "all", get label() { return translate("todos"); } },
+  { id: "pending", get label() { return translate("pendentes"); } },
+  { id: "mastered", get label() { return translate("dominados"); } },
 ];
 
 export function AdultDrillsView({
@@ -118,12 +120,12 @@ export function AdultDrillsView({
       <header className="adult-drills-header">
         <div className="adult-drills-header-inner">
           <div className="adult-drills-header-left">
-            <button type="button" className="adult-drills-back icon-action-btn" aria-label="Voltar" title="Voltar" onClick={onBack}>
+            <button type="button" className="adult-drills-back icon-action-btn" aria-label={translate("voltar")} title={translate("voltar")} onClick={onBack}>
               <BackIcon />
             </button>
 
             <div className="adult-drills-heading">
-              <h1>Practice Lab • Treinos</h1>
+              <h1>{translate("practice_lab_treinos")}</h1>
               <span className="adult-total-pill">{catalog.length}</span>
             </div>
           </div>
@@ -136,14 +138,14 @@ export function AdultDrillsView({
                 className="adult-search-input"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar nome, estilo, compasso..."
-                aria-label="Buscar treinos"
+                placeholder={translate("buscar_nome_estilo_compasso")}
+                aria-label={translate("buscar_treinos")}
               />
               {query ? (
                 <button
                   type="button"
                   className="adult-search-clear"
-                  aria-label="Limpar busca"
+                  aria-label={translate("limpar_busca")}
                   onClick={() => setQuery("")}
                 >
                   ✕
@@ -158,7 +160,7 @@ export function AdultDrillsView({
               onClick={() => setWarmupOpen(true)}
             >
               <span aria-hidden="true">⚡</span>
-              <span>Aquecimento Rápido</span>
+              <span>{translate("aquecimento_rapido")}</span>
             </button>
 
             <TourHelpButton tourId="train" onBeforeStart={onStopPreview} />
@@ -166,8 +168,8 @@ export function AdultDrillsView({
         </div>
 
         {/* Compact Touch-First Horizontal Filter Strip */}
-        <div className="adult-filter-strip" aria-label="Filtros de treinos">
-          <div className="adult-cat-tabs" data-tour="train-categories" role="tablist" aria-label="Categorias técnicas">
+        <div className="adult-filter-strip" aria-label={translate("filtros_de_treinos")}>
+          <div className="adult-cat-tabs" data-tour="train-categories" role="tablist" aria-label={translate("categorias_tecnicas")}>
             {DRILL_CATEGORY_ORDER.map((catId) => {
               const meta = DRILL_CATEGORIES_META[catId];
               const active = category === catId;
@@ -188,15 +190,15 @@ export function AdultDrillsView({
           </div>
 
           <div className="adult-filter-pills-row">
-            <div className="adult-pill-group" role="group" aria-label="Fórmula de compasso">
-              <span className="adult-pill-label">Compasso</span>
+            <div className="adult-pill-group" role="group" aria-label={translate("formula_de_compasso")}>
+              <span className="adult-pill-label">{translate("compasso")}</span>
               <button
                 type="button"
                 className={`adult-pill${meter === "all" ? " is-active" : ""}`}
                 aria-pressed={meter === "all"}
                 onClick={() => setMeter("all")}
               >
-                Todos
+                {translate("todos")}
               </button>
               {meters.map((m) => (
                 <button
@@ -213,8 +215,8 @@ export function AdultDrillsView({
 
             <span className="adult-filter-sep" aria-hidden="true" />
 
-            <div className="adult-pill-group" role="group" aria-label="Dificuldade">
-              <span className="adult-pill-label">Nível</span>
+            <div className="adult-pill-group" role="group" aria-label={translate("dificuldade")}>
+              <span className="adult-pill-label">{translate("nivel")}</span>
               {DIFFICULTIES.map((lvl) => (
                 <button
                   key={lvl}
@@ -223,15 +225,15 @@ export function AdultDrillsView({
                   aria-pressed={difficulty === lvl}
                   onClick={() => setDifficulty(lvl)}
                 >
-                  {lvl === "all" ? "Todos" : lvl}
+                  {lvl === "all" ? translate("todos") : exerciseLevelLabel(lvl)}
                 </button>
               ))}
             </div>
 
             <span className="adult-filter-sep" aria-hidden="true" />
 
-            <div className="adult-pill-group" role="group" aria-label="Status de domínio">
-              <span className="adult-pill-label">Status</span>
+            <div className="adult-pill-group" role="group" aria-label={translate("status_de_dominio")}>
+              <span className="adult-pill-label">{translate("status")}</span>
               {STATUSES.map((st) => (
                 <button
                   key={st.id}
@@ -247,7 +249,7 @@ export function AdultDrillsView({
 
             {hasExtraFilters ? (
               <button type="button" className="adult-reset-link" onClick={resetFilters}>
-                Limpar filtros
+                {translate("limpar_filtros")}
               </button>
             ) : null}
           </div>
@@ -258,9 +260,9 @@ export function AdultDrillsView({
         <div className="adult-drills-container">
           {grouped.length === 0 ? (
             <div className="adult-empty-state">
-              <p>Nenhum exercício encontrado para os filtros aplicados.</p>
+              <p>{translate("nenhum_exercicio_encontrado_para_os_filtros_aplicados")}</p>
               <button type="button" className="adult-empty-btn" onClick={resetFilters}>
-                Redefinir filtros
+                {translate("redefinir_filtros")}
               </button>
             </div>
           ) : (
@@ -270,7 +272,7 @@ export function AdultDrillsView({
                   <div className="adult-group-header">
                     <h2>{group.subFamily}</h2>
                     <span className="adult-group-count">
-                      {group.items.length} {group.items.length === 1 ? "exercício" : "exercícios"}
+                      {group.items.length} {group.items.length === 1 ? translate("exercicio_2") : translate("exercicios")}
                     </span>
                   </div>
 
@@ -290,7 +292,7 @@ export function AdultDrillsView({
                           }}
                           tabIndex={0}
                           role="button"
-                          aria-label={`Abrir treino ${drill.title} em tela cheia`}
+                          aria-label={translate("abrir_treino_em_tela_cheia", { v0: drill.title })}
                         >
                           <div className="adult-card-head">
                             <div className="adult-card-title-wrap">
@@ -301,7 +303,7 @@ export function AdultDrillsView({
                                 <span className="is-mono">{drill.bpm} BPM</span>
                                 <span>•</span>
                                 <span className={`adult-diff-dot is-${levelSlug(drill.difficulty)}`}>
-                                  {drill.difficulty}
+                                  {exerciseLevelLabel(drill.difficulty)}
                                 </span>
                               </div>
                             </div>
@@ -322,7 +324,7 @@ export function AdultDrillsView({
                               showSticking={drill.category === "rudiments"}
                             />
                             {drill.barSticking.length > 0 ? (
-                              <div className="adult-card-sticking" aria-label="Manulação do exercício">
+                              <div className="adult-card-sticking" aria-label={translate("manulacao_do_exercicio")}>
                                 {formatStickingSequence(drill.barSticking, {
                                   useUniversalNotation: useUniversalStickingNotation,
                                   leftHanded,
@@ -343,7 +345,7 @@ export function AdultDrillsView({
                               }}
                             >
                               <span aria-hidden="true">{isPreviewing ? "■" : "▶"}</span>
-                              <span>{isPreviewing ? "Parar" : "Ouvir"}</span>
+                              <span>{isPreviewing ? translate("parar") : translate("ouvir")}</span>
                             </button>
                           </div>
                         </article>
@@ -369,13 +371,13 @@ export function AdultDrillsView({
           <div className="adult-modal" onClick={(e) => e.stopPropagation()}>
             <div className="adult-modal-head">
               <div>
-                <h2 id="warmup-modal-title">⚡ Aquecimento Rápido</h2>
-                <p>Sequência equilibrada gerada a partir do catálogo: mãos, pés e groove.</p>
+                <h2 id="warmup-modal-title">{translate("aquecimento_rapido_2")}</h2>
+                <p>{translate("sequencia_equilibrada_gerada_a_partir_do_catalogo_maos_p")}</p>
               </div>
               <button
                 type="button"
                 className="adult-modal-close"
-                aria-label="Fechar"
+                aria-label={translate("fechar")}
                 onClick={() => setWarmupOpen(false)}
               >
                 ✕
@@ -392,14 +394,14 @@ export function AdultDrillsView({
                       {DRILL_CATEGORIES_META[item.category].adultLabel} • {item.meterLabel} • {item.bpm} BPM
                     </span>
                   </div>
-                  <span className="adult-warmup-level">{item.difficulty}</span>
+                  <span className="adult-warmup-level">{exerciseLevelLabel(item.difficulty)}</span>
                 </li>
               ))}
             </ol>
 
             <div className="adult-modal-actions">
               <button type="button" className="adult-modal-cancel" onClick={() => setWarmupOpen(false)}>
-                Cancelar
+                {translate("cancelar")}
               </button>
               <button
                 type="button"
@@ -409,7 +411,7 @@ export function AdultDrillsView({
                   onStartWarmup(warmupDrills);
                 }}
               >
-                Iniciar Aquecimento →
+                {translate("iniciar_aquecimento")}
               </button>
             </div>
           </div>
@@ -422,31 +424,31 @@ export function AdultDrillsView({
 function MasteryBadge({ drill }: { drill: DrillItem }) {
   if (drill.platinum) {
     return (
-      <span className="adult-mastery is-mastered is-platinum" title="Platina — 100% de acerto">
+      <span className="adult-mastery is-mastered is-platinum" title={translate("platina_100_de_acerto")}>
         <PlatinumStar size={20} showText />
-        {drill.bestBpm != null ? ` • ${Math.round(drill.bestBpm)} BPM` : ""}
+        {drill.bestBpm != null ? translate("bpm_2", { v0: Math.round(drill.bestBpm) }) : ""}
       </span>
     );
   }
   if (drill.status === "mastered") {
     const details =
       drill.bestAccuracy != null && drill.bestBpm != null
-        ? `${Math.round(drill.bestAccuracy)}% • ${Math.round(drill.bestBpm)} BPM`
+        ? translate("bpm_7", { v0: Math.round(drill.bestAccuracy), v1: Math.round(drill.bestBpm) })
         : drill.bestAccuracy != null
           ? `${Math.round(drill.bestAccuracy)}%`
-          : "Dominado";
+          : translate("dominado");
     return <span className="adult-mastery is-mastered">✓ {details}</span>;
   }
 
   if (drill.status === "in_progress") {
     const details =
       drill.bestAccuracy != null
-        ? `${Math.round(drill.bestAccuracy)}%${drill.bestBpm ? ` • ${Math.round(drill.bestBpm)} BPM` : ""}`
+        ? `${Math.round(drill.bestAccuracy)}%${drill.bestBpm ? translate("bpm_2", { v0: Math.round(drill.bestBpm) }) : ""}`
         : `★ ${drill.stars}/3`;
     return <span className="adult-mastery is-progress">{details}</span>;
   }
 
-  return <span className="adult-mastery is-new">Novo</span>;
+  return <span className="adult-mastery is-new">{translate("novo")}</span>;
 }
 
 function levelSlug(level: ExerciseLevel): string {

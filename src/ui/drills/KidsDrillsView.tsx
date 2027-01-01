@@ -1,3 +1,5 @@
+import { exerciseLevelLabel } from "../../i18n/labels";
+import { translate } from "../../i18n/runtime";
 import { useMemo, useState, type CSSProperties } from "react";
 import { formatHandLabel, HAND_VISUAL_COLORS, resolveDisplayHand } from "../../notation/sticking";
 import { DEFAULT_COLORS, type PieceColors } from "../../pieces/colors";
@@ -18,11 +20,11 @@ import {
 import "./drills-kids.css";
 
 const SHORT_ISLAND_LABEL: Record<ExerciseCategory, string> = {
-  grooves: "Ritmos",
-  fills: "Viradas",
-  rudiments: "Mãos",
-  feet: "Pés",
-  songs: "Pegadas",
+  get grooves() { return translate("ritmos"); },
+  get fills() { return translate("viradas"); },
+  get rudiments() { return translate("maos"); },
+  get feet() { return translate("pes"); },
+  get songs() { return translate("pegadas"); },
 };
 
 const VISUAL_DIFFICULTIES: readonly {
@@ -31,16 +33,16 @@ const VISUAL_DIFFICULTIES: readonly {
   bolts: number;
   tone: "all" | "easy" | "medium" | "hard";
 }[] = [
-  { id: "all", ariaLabel: "Todas as dificuldades", bolts: 0, tone: "all" },
-  { id: "Fácil", ariaLabel: "Dificuldade fácil", bolts: 1, tone: "easy" },
-  { id: "Médio", ariaLabel: "Dificuldade média", bolts: 2, tone: "medium" },
-  { id: "Difícil", ariaLabel: "Dificuldade difícil", bolts: 3, tone: "hard" },
+  { id: "all", get ariaLabel() { return translate("todas_as_dificuldades"); }, bolts: 0, tone: "all" },
+  { id: "Fácil", get ariaLabel() { return translate("dificuldade_facil"); }, bolts: 1, tone: "easy" },
+  { id: "Médio", get ariaLabel() { return translate("dificuldade_media"); }, bolts: 2, tone: "medium" },
+  { id: "Difícil", get ariaLabel() { return translate("dificuldade_dificil"); }, bolts: 3, tone: "hard" },
 ];
 
 function speedVisual(bpm: number): { emoji: string; label: string } {
-  if (bpm <= 85) return { emoji: "🐢", label: "Ritmo calmo" };
-  if (bpm <= 115) return { emoji: "🐇", label: "Ritmo médio" };
-  return { emoji: "🚀", label: "Ritmo rápido" };
+  if (bpm <= 85) return { emoji: "🐢", label: translate("ritmo_calmo") };
+  if (bpm <= 115) return { emoji: "🐇", label: translate("ritmo_medio") };
+  return { emoji: "🚀", label: translate("ritmo_rapido") };
 }
 
 function levelBolts(level: ExerciseLevel): { count: number; tone: "easy" | "medium" | "hard" } {
@@ -121,7 +123,7 @@ export function KidsDrillsView({
       {/* Compact Edge-to-Edge Header */}
       <header className="kids-drills-header">
         <div className="kids-drills-header-inner">
-          <button type="button" className="kids-drills-back" aria-label="Voltar" title="Voltar" onClick={onBack}>
+          <button type="button" className="kids-drills-back" aria-label={translate("voltar")} title={translate("voltar")} onClick={onBack}>
             <span aria-hidden="true">←</span>
           </button>
 
@@ -129,11 +131,11 @@ export function KidsDrillsView({
             <span className="kids-drills-brand-icon" aria-hidden="true">
               🥁
             </span>
-            <h1 className="kids-drills-title">Treinos</h1>
+            <h1 className="kids-drills-title">{translate("treinos")}</h1>
           </div>
 
           <div className="kids-drills-header-actions" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div className="kids-drills-counter" aria-label={`${totalStars} estrelas conquistadas`}>
+            <div className="kids-drills-counter" aria-label={translate("estrelas_conquistadas", { totalStars })}>
               <span aria-hidden="true">⭐</span>
               <span>{totalStars}</span>
             </div>
@@ -145,7 +147,7 @@ export function KidsDrillsView({
       <main className="kids-drills-main">
         <div className="kids-drills-container">
           {/* Equal-Width Balloon/Jelly Thematic Islands (100% width) */}
-          <section className="kids-islands" data-tour="train-categories" aria-label="Ilhas temáticas de treinos">
+          <section className="kids-islands" data-tour="train-categories" aria-label={translate("ilhas_tematicas_de_treinos")}>
             {DRILL_CATEGORY_ORDER.map((catId) => {
               const meta = DRILL_CATEGORIES_META[catId];
               const active = category === catId;
@@ -178,7 +180,7 @@ export function KidsDrillsView({
 
           {/* Edge-to-Edge Daily Challenge Banner (Visual-first, fixed WebP animated mascot) */}
           {dailyChallenge ? (
-            <section className="kids-daily-banner" aria-label="Desafio do Dia">
+            <section className="kids-daily-banner" aria-label={translate("desafio_do_dia")}>
               <div className="kids-daily-mascot">
                 <img
                   src={playMascotArt(dailyMascotId, "animated")}
@@ -189,10 +191,10 @@ export function KidsDrillsView({
 
               <div className="kids-daily-center">
                 <div className="kids-daily-top-row">
-                  <span className="kids-daily-badge">✨ Desafio do Dia</span>
+                  <span className="kids-daily-badge">{translate("desafio_do_dia_2")}</span>
                   <div
                     className={`kids-stars is-lg${dailyChallenge.platinum ? " is-platinum" : ""}`}
-                    aria-label={dailyChallenge.platinum ? "Platina — 100% de acerto" : `${dailyChallenge.stars} de 3 estrelas`}
+                    aria-label={dailyChallenge.platinum ? translate("platina_100_de_acerto") : translate("de_3_estrelas_2", { v0: dailyChallenge.stars })}
                   >
                     {dailyChallenge.platinum ? (
                       <PlatinumStar size={32} />
@@ -230,7 +232,7 @@ export function KidsDrillsView({
               <button
                 type="button"
                 className="kids-daily-play-btn"
-                aria-label={`Tocar Desafio do Dia: ${dailyChallenge.title}`}
+                aria-label={translate("tocar_desafio_do_dia", { v0: dailyChallenge.title })}
                 onClick={() => onOpenTrainer(dailyChallenge)}
               >
                 <PlayGlyph size={28} />
@@ -239,7 +241,7 @@ export function KidsDrillsView({
           ) : null}
 
           {/* Purely Visual Difficulty Filter Bar (Zero text labels for Easy/Medium/Hard) */}
-          <section className="kids-filter-bar" aria-label="Filtrar por dificuldade">
+          <section className="kids-filter-bar" aria-label={translate("filtrar_por_dificuldade")}>
             <div className="kids-section-heading">
               <span className="kids-section-art" aria-hidden="true">
                 <IslandIllustration id={category} />
@@ -248,7 +250,7 @@ export function KidsDrillsView({
               <span className="kids-section-pill">{filtered.length}</span>
             </div>
 
-            <div className="kids-diff-pills" role="group" aria-label="Nível de dificuldade">
+            <div className="kids-diff-pills" role="group" aria-label={translate("nivel_de_dificuldade")}>
               {VISUAL_DIFFICULTIES.map((opt) => {
                 const active = difficulty === opt.id;
                 return (
@@ -285,11 +287,11 @@ export function KidsDrillsView({
               <button
                 type="button"
                 className="kids-empty-reset"
-                aria-label={`Mostrar todos os treinos de ${activeMeta.kidsLabel}`}
+                aria-label={translate("mostrar_todos_os_treinos_de", { v0: activeMeta.kidsLabel })}
                 onClick={() => setDifficulty("all")}
               >
                 <AllGridIcon />
-                <span>Ver todos</span>
+                <span>{translate("ver_todos")}</span>
               </button>
             </div>
           ) : (
@@ -319,7 +321,7 @@ export function KidsDrillsView({
                     }}
                     tabIndex={0}
                     role="button"
-                    aria-label={`Treinar ${drill.title}, ${drill.difficulty}, ${speed.label}`}
+                    aria-label={translate("treinar_2", { v0: drill.title, v1: drill.difficulty, v2: speed.label })}
                   >
                     {/* Top Row: Large Visual Drum Piece Icons + Earned Stars */}
                     <div className="kids-card-top">
@@ -338,7 +340,7 @@ export function KidsDrillsView({
 
                       <div
                         className={`kids-stars${drill.platinum ? " is-platinum" : ""}`}
-                        aria-label={drill.platinum ? "Platina — 100% de acerto" : `${drill.stars} de 3 estrelas`}
+                        aria-label={drill.platinum ? translate("platina_100_de_acerto") : translate("de_3_estrelas_2", { v0: drill.stars })}
                       >
                         {drill.platinum ? (
                           <PlatinumStar size={28} />
@@ -358,8 +360,8 @@ export function KidsDrillsView({
                       <div className="kids-card-visual-tags">
                         <span
                           className={`kids-bolt-pill is-${bolts.tone}`}
-                          aria-label={`Dificuldade ${drill.difficulty}`}
-                          title={drill.difficulty}
+                          aria-label={translate("dificuldade_2", { v0: exerciseLevelLabel(drill.difficulty) })}
+                          title={exerciseLevelLabel(drill.difficulty)}
                         >
                           {Array.from({ length: bolts.count }, (_, idx) => (
                             <BoltGlyph key={idx} size={14} />
@@ -380,7 +382,7 @@ export function KidsDrillsView({
 
                     {/* Color-coded hand sequence chips on Rudiments / Mãos cards */}
                     {drill.barSticking.length > 0 ? (
-                      <div className="kids-sticking-strip" aria-label="Sequência de mãos">
+                      <div className="kids-sticking-strip" aria-label={translate("sequencia_de_maos")}>
                         {drill.barSticking.slice(0, 8).map((hand, idx) => {
                           const displayHand = resolveDisplayHand(hand, leftHanded);
                           const hc = HAND_VISUAL_COLORS[displayHand];
@@ -407,7 +409,7 @@ export function KidsDrillsView({
                       <button
                         type="button"
                         className={`kids-speaker-btn${isPreviewing ? " is-playing" : ""}`}
-                        aria-label={isPreviewing ? `Parar prévia de ${drill.title}` : `Ouvir ${drill.title}`}
+                        aria-label={isPreviewing ? translate("parar_previa_de", { v0: drill.title }) : translate("ouvir_2", { v0: drill.title })}
                         aria-pressed={isPreviewing}
                         onClick={(e) => {
                           e.stopPropagation();

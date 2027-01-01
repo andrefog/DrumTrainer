@@ -1,3 +1,5 @@
+import { readMigratedItem } from "./legacyProductStorage";
+
 export type DockEdge = "top" | "bottom" | "left" | "right";
 export type NoteStyle = "instruments" | "shapes" | "notation";
 export type SheetFormPref = "compact" | "expanded";
@@ -6,14 +8,14 @@ export type BottomSheetFlow = "rolling" | "paged";
 export type LaneLayoutMode = "song" | "kit";
 export type PracticeStartMode = "count-in" | "first-hit";
 
-export const DOCK_KEY = "drumtrainner.dockEdge";
-export const NOTE_STYLE_KEY = "drumtrainner.noteStyle";
-export const PRO_KEY = "drumtrainner.proMode";
-export const SHEET_KEY = "drumtrainner.sheetForm";
-export const SHEET_DOCK_KEY = "drumtrainner.sheetDock";
-export const BOTTOM_SHEET_FLOW_KEY = "drumtrainner.bottomSheetFlow";
-export const LANE_LAYOUT_KEY = "drumtrainner.laneLayout";
-export const PRACTICE_START_MODE_KEY = "drumtrainner.practiceStartMode";
+export const DOCK_KEY = "drumtrainer.dockEdge";
+export const NOTE_STYLE_KEY = "drumtrainer.noteStyle";
+export const PRO_KEY = "drumtrainer.proMode";
+export const SHEET_KEY = "drumtrainer.sheetForm";
+export const SHEET_DOCK_KEY = "drumtrainer.sheetDock";
+export const BOTTOM_SHEET_FLOW_KEY = "drumtrainer.bottomSheetFlow";
+export const LANE_LAYOUT_KEY = "drumtrainer.laneLayout";
+export const PRACTICE_START_MODE_KEY = "drumtrainer.practiceStartMode";
 
 export type PrefsStorage = {
   getItem(key: string): string | null;
@@ -128,7 +130,14 @@ export function overlayAnchor(mode: "rockband" | "melodics" | "staff", dock: Doc
 export const browserPrefs: PrefsStorage = {
   getItem(key) {
     try {
-      return globalThis.localStorage?.getItem(key) ?? null;
+      const storage = globalThis.localStorage;
+      if (!storage) return null;
+      return readMigratedItem(
+        (itemKey) => storage.getItem(itemKey),
+        (itemKey, value) => storage.setItem(itemKey, value),
+        (itemKey) => storage.removeItem(itemKey),
+        key,
+      );
     } catch {
       return null;
     }

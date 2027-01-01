@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import type { Note } from "../../types/score";
 import { STARTER_CURRICULUM } from "../../learn/content";
 import { starsFor, type Exercise, type ExerciseCategory, type ExerciseLevel } from "./build";
@@ -10,11 +11,11 @@ export { CORE_EXERCISES, CORE_EXERCISE_IDS, coreExerciseById } from "./core";
 export { isFinalBossLesson } from "./fromLesson";
 
 export const EXERCISE_CATEGORIES: { id: ExerciseCategory; title: string; subtitle: string }[] = [
-  { id: "grooves", title: "Ritmos", subtitle: "Grooves" },
-  { id: "fills", title: "Viradas", subtitle: "Passagens" },
-  { id: "rudiments", title: "Mãozinhas", subtitle: "Rudimentos" },
-  { id: "feet", title: "Pezinhos", subtitle: "Pedais" },
-  { id: "songs", title: "Pegadas", subtitle: "Músicas" },
+  { id: "grooves", get title() { return translate("ritmos"); }, get subtitle() { return translate("grooves"); } },
+  { id: "fills", get title() { return translate("viradas"); }, get subtitle() { return translate("passagens"); } },
+  { id: "rudiments", get title() { return translate("maozinhas"); }, get subtitle() { return translate("rudimentos"); } },
+  { id: "feet", get title() { return translate("pezinhos"); }, get subtitle() { return translate("pedais"); } },
+  { id: "songs", get title() { return translate("pegadas"); }, get subtitle() { return translate("musicas_2"); } },
 ];
 
 const LEARN_EXERCISES = exercisesFromLearnCatalog(STARTER_CURRICULUM, CORE_EXERCISE_IDS);

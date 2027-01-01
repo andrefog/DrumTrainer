@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { STICKERS } from "../copy";
 import { defineModule } from "../factory";
 import { cell, layer } from "../patterns";
@@ -46,8 +47,8 @@ const nationChorus = [
 export const MODULE_0 = defineModule(
   {
     id: "m0",
-    title: "Primeiros Passos",
-    description: "Pulso, caixa, bumbo e o primeiro encontro com o kit.",
+    get title() { return translate("primeiros_passos"); },
+    get description() { return translate("pulso_caixa_bumbo_e_o_primeiro_encontro_com_o_kit"); },
     order: 1,
     unlockStickerId: null,
   },
@@ -58,8 +59,8 @@ export const MODULE_0 = defineModule(
     LEGACY_DRAFTS["c1-acentos"],
     {
       id: "m0-rlrl",
-      title: "Alternância de mãos RLRL no kit",
-      description: "Alterne D/E entre caixa e tons sem cruzar as baquetas.",
+      get title() { return translate("alternancia_de_maos_rlrl_no_kit"); },
+      get description() { return translate("alterne_d_e_entre_caixa_e_tons_sem_cruzar_as_baquetas"); },
       badge: "rlrl",
       bpmMin: 60,
       bpmTarget: 90,
@@ -68,8 +69,8 @@ export const MODULE_0 = defineModule(
     },
     {
       id: "pegada-we-will-rock-you",
-      title: "Pegada de Música: We Will Rock You — batida de palmas no kit",
-      description: "Bumbo-bumbo-caixa em colcheias: o stomp-stomp-clap, sem chimbal.",
+      get title() { return translate("pegada_de_musica_we_will_rock_you_batida_de_palmas_no_ki"); },
+      get description() { return translate("bumbo_bumbo_caixa_em_colcheias_o_stomp_stomp_clap_sem_ch"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 78,
@@ -79,8 +80,8 @@ export const MODULE_0 = defineModule(
     },
     {
       id: "kick-pulse-facil",
-      title: "Bumbo no pulso",
-      description: "Um bumbo em cada tempo. O pé marca o chão junto com o metrônomo.",
+      get title() { return translate("bumbo_no_pulso"); },
+      get description() { return translate("um_bumbo_em_cada_tempo_o_pe_marca_o_chao_junto_com_o_met"); },
       badge: "bumbo",
       stickerId: STICKERS.bumbo.id,
       bpmMin: 76,
@@ -90,9 +91,9 @@ export const MODULE_0 = defineModule(
     LEGACY_DRAFTS["c2-dupla"],
     {
       id: "kick-snare-facil",
-      title: "Bumbo e caixa em loop",
-      description: "Bumbo no 1 e no 3, caixa no 2 e no 4, sem chimbal ainda.",
-      badge: "independência",
+      get title() { return translate("bumbo_e_caixa_em_loop"); },
+      get description() { return translate("bumbo_no_1_e_no_3_caixa_no_2_e_no_4_sem_chimbal_ainda"); },
+      get badge() { return translate("independencia"); },
       bpmMin: 76,
       bpmTarget: 76,
       from: "kick-snare-facil",
@@ -100,8 +101,8 @@ export const MODULE_0 = defineModule(
     LEGACY_DRAFTS["c3-chimbal"],
     {
       id: "pegada-seven-nation-army",
-      title: "Pegada de Música: Seven Nation Army — bumbo marchado",
-      description: "Bumbo e surdo juntos em cada tempo; no refrão a caixa entra no 2 e no 4 com crash.",
+      get title() { return translate("pegada_de_musica_seven_nation_army_bumbo_marchado"); },
+      get description() { return translate("bumbo_e_surdo_juntos_em_cada_tempo_no_refrao_a_caixa_ent"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 120,

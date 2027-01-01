@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useRef, useState } from "react";
 import {
   bpmPresets,
@@ -66,7 +67,7 @@ export function BpmStepper({
       <button
         type="button"
         className="bpm-minus"
-        aria-label="Diminuir 5 BPM"
+        aria-label={translate("diminuir_5_bpm")}
         onClick={() => applyFelt(stepFelt(typedOrFelt(), -1))}
       >
         −
@@ -110,20 +111,20 @@ export function BpmStepper({
       <button
         type="button"
         className="bpm-plus"
-        aria-label="Aumentar 5 BPM"
+        aria-label={translate("aumentar_5_bpm")}
         onClick={() => applyFelt(stepFelt(typedOrFelt(), 1))}
       >
         +
       </button>
       {open ? (
-        <div className="bpm-presets" role="group" aria-label="Atalhos de BPM">
+        <div className="bpm-presets" role="group" aria-label={translate("atalhos_de_bpm")}>
           <button
             type="button"
             className={`bpm-preset-original${isOriginal ? " is-on" : ""}`}
             onPointerDown={(event) => event.preventDefault()}
             onClick={applyOriginal}
           >
-            ↺ Original ({originalBpm} BPM)
+            {translate("original")}{originalBpm} BPM)
           </button>
           <div className="bpm-preset-row">
             {presets.map((bpm) => (

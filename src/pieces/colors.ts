@@ -52,7 +52,7 @@ export function colorForLane(colors: PieceColors, lane: LaneId, open = false): s
 export type PieceColors = Record<PieceId, string>;
 export type ColorOverrides = Partial<Record<PieceId, string>>;
 
-export const COLOR_STORAGE_KEY = "drumtrainner.pieceColors.v1";
+export const COLOR_STORAGE_KEY = "drumtrainer.pieceColors.v1";
 
 export type ColorStorage = {
   getItem(key: string): string | null;

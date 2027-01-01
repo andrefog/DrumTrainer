@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { unlockMinStarsForMode } from "../engine/consistency";
 import type { ExperienceMode } from "../theme/types";
 import { lessonSong, piecesInSong } from "./chart";
@@ -24,12 +25,12 @@ export function curriculumIssues(units: readonly Unit[], lessons: readonly Lesso
   const unitIds = new Set<string>();
   const lessonIds = new Set<string>();
   for (const unit of units) {
-    if (unitIds.has(unit.id)) issues.push(`unidade duplicada: ${unit.id}`);
+    if (unitIds.has(unit.id)) issues.push(translate("unidade_duplicada", { v0: unit.id }));
     unitIds.add(unit.id);
-    if (!unit.title.trim()) issues.push(`unidade ${unit.id} sem título`);
+    if (!unit.title.trim()) issues.push(translate("unidade_sem_titulo", { v0: unit.id }));
   }
   for (const lesson of lessons) {
-    if (lessonIds.has(lesson.id)) issues.push(`lição duplicada: ${lesson.id}`);
+    if (lessonIds.has(lesson.id)) issues.push(translate("licao_duplicada", { v0: lesson.id }));
     lessonIds.add(lesson.id);
     issues.push(...lessonIssues(lesson));
   }
@@ -38,20 +39,20 @@ export function curriculumIssues(units: readonly Unit[], lessons: readonly Lesso
     for (const id of unit.lessonIds) {
       const lesson = lessons.find((item) => item.id === id);
       if (!lesson) {
-        issues.push(`unidade ${unit.id} cita a lição ausente ${id}`);
+        issues.push(translate("unidade_cita_a_licao_ausente", { v0: unit.id, id }));
         continue;
       }
-      if (lesson.unitId !== unit.id) issues.push(`lição ${id} está na unidade ${unit.id}, mas diz ${lesson.unitId}`);
+      if (lesson.unitId !== unit.id) issues.push(translate("licao_esta_na_unidade_mas_diz", { id, v1: unit.id, v2: lesson.unitId }));
       listed.add(id);
     }
   }
   for (const lesson of lessons) {
-    if (!listed.has(lesson.id)) issues.push(`lição ${lesson.id} não entra em nenhuma unidade`);
+    if (!listed.has(lesson.id)) issues.push(translate("licao_nao_entra_em_nenhuma_unidade", { v0: lesson.id }));
     for (const req of lesson.requires) {
-      if (!lessonIds.has(req)) issues.push(`lição ${lesson.id} exige a lição ausente ${req}`);
+      if (!lessonIds.has(req)) issues.push(translate("licao_exige_a_licao_ausente", { v0: lesson.id, req }));
     }
   }
-  if (cycles(lessons)) issues.push("ciclo nas exigências das lições");
+  if (cycles(lessons)) issues.push(translate("ciclo_nas_exigencias_das_licoes"));
   return issues;
 }
 
@@ -164,36 +165,36 @@ function clampStars(value: number): StarRating {
 
 function lessonIssues(lesson: Lesson): string[] {
   const issues: string[] = [];
-  if (!lesson.title.trim()) issues.push(`lição ${lesson.id} sem título`);
-  if (!lesson.badge.trim()) issues.push(`lição ${lesson.id}: medalha vazia`);
+  if (!lesson.title.trim()) issues.push(translate("licao_sem_titulo", { v0: lesson.id }));
+  if (!lesson.badge.trim()) issues.push(translate("licao_medalha_vazia", { v0: lesson.id }));
   if (!Number.isInteger(lesson.bars) || lesson.bars < 1 || lesson.bars > 16) {
-    issues.push(`lição ${lesson.id}: compassos fora de 1–16`);
+    issues.push(translate("licao_compassos_fora_de_1_16", { v0: lesson.id }));
   }
   if (!Number.isInteger(lesson.bpmMin) || !Number.isInteger(lesson.bpmTarget) || lesson.bpmMin < 40 || lesson.bpmTarget > 200) {
-    issues.push(`lição ${lesson.id}: BPM fora de 40–200`);
+    issues.push(translate("licao_bpm_fora_de_40_200", { v0: lesson.id }));
   }
   if (lesson.meter) {
     const [numerator, denominator] = lesson.meter;
-    if (!(numerator > 0) || !(denominator > 0)) issues.push(`lição ${lesson.id}: métrica inválida`);
+    if (!(numerator > 0) || !(denominator > 0)) issues.push(translate("licao_metrica_invalida", { v0: lesson.id }));
   }
-  if (lesson.bpmMin > lesson.bpmTarget) issues.push(`lição ${lesson.id}: bpm mínimo maior que o alvo`);
+  if (lesson.bpmMin > lesson.bpmTarget) issues.push(translate("licao_bpm_minimo_maior_que_o_alvo", { v0: lesson.id }));
   if (lesson.goal.minAccuracy !== STAR_RULES[lesson.goal.minStars]) {
-    issues.push(`lição ${lesson.id}: acerto mínimo não combina com as estrelas`);
+    issues.push(translate("licao_acerto_minimo_nao_combina_com_as_estrelas", { v0: lesson.id }));
   }
-  if (lesson.goal.passesAtTarget < 1) issues.push(`lição ${lesson.id}: passes no tempo alvo inválidos`);
+  if (lesson.goal.passesAtTarget < 1) issues.push(translate("licao_passes_no_tempo_alvo_invalidos", { v0: lesson.id }));
   if (lesson.chart.kind === "pattern" && lesson.chart.layers.length === 0) {
-    issues.push(`lição ${lesson.id}: padrão vazio`);
+    issues.push(translate("licao_padrao_vazio", { v0: lesson.id }));
   }
   if (issues.length) return issues;
   try {
     const song = lessonSong(lesson);
     const pieces = piecesInSong(song);
-    if (song.notes.length === 0) issues.push(`lição ${lesson.id}: partitura sem notas`);
+    if (song.notes.length === 0) issues.push(translate("licao_partitura_sem_notas", { v0: lesson.id }));
     if (pieces.join(",") !== lesson.pieces.join(",")) {
-      issues.push(`lição ${lesson.id}: peças ${lesson.pieces.join(",")} diferentes da partitura ${pieces.join(",")}`);
+      issues.push(translate("licao_pecas_diferentes_da_partitura", { v0: lesson.id, v1: lesson.pieces.join(","), v2: pieces.join(",") }));
     }
   } catch (error) {
-    issues.push(`lição ${lesson.id}: ${error instanceof Error ? error.message : "partitura inválida"}`);
+    issues.push(translate("licao_3", { v0: lesson.id, v1: error instanceof Error ? error.message : translate("partitura_invalida") }));
   }
   return issues;
 }

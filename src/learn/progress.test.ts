@@ -120,8 +120,8 @@ describe("progress store", () => {
     expect(broken.record("c1-pulso", summary(1, 0, 0), 60).ok).toBe(false);
     storage.set(LEARN_STORAGE_KEY, JSON.stringify({ version: 2, players: [] }));
     expect(new ProgressStore({ storage }).players()).toEqual([]);
-    expect(learnLocalStorage.get("drumtrainner.learn.missing")).toBeNull();
-    expect(() => learnLocalStorage.set("drumtrainner.learn.missing", "1")).not.toThrow();
+    expect(learnLocalStorage.get("drumtrainer.learn.missing")).toBeNull();
+    expect(() => learnLocalStorage.set("drumtrainer.learn.missing", "1")).not.toThrow();
   });
 
   it("builds a kit the screen can call without a DOM", () => {
