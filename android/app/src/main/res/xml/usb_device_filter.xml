@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- USB Audio class (1) / MIDIStreaming subclass (3): Alesis Nitro Pro and standard class-compliant USB-MIDI kits -->
+    <usb-device class="1" subclass="3" />
+</resources>

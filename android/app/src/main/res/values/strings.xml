@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">DrumTrainer</string>
+    <string name="title_activity_main">DrumTrainer</string>
+    <string name="package_name">com.fogsoft.drumtrainer</string>
+    <string name="custom_url_scheme">com.fogsoft.drumtrainer</string>
+</resources>
