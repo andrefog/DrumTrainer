@@ -16,6 +16,14 @@ import { CrosstalkFilter } from "./crosstalk";
 import type { InputSource } from "./hitAudio";
 import { detectKitProfile } from "./kitProfile";
 import { PadMap, browserMidiStorage, type MidiStatus } from "./midiMap";
+import type {
+  MidiMessageItem,
+  MidiTransport,
+  MidiTransportId,
+  MidiTransportStats,
+  NativeMidiMode,
+} from "./midiTransport";
+import { isNativeMidiAvailable, NativeMidiTransport } from "./nativeMidiTransport";
 
 export type MidiDevice = { id: string; name: string; manufacturer: string };
 
@@ -225,6 +233,7 @@ export type InputListeners = {
   onMap?: () => void;
   onLearn?: (piece: PieceId | null) => void;
   onKind?: (kind: InputKind) => void;
+  onTransport?: (transportId: MidiTransportId) => void;
 };
 
 export class InputHub {
@@ -270,6 +279,8 @@ export class InputHub {
   private _curMidiPlaying = false;
   private clock: AudioClock;
   private judge: HitJudge;
+  /** Optional native MIDI transport (e.g., Capacitor Android USB Host / MidiManager). Null on standard Web. */
+  private nativeTransport: MidiTransport | null = null;
 
   private readonly _dispatchParsedMidiMessage = (status: number, d1: number, d2: number) => {
     const cmd = status & 0xf0;
@@ -297,26 +308,160 @@ export class InputHub {
     );
   };
 
-  constructor(clock: AudioClock, judge: HitJudge) {
+  constructor(
+    clock: AudioClock,
+    judge: HitJudge,
+    options?: {
+      /** Override native transport (for tests or future platform bridges). Pass `null` to force Web MIDI. */
+      nativeTransport?: MidiTransport | null;
+      /** Initial Android native mode when auto-creating `NativeMidiTransport`. */
+      nativeMode?: NativeMidiMode;
+    },
+  ) {
     this.clock = clock;
     this.judge = judge;
     this.pads.load();
     this.bindings = new BindingStore(browserMidiStorage);
     if (!this.bindings.saved && this.pads.learned.length) this.bindings.replace(bookFromLegacy(this.pads.learned));
+
+    if (options && "nativeTransport" in options) {
+      this.nativeTransport = options.nativeTransport ?? null;
+    } else if (isNativeMidiAvailable()) {
+      this.nativeTransport = new NativeMidiTransport(
+        {
+          onBatch: (messages, packetBytes) => this.receiveMidiBatch(messages, packetBytes),
+          onDevices: (devices, selectedId) => {
+            this.selectedId = selectedId;
+            const active = devices.find((d) => d.id === selectedId);
+            this.presetId = active
+              ? detectKitProfile({ name: active.name, manufacturer: active.manufacturer })
+              : "generic";
+            this.listeners.onDevices?.(devices, selectedId);
+          },
+          onStatus: (status, errorDetail) => {
+            this.status = status;
+            this.midiError = errorDetail ?? null;
+            this.listeners.onStatus?.(status, this.midiError);
+            this.listeners.onTransport?.(this.getMidiTransportId());
+          },
+          onMonitor: (text) => this.listeners.onMidiMonitor?.(text),
+        },
+        { initialMode: options?.nativeMode ?? "usb-raw" },
+      );
+    }
+  }
+
+  /** Active MIDI transport identifier (`"web-midi" | "android-usb-raw" | "android-midi-manager" | "ios-coremidi"`). */
+  getMidiTransportId(): MidiTransportId {
+    return this.nativeTransport ? this.nativeTransport.id : "web-midi";
+  }
+
+  /** True when using a native platform plugin instead of browser Web MIDI. */
+  isNativeMidiActive(): boolean {
+    return this.nativeTransport !== null;
+  }
+
+  /** Current native Android engine mode, or `null` when running on standard Web MIDI. */
+  getNativeMidiMode(): NativeMidiMode | null {
+    return this.nativeTransport?.getMode?.() ?? null;
+  }
+
+  /** Switch native Android MIDI mode (`"usb-raw"` vs `"midi-manager"`) at runtime, closing the previous mode cleanly. */
+  async setNativeMidiMode(mode: NativeMidiMode): Promise<boolean> {
+    if (!this.nativeTransport?.setMode) return false;
+    this.crosstalk.reset();
+    const ok = await this.nativeTransport.setMode(mode);
+    this.syncNativeTransportSnapshot();
+    this.listeners.onTransport?.(this.getMidiTransportId());
+    return ok;
+  }
+
+  /** Pull fresh low-level native transport diagnostics (Kotlin AtomicLong counters). */
+  async getNativeMidiStats(): Promise<MidiTransportStats | null> {
+    if (!this.nativeTransport?.getStats) return null;
+    return this.nativeTransport.getStats();
+  }
+
+  /** Synchronous cached copy of the last fetched native transport diagnostics. */
+  getCachedNativeMidiStats(): MidiTransportStats | null {
+    return this.nativeTransport?.getLastStats?.() ?? null;
+  }
+
+  /** Reset native Kotlin atomic diagnostics counters (called at the start of a new Trace recording). */
+  async resetNativeMidiStats(): Promise<void> {
+    if (!this.nativeTransport?.resetStats) return;
+    await this.nativeTransport.resetStats();
+  }
+
+  /**
+   * Process a batch of decoded MIDI messages delivered by any `MidiTransport`
+   * (e.g., all simultaneous chord notes extracted from a single Android USB bulkTransfer).
+   */
+  receiveMidiBatch(messages: readonly MidiMessageItem[], packetBytes?: number) {
+    const count = messages.length;
+    if (count === 0) return;
+    const tracing = hitTrace.isRecording();
+    const isPlaying = tracing ? this.isActivelyPlaying() : false;
+
+    for (let i = 0; i < count; i++) {
+      const msg = messages[i];
+      const status = msg.status;
+      const d1 = msg.data1;
+      const d2 = msg.data2;
+      const cmd = status & 0xf0;
+      if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) {
+        if (tracing) hitTrace.recordNonNoteOnMidi("noteOff", isPlaying, status);
+        continue;
+      }
+      if (cmd !== 0x90) {
+        if (tracing) {
+          hitTrace.recordNonNoteOnMidi(cmd === 0xb0 && d1 === 4 ? "cc4" : "other", isPlaying, status);
+        }
+        continue;
+      }
+      this._handleMidiNoteOn(status, d1, d2, msg.timestampMs, tracing, isPlaying);
+    }
+
+    if (tracing) {
+      hitTrace.recordMidiPacketMeta(packetBytes ?? count * 3, count, isPlaying);
+    }
+  }
+
+  private syncNativeTransportSnapshot() {
+    if (!this.nativeTransport) return;
+    this.status = this.nativeTransport.getStatus();
+    this.midiError = this.nativeTransport.getError();
+    this.selectedId = this.nativeTransport.getSelectedDeviceId();
+    const active = this.nativeTransport.getActiveDeviceInfo();
+    this.presetId = active
+      ? detectKitProfile({ name: active.name, manufacturer: active.manufacturer })
+      : "generic";
   }
 
   async init() {
     this._bindKeyboard();
     this._pollPads();
-    this._watchMidiPermission();
+    if (!this.nativeTransport) {
+      this._watchMidiPermission();
+    }
     await this.initMidi();
   }
 
   /**
-   * Request Web MIDI access (`sysex: false` always) and attach input ports in separate try/catch blocks
-   * so port-attachment errors or non-permission failures are never misreported as "Permissão MIDI negada".
+   * Request MIDI access: delegates to `NativeMidiTransport` inside the Capacitor Android shell,
+   * or uses browser Web MIDI (`sysex: false` always) on Web with separate try/catch blocks
+   * so port-attachment errors are never misreported as "Permissão MIDI negada".
    */
   async initMidi(force = false): Promise<boolean> {
+    if (this.nativeTransport) {
+      this.unsupported = false;
+      this.denied = false;
+      const ok = force ? await this.nativeTransport.reconnect() : await this.nativeTransport.init(false);
+      this.syncNativeTransportSnapshot();
+      this.listeners.onTransport?.(this.getMidiTransportId());
+      return ok;
+    }
+
     if (typeof navigator === "undefined" || typeof navigator.requestMIDIAccess !== "function") {
       this.unsupported = true;
       this.denied = false;
@@ -447,6 +592,11 @@ export class InputHub {
   }
 
   async refreshDevices() {
+    if (this.nativeTransport) {
+      await this.nativeTransport.refreshDevices();
+      this.syncNativeTransportSnapshot();
+      return;
+    }
     if (this.midiAccess && this.status !== "denied" && this.status !== "error") {
       try {
         await this._populateDevices();
@@ -573,6 +723,11 @@ export class InputHub {
   }
 
   async selectDevice(id: string): Promise<boolean> {
+    if (this.nativeTransport) {
+      const ok = await this.nativeTransport.selectDevice(id);
+      this.syncNativeTransportSnapshot();
+      return ok;
+    }
     const gen = ++this.selectGen;
     this.detach();
     this.selectedId = "";

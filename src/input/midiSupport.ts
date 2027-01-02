@@ -1,3 +1,5 @@
+import { isNativeMidiAvailable } from "./nativeMidiTransport";
+
 /**
  * Pure Web MIDI compatibility detection.
  * Callers may inject a fake environment so unit tests do not depend on the host browser.
@@ -20,6 +22,7 @@ export type MidiSupportEnv = {
   maxTouchPoints?: number;
   isSecureContext?: boolean;
   hasRequestMIDIAccess?: boolean;
+  hasNativeMidi?: boolean;
 };
 
 const IOS_UA = /iPhone|iPad|iPod/i;
@@ -36,6 +39,7 @@ function readLiveEnv(): Required<MidiSupportEnv> {
     // Node/test hosts have no window; treat them as a secure context so UA rules still apply.
     isSecureContext: hasWindow ? window.isSecureContext !== false : true,
     hasRequestMIDIAccess: typeof nav?.requestMIDIAccess === "function",
+    hasNativeMidi: isNativeMidiAvailable(),
   };
 }
 
@@ -48,6 +52,7 @@ function resolveEnv(env?: MidiSupportEnv): Required<MidiSupportEnv> {
     maxTouchPoints: env.maxTouchPoints ?? live.maxTouchPoints,
     isSecureContext: env.isSecureContext ?? live.isSecureContext,
     hasRequestMIDIAccess: env.hasRequestMIDIAccess ?? live.hasRequestMIDIAccess,
+    hasNativeMidi: env.hasNativeMidi ?? live.hasNativeMidi,
   };
 }
 
@@ -77,6 +82,9 @@ export function isSafariDesktopMac(userAgent: string, platform: string, maxTouch
 export function detectMidiSupport(env?: MidiSupportEnv): MidiSupportState {
   const resolved = resolveEnv(env);
 
+  if (resolved.hasNativeMidi) {
+    return { status: "supported" };
+  }
   if (!resolved.isSecureContext) {
     return { status: "insecure_context" };
   }
