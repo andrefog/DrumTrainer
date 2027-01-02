@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import type { TourDefinition } from "../types";
 
 /**
@@ -5,17 +6,17 @@ import type { TourDefinition } from "../types";
  */
 export const STUDIO_LIBRARY_TOUR: TourDefinition = {
   id: "studio-library",
-  label: "Tour da Biblioteca do Estúdio",
+  get label() { return translate("tour_da_biblioteca_do_estudio"); },
   steps: [
     {
       id: "studio-lib-create",
       target: "studio-lib-create",
       placement: "bottom",
       copy: {
-        title: "Criar Nova Música",
-        body: "Clique aqui para abrir um rascunho em branco no Editor e criar seu próprio groove, virada ou exercício do zero.",
-        kidsTitle: "Criar Batida Nova 🥁",
-        kidsBody: "Aperte o botão + para inventar sua própria música de bateria do zero!",
+        get title() { return translate("criar_nova_musica"); },
+        get body() { return translate("clique_aqui_para_abrir_um_rascunho_em_branco_no_editor_e"); },
+        get kidsTitle() { return translate("criar_batida_nova"); },
+        get kidsBody() { return translate("aperte_o_botao_para_inventar_sua_propria_musica_de_bater"); },
       },
     },
     {
@@ -23,10 +24,10 @@ export const STUDIO_LIBRARY_TOUR: TourDefinition = {
       target: "studio-lib-import",
       placement: "bottom",
       copy: {
-        title: "Importar Arquivos e Partituras",
-        body: "Importe charts nos formatos .json, .mid e .musicxml, ou tire foto de uma partitura de bateria para converter automaticamente com IA.",
-        kidsTitle: "Trazer Músicas de Fora 📂",
-        kidsBody: "Aqui você pode importar arquivos de música ou até fotos de partitura para tocar no app!",
+        get title() { return translate("importar_arquivos_e_partituras"); },
+        get body() { return translate("importe_charts_nos_formatos_json_mid_e_musicxml_ou_tire_"); },
+        get kidsTitle() { return translate("trazer_musicas_de_fora"); },
+        get kidsBody() { return translate("aqui_voce_pode_importar_arquivos_de_musica_ou_ate_fotos_"); },
       },
     },
     {
@@ -34,10 +35,10 @@ export const STUDIO_LIBRARY_TOUR: TourDefinition = {
       target: "studio-lib-filters",
       placement: "bottom",
       copy: {
-        title: "Filtros da Biblioteca",
-        body: "Filtre rapidamente entre Todas, Minhas criações, músicas Ajustadas a partir de outras faixas e músicas Públicas de outros perfis.",
-        kidsTitle: "Escolher o que Ver 🔍",
-        kidsBody: "Use estas abinhas para encontrar suas músicas ou músicas públicas de outros perfis.",
+        get title() { return translate("filtros_da_biblioteca"); },
+        get body() { return translate("filtre_rapidamente_entre_todas_minhas_criacoes_musicas_a"); },
+        get kidsTitle() { return translate("escolher_o_que_ver"); },
+        get kidsBody() { return translate("use_estas_abinhas_para_encontrar_suas_musicas_ou_musicas"); },
       },
     },
     {
@@ -45,10 +46,10 @@ export const STUDIO_LIBRARY_TOUR: TourDefinition = {
       target: "studio-lib-list",
       placement: "top",
       copy: {
-        title: "Suas Músicas e Permissões",
-        body: "Nas suas próprias músicas você pode tocar, editar, alternar Privada/Pública, exportar e excluir. Em músicas oficiais ou públicas de outros perfis, o botão de cópia cria um fork seu (Copy-on-Save) sem alterar o original.",
-        kidsTitle: "Cartões das Músicas 🎵",
-        kidsBody: "Aqui você dá Play, treina em loop ou faz uma cópia sua para mudar as batidas sem estragar a original!",
+        get title() { return translate("suas_musicas_e_permissoes"); },
+        get body() { return translate("nas_suas_proprias_musicas_voce_pode_tocar_editar_alterna"); },
+        get kidsTitle() { return translate("cartoes_das_musicas"); },
+        get kidsBody() { return translate("aqui_voce_da_play_treina_em_loop_ou_faz_uma_copia_sua_pa"); },
       },
     },
   ],

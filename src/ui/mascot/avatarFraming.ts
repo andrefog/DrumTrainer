@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 /**
  * Shared avatar/mascot framing normalizer.
  *
@@ -157,7 +158,7 @@ export async function normalizeAvatarImageBlob(
     readCanvas.width = srcWidth;
     readCanvas.height = srcHeight;
     const readCtx = readCanvas.getContext("2d", { willReadFrequently: true });
-    if (!readCtx) throw new Error("Canvas 2D context unavailable");
+    if (!readCtx) throw new Error(translate("canvas_2d_context_unavailable"));
     readCtx.drawImage(source.drawable, 0, 0, srcWidth, srcHeight);
 
     const imageData = readCtx.getImageData(0, 0, srcWidth, srcHeight);
@@ -182,7 +183,7 @@ export async function normalizeAvatarImageBlob(
     outCanvas.width = framing.canvasSize;
     outCanvas.height = framing.canvasSize;
     const outCtx = outCanvas.getContext("2d");
-    if (!outCtx) throw new Error("Canvas 2D context unavailable");
+    if (!outCtx) throw new Error(translate("canvas_2d_context_unavailable"));
 
     outCtx.clearRect(0, 0, framing.canvasSize, framing.canvasSize);
     outCtx.imageSmoothingEnabled = true;

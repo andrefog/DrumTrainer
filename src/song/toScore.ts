@@ -1,6 +1,8 @@
+import { translate } from "../i18n/runtime";
 import { isFootPiece } from "../notation/sticking";
 import type { Note, Score, Section, SectionKind } from "../types/score";
 import { laneToPiece } from "./lanes";
+import { songNoteDynamic } from "../import/noteDynamics";
 import { normalizeTempoMap, quartersPerBar, splitQuarter, beatAtMusicalSeconds } from "./time";
 import type { Song } from "./types";
 
@@ -29,12 +31,14 @@ export function songToScore(song: Song): Score {
     const { bar, t } = splitQuarter(quarter, bpb);
     if (bar < 0) continue;
     const piece = laneToPiece(note.lane, note.flags);
+    const dynamic = songNoteDynamic(note);
     const out: Note = {
       bar,
       t,
       piece,
       vel: note.velocity,
     };
+    if (dynamic !== "normal") out.dynamic = dynamic;
     if (!isFootPiece(piece)) {
       if (note.hand) out.hand = note.hand;
       if (note.graceHand) out.graceHand = note.graceHand;
@@ -61,7 +65,7 @@ function toSections(song: Song, bpb: number, lastBar: number): Section[] {
   const end = Math.max(lastBar + 1, 1);
   const named = (song.sections ?? [])
     .map((section) => ({
-      name: section.name.replace(/^section\s+/i, "").trim() || "Seção",
+      name: section.name.replace(/^section\s+/i, "").trim() || translate("secao"),
       bar: Math.max(0, splitQuarter(section.tick / song.resolution, bpb).bar),
     }))
     .filter((section) => section.bar < end)
@@ -74,7 +78,7 @@ function toSections(song: Song, bpb: number, lastBar: number): Section[] {
     else points.push(section);
   }
   if (!points.length || points[0].bar > 0) {
-    points.unshift({ bar: 0, name: song.title || "Música" });
+    points.unshift({ bar: 0, name: song.title || translate("musica") });
   }
 
   return points.map((point, index) => {

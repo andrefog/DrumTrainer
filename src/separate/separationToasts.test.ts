@@ -29,8 +29,8 @@ describe("on-demand separation flow & PT-BR toasts", () => {
     expect(outcome).toBe("done");
     expect(applied).toEqual([["drums", "vocals", "bass", "other"]]);
     expect(toasts).toEqual([
-      { tone: "info", text: SEPARATION_START_TOAST },
-      { tone: "success", text: SEPARATION_DONE_TOAST },
+      { tone: "info", text: SEPARATION_START_TOAST() },
+      { tone: "success", text: SEPARATION_DONE_TOAST() },
     ]);
   });
 
@@ -62,8 +62,8 @@ describe("on-demand separation flow & PT-BR toasts", () => {
 
     expect(outcome).toBe("cancelled");
     expect(toasts).toEqual([
-      { tone: "info", text: SEPARATION_START_TOAST },
-      { tone: "info", text: SEPARATION_CANCELLED_TOAST },
+      { tone: "info", text: SEPARATION_START_TOAST() },
+      { tone: "info", text: SEPARATION_CANCELLED_TOAST() },
     ]);
   });
 
@@ -81,7 +81,7 @@ describe("on-demand separation flow & PT-BR toasts", () => {
 
     expect(outcome).toBe("error");
     expect(toasts).toEqual([
-      { tone: "info", text: SEPARATION_START_TOAST },
+      { tone: "info", text: SEPARATION_START_TOAST() },
       { tone: "error", text: separationErrorToast("Sem memória disponível") },
     ]);
   });

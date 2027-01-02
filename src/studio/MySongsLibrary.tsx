@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ThemeBackdrop } from "../theme/ThemeBackdrop";
 import { useTheme } from "../theme/useTheme";
@@ -32,10 +33,10 @@ import {
 } from "./types";
 
 const FILTERS: ReadonlyArray<{ id: LibraryFilter; label: string }> = [
-  { id: "all", label: "Todas" },
-  { id: "mine", label: "Minhas criações" },
-  { id: "adjusted", label: "Ajustadas" },
-  { id: "public-others", label: "Públicas (outros perfis)" },
+  { id: "all", get label() { return translate("todas"); } },
+  { id: "mine", get label() { return translate("minhas_criacoes"); } },
+  { id: "adjusted", get label() { return translate("ajustadas"); } },
+  { id: "public-others", get label() { return translate("publicas_outros_perfis"); } },
 ];
 
 type Props = {
@@ -131,10 +132,10 @@ export function MySongsLibrary({
     <div className="studio-screen studio-library" data-screen="studio-library" data-experience-mode={experienceMode}>
       <ThemeBackdrop theme={theme} variant="gameplay" />
       <header className="studio-top">
-        <button type="button" className="studio-btn studio-icon-btn" aria-label="Voltar" title="Voltar" onClick={onClose}>
+        <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("voltar")} title={translate("voltar")} onClick={onClose}>
           <BackIcon />
         </button>
-        <h1>{isKids ? "Minhas Músicas" : "Estúdio · Minhas Músicas"}</h1>
+        <h1>{isKids ? translate("minhas_musicas") : translate("estudio_minhas_musicas")}</h1>
         <div className="studio-top-help">
           <TourHelpButton tourId="studio-library" />
         </div>
@@ -145,8 +146,8 @@ export function MySongsLibrary({
           type="button"
           className="studio-btn studio-icon-btn is-primary"
           data-tour="studio-lib-create"
-          aria-label="Adicionar música"
-          title="Adicionar música"
+          aria-label={translate("adicionar_musica")}
+          title={translate("adicionar_musica")}
           onClick={onCreate}
         >
           <PlusIcon />
@@ -154,7 +155,7 @@ export function MySongsLibrary({
         <button
           type="button"
           className="studio-btn studio-icon-btn"
-          aria-label="Editar"
+          aria-label={translate("editar")}
           title={editState.title}
           disabled={!editState.enabled}
           onClick={editSelected}
@@ -162,20 +163,20 @@ export function MySongsLibrary({
           <PencilIcon />
         </button>
         <div className="studio-import-group" data-tour="studio-lib-import">
-          <button type="button" className="studio-btn studio-icon-btn" aria-label="Importar" title="Importar" onClick={() => fileRef.current?.click()}>
+          <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("importar")} title={translate("importar")} onClick={() => fileRef.current?.click()}>
             <ImportIcon />
           </button>
           <button type="button" className="studio-btn" onClick={openImageImport}>
-            Importar imagem de partitura
+            {translate("importar_imagem_de_partitura")}
           </button>
           <button type="button" className="studio-btn" onClick={() => setKeyModalOpen(true)}>
-            Configurar chave
+            {translate("configurar_chave")}
           </button>
           <label className="studio-inline studio-import-visibility">
-            <span>Importar como</span>
+            <span>{translate("importar_como")}</span>
             <select value={importVisibility} onChange={(event) => setImportVisibility(event.target.value as SongVisibility)}>
-              <option value="private">Privada</option>
-              <option value="public">Pública</option>
+              <option value="private">{translate("privada")}</option>
+              <option value="public">{translate("publica")}</option>
             </select>
           </label>
         </div>
@@ -203,7 +204,7 @@ export function MySongsLibrary({
         />
       </div>
 
-      <div className="studio-filters" role="tablist" aria-label="Filtros de Minhas Músicas" data-tour="studio-lib-filters">
+      <div className="studio-filters" role="tablist" aria-label={translate("filtros_de_minhas_musicas")} data-tour="studio-lib-filters">
         {FILTERS.map((item) => (
           <button
             key={item.id}
@@ -228,7 +229,7 @@ export function MySongsLibrary({
         {visible.length === 0 ? (
           filter === "public-others" ? (
             <div className="studio-empty-state is-public-empty" role="status">
-              <p className="studio-empty-copy">Não há publicações dos outros usuários desse dispositivo</p>
+              <p className="studio-empty-copy">{translate("nao_ha_publicacoes_dos_outros_usuarios_desse_dispositivo")}</p>
             </div>
           ) : (
             <div className="studio-empty-state" role="status">
@@ -236,16 +237,16 @@ export function MySongsLibrary({
                 <NoteIcon size={28} />
               </span>
               <p className="studio-empty-copy">
-                Nenhuma música salva ainda. Crie do zero, edite uma música do jogo ou importe um arquivo.
+                {translate("nenhuma_musica_salva_ainda_crie_do_zero_edite_uma_musica")}
               </p>
               <div className="studio-empty-actions">
                 <button type="button" className="studio-btn is-primary" onClick={onCreate}>
                   <PlusIcon />
-                  <span>Nova música</span>
+                  <span>{translate("nova_musica")}</span>
                 </button>
                 <button type="button" className="studio-btn" onClick={() => fileRef.current?.click()}>
                   <ImportIcon />
-                  <span>Importar JSON</span>
+                  <span>{translate("importar_json")}</span>
                 </button>
               </div>
             </div>
@@ -281,13 +282,13 @@ export function MySongsLibrary({
       ) : null}
 
       {pendingDelete ? (
-        <div className="studio-confirm" role="dialog" aria-label="Confirmar exclusão">
-          <p>Excluir “{pendingDelete.title}”? Esta ação não pode ser desfeita.</p>
+        <div className="studio-confirm" role="dialog" aria-label={translate("confirmar_exclusao")}>
+          <p>{translate("excluir_2")}{pendingDelete.title}{translate("esta_acao_nao_pode_ser_desfeita")}</p>
           <button
             type="button"
             className="studio-btn studio-icon-btn is-danger"
-            aria-label="Excluir"
-            title="Excluir"
+            aria-label={translate("excluir")}
+            title={translate("excluir")}
             onClick={() => {
               onDelete(pendingDelete);
               setPendingDelete(null);
@@ -296,7 +297,7 @@ export function MySongsLibrary({
             <TrashIcon />
           </button>
           <button type="button" className="studio-btn" onClick={() => setPendingDelete(null)}>
-            Cancelar
+            {translate("cancelar")}
           </button>
         </div>
       ) : null}
@@ -333,47 +334,47 @@ function SongCard({
         <input
           type="checkbox"
           checked={selected}
-          aria-label={`Selecionar ${song.title}`}
-          title={`Selecionar ${song.title}`}
+          aria-label={translate("selecionar_2", { v0: song.title })}
+          title={translate("selecionar_2", { v0: song.title })}
           onChange={onToggleSelected}
         />
-        <span>Selecionar</span>
+        <span>{translate("selecionar")}</span>
       </label>
       <h3>{song.title}</h3>
       <p className="studio-card-meta">
-        {song.bpm} BPM · {song.barCount} {song.barCount === 1 ? "compasso" : "compassos"}
+        {song.bpm} {translate("bpm_3")} {song.barCount} {song.barCount === 1 ? translate("compasso") : translate("compassos")}
       </p>
       <p className="studio-badges">
-        {song.origin ? <span className="studio-badge">{ORIGIN_LABELS[song.origin]}</span> : <span className="studio-badge">Oficial</span>}
-        <span className="studio-badge">{song.visibility === "public" ? "Pública" : "Privada"}</span>
+        {song.origin ? <span className="studio-badge">{ORIGIN_LABELS[song.origin]}</span> : <span className="studio-badge">{translate("oficial")}</span>}
+        <span className="studio-badge">{song.visibility === "public" ? translate("publica") : translate("privada")}</span>
         {ownedByOther ? <span className="studio-badge">de {song.ownerName}</span> : null}
       </p>
       {song.sourceSongId ? (
         <p className="studio-source">
-          Baseada em {song.sourceTitle || song.sourceOwnerNameSnapshot || "outra música"}
+          {translate("baseada_em")} {song.sourceTitle || song.sourceOwnerNameSnapshot || translate("outra_musica")}
           {song.sourceOwnerNameSnapshot ? ` · ${song.sourceOwnerNameSnapshot}` : ""}
         </p>
       ) : null}
       <div className="studio-card-actions">
-        <button type="button" className="studio-btn studio-icon-btn" aria-label="Tocar" title="Tocar" onClick={() => onPlay(song, false)}>
+        <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("tocar")} title={translate("tocar")} onClick={() => onPlay(song, false)}>
           <PlayIcon />
         </button>
-        <button type="button" className="studio-btn studio-icon-btn" aria-label="Treinar em loop" title="Treinar em loop" onClick={() => onPlay(song, true)}>
+        <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("treinar_em_loop")} title={translate("treinar_em_loop")} onClick={() => onPlay(song, true)}>
           <LoopIcon size={18} />
         </button>
         {editMode ? (
           <button
             type="button"
             className="studio-btn studio-icon-btn"
-            aria-label={editMode === "fork" ? "Editar cópia" : "Editar"}
-            title={editMode === "fork" ? "Editar cópia" : "Editar"}
+            aria-label={editMode === "fork" ? translate("editar_copia") : translate("editar")}
+            title={editMode === "fork" ? translate("editar_copia") : translate("editar")}
             onClick={() => (editMode === "fork" ? onFork(song) : onEdit(song))}
           >
             {editMode === "fork" ? <CopyEditIcon /> : <PencilIcon />}
           </button>
         ) : null}
         {canExportSong(profile, song) ? (
-          <button type="button" className="studio-btn studio-icon-btn" aria-label="Exportar JSON" title="Exportar JSON" onClick={() => downloadChart(song.chart)}>
+          <button type="button" className="studio-btn studio-icon-btn" aria-label={translate("exportar_json")} title={translate("exportar_json")} onClick={() => downloadChart(song.chart)}>
             <ExportIcon />
           </button>
         ) : null}
@@ -382,7 +383,7 @@ function SongCard({
             <button type="button" className="studio-btn" onClick={() => onToggleVisibility(song)}>
               Alternar Privada/Pública
             </button>
-            <button type="button" className="studio-btn studio-icon-btn is-danger" aria-label="Excluir" title="Excluir" onClick={onDelete}>
+            <button type="button" className="studio-btn studio-icon-btn is-danger" aria-label={translate("excluir")} title={translate("excluir")} onClick={onDelete}>
               <TrashIcon />
             </button>
           </>

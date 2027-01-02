@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { CSSProperties } from "react";
 import { starsFor } from "../learn/stars";
 
@@ -12,11 +13,11 @@ export function clampRainbowPosition(accuracy: number): number {
 
 export function kidsBandFeedback(accuracy: number): { band: 1 | 2 | 3 | 4 | 5; message: string } {
   const safe = Number.isFinite(accuracy) ? Math.max(0, Math.min(100, accuracy)) : 0;
-  if (safe >= 85) return { band: 5, message: "Arrasou no ritmo!" };
-  if (safe >= 68) return { band: 4, message: "Mandou super bem!" };
-  if (safe >= 50) return { band: 3, message: "Boa! Já está pegando o jeito!" };
-  if (safe >= 30) return { band: 2, message: "Bom começo! Vamos tentar de novo?" };
-  return { band: 1, message: "Treinar devagarinho deixa craque!" };
+  if (safe >= 85) return { band: 5, message: translate("arrasou_no_ritmo") };
+  if (safe >= 68) return { band: 4, message: translate("mandou_super_bem") };
+  if (safe >= 50) return { band: 3, message: translate("boa_ja_esta_pegando_o_jeito") };
+  if (safe >= 30) return { band: 2, message: translate("bom_comeco_vamos_tentar_de_novo") };
+  return { band: 1, message: translate("treinar_devagarinho_deixa_craque") };
 }
 
 export function SummaryKidsRainbowBar({
@@ -42,7 +43,7 @@ export function SummaryKidsRainbowBar({
     <div className="summary-kids-hero" data-kids-rainbow="1">
       <div
         className="summary-kids-stars"
-        aria-label={`${stars} de 3 estrelas`}
+        aria-label={translate("de_3_estrelas", { stars })}
         data-kids-stars={stars}
       >
         {[1, 2, 3].map((idx) => (
@@ -64,8 +65,8 @@ export function SummaryKidsRainbowBar({
         role="img"
         aria-label={
           previousBestAccuracy != null
-            ? "Medidor visual do seu ritmo comparado com sua melhor marca anterior"
-            : "Medidor visual do seu ritmo"
+            ? translate("medidor_visual_do_seu_ritmo_comparado_com_sua_melhor_mar")
+            : translate("medidor_visual_do_seu_ritmo")
         }
       >
         {bestPos != null ? (
@@ -73,7 +74,7 @@ export function SummaryKidsRainbowBar({
             className={`summary-rainbow-flag${flagNearPointer ? " is-lifted" : ""}`}
             style={{ left: `${bestPos}%` }}
             data-rainbow-flag="1"
-            title="Sua melhor marca anterior"
+            title={translate("sua_melhor_marca_anterior")}
           >
             <svg viewBox="0 0 22 24" className="summary-rainbow-flag-icon" aria-hidden="true">
               <line x1="4" y1="2" x2="4" y2="23" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />

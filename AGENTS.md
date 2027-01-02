@@ -27,7 +27,7 @@ Every screen in DrumTrainer MUST follow the **Display Priority Budget** architec
 
 ### Language & Code Conventions
 - Code, types, filenames, and technical comments: **English**.
-- Visible UI text and `aria-label` copy: **PT-BR**.
+- No hardcoded user-visible text. Every new string (including `aria-label` and `title`) goes through the i18n catalogs and is translated into all 8 languages (`pt-BR`, `pt-PT`, `en`, `es`, `fr`, `de`, `ja`, `zh-Hans`) in the same change, with English as the fallback. Internal IDs used in comparisons must never be translated text. Home/first launch uses the device locale and falls back to English. A profile may choose a different language that applies only inside that profile.
 - Audio timing and previews must use `AudioContext.currentTime` with lookahead scheduling (never `setInterval` or `Date.now()`).
 
 ### Engineering Quality & Performance
@@ -39,12 +39,35 @@ Every screen in DrumTrainer MUST follow the **Display Priority Budget** architec
   1. Verify that the chosen design follows security best practices (input validation, least privilege, no sensitive data leakage, safe serialization/transport).
   2. Actively search online for known CVEs, security advisories, breaches, or exploits affecting the component, library, or version before adopting or shipping it, and avoid or remediate any flagged package/pattern.
 
-### Git Workflow (`rodar o git`)
-Whenever the user asks to run git for pending changes, ALWAYS execute this exact sequence:
-1. Create a new descriptive branch from `main` (`git checkout -b <type>/<short-slug>`).
-2. Stage and commit the changes on the new branch.
-3. Push the new branch to `origin` (`git push -u origin <branch>`).
-4. Switch back to `main`, merge the branch (`git merge --no-ff <branch>`), and push `main` to `origin`.
+### Versioning
+- `package.json` is the single source of truth for the app version. Vite injects it at build time (`src/buildInfo.ts`); never hardcode it elsewhere in the code.
+- Starting from `1.0.0`:
+  - Every fix increments the last number (`1.0.0` → `1.0.1`).
+  - Every new feature increments the middle number and resets the last to zero (`1.0.1` → `1.1.0`).
+  - The first number changes only when the user asks.
+- The bump is part of the same change that lands on `dev`. Run `npm version <x.y.z> --no-git-tag-version` so `package.json` and `package-lock.json` stay in sync, and update the version stated in `docs/DrumTrainer-Especificacao-Tecnica.md`.
+
+### Terminal & Command Execution
+- **Never chain commands** using `&&`, `||`, `;`, or multiline shell chains — run **one single command per tool call** (e.g., `git checkout dev`, then `git pull --ff-only origin dev`, then `git merge --no-ff ...`, then `git push ...` as separate calls).
+- Keep every command simple and prefix-matchable (avoid `$(...)`, backticks, brace expansion, or wrapper binaries) so user auto-approval ("always allow") continues to work without re-prompting on every step.
+
+### Git Workflow
+
+#### 1. Pending changes & test deploy (`rodar o git` / `jogar em teste` / `subir para teste` / `publicar em dev`)
+Whenever the user asks to run git for pending changes, ALWAYS execute this exact sequence targeting `dev` (NEVER touch or push to `main` automatically), running each git command in its own separate call:
+1. Verify working tree status (`git status`). Ensure the base branch is `dev` (if starting cleanly, sync `dev` with `origin/dev` via `git pull --ff-only origin dev` before making edits; if there are already uncommitted edits on `dev`, keep them and branch directly from current `dev` so nothing is lost).
+2. Create a new descriptive branch for the adjustment (`git checkout -b <type>/<short-slug>`, e.g., `feat/...`, `fix/...`, `perf/...`, `refactor/...`, `chore/...`).
+3. Stage (`git add ...`) and commit (`git commit -m ...`) the changes on the new branch with a clear commit message.
+4. Push the new branch to `origin` (`git push -u origin <branch>`).
+5. Switch to `dev` (`git checkout dev`), pull latest if needed (`git pull --ff-only origin dev`), merge the branch preserving history (`git merge --no-ff <branch>`), and push `dev` to `origin` (`git push origin dev`).
+6. Stay on `dev` when finished so future edits never happen on `main`.
+
+#### 2. Release to production (`promover dev para main` / `subir pra main` / `subir para produção` / `publicar em produção`)
+ONLY execute this flow when the user explicitly confirms the changes in `dev` are approved for production, running each git command in its own separate call:
+1. Ensure there are no uncommitted changes (`git status` must be clean).
+2. Sync `dev`: `git checkout dev`, then `git pull --ff-only origin dev`.
+3. Switch to `main` (`git checkout main`), sync (`git pull --ff-only origin main`), merge `dev` (`git merge --no-ff dev`), and push `main` (`git push origin main`).
+4. Switch back to `dev` (`git checkout dev`) and fast-forward/sync if needed so the workspace remains on `dev`.
 
 ## Decoupled Theming & Experience Modes
 
@@ -76,5 +99,5 @@ Whenever the user asks to run git for pending changes, ALWAYS execute this exact
 
 ### 3. Icon-First UI
 - DrumTrainer is kids-first: communicate with clear icons. Keep visible text only when an icon cannot carry the meaning (song title, artist/profile name, BPM/score/bar numbers, section/lesson titles, explanatory modal copy).
-- Every icon-only button MUST expose a PT-BR `aria-label` and `title` tooltip and keep a touch target of at least `44px`.
-- Do not render two identical or ambiguous icons for different actions (for example two pencils, or two similar sheet/page glyphs). Distinct actions need distinct icons and distinct PT-BR labels.
+- Every icon-only button MUST expose an `aria-label` and `title` tooltip from the i18n catalogs and keep a touch target of at least `44px`.
+- Do not render two identical or ambiguous icons for different actions (for example two pencils, or two similar sheet/page glyphs). Distinct actions need distinct icons and distinct catalog labels.

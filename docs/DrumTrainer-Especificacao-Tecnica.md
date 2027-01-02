@@ -6,7 +6,7 @@ Este texto reconcilia a especificação de 28 de dezembro de 2026 com o código 
 
 | Atributo | Valor |
 | :--- | :--- |
-| Projeto | DrumTrainer (`drumtrainer` · v0.2.0) |
+| Projeto | DrumTrainer (`drumtrainer` · v1.5.0) |
 | Data da análise | 30 de dezembro de 2026 |
 | Revisão auditada | branch `dev` @ `faf0a86` |
 | Escopo auditado | `src/` (562 arquivos `.ts`/`.tsx`; 109.647 linhas incluindo testes; 83.679 linhas fora de `*.test.*`), `functions/` (Cloudflare Pages), `public/`, `vite.config.ts`, `wrangler.toml` e `package.json` |
@@ -29,7 +29,7 @@ Este texto reconcilia a especificação de 28 de dezembro de 2026 com o código 
 | 10 | Importação de Músicas, Chorus Encore e Estúdio | `src/import/`, `src/sng/`, `src/enchor/`, `src/studio/`, `src/editor/`, `src/charts/`, `src/songs/` |
 | 11 | Arquitetura de Interface, Navegação, Hooks e Diagnóstico | `src/ui/`, `src/hooks/`, `src/search/`, `src/debug/`, `src/tour/` |
 
-Pastas TypeScript em `src/` além de `assets/` e `styles/`: `audio`, `charts`, `debug`, `editor`, `enchor`, `engine`, `hooks`, `import`, `input`, `judge`, `layout`, `learn`, `notation`, `pieces`, `prefs`, `profiles`, `pwa`, `region`, `render`, `score`, `search`, `seasonal`, `separate`, `sng`, `song`, `songs`, `studio`, `theme`, `tour`, `train`, `types`, `ui`.
+Pastas TypeScript em `src/` além de `assets/` e `styles/`: `audio`, `charts`, `debug`, `editor`, `enchor`, `engine`, `hooks`, `i18n`, `import`, `input`, `judge`, `layout`, `learn`, `notation`, `pieces`, `prefs`, `profiles`, `pwa`, `region`, `render`, `score`, `search`, `seasonal`, `separate`, `sng`, `song`, `songs`, `studio`, `theme`, `tour`, `train`, `types`, `ui`.
 
 ---
 
@@ -44,7 +44,7 @@ O DrumTrainer é um treinador de bateria em tempo real 100% browser-first (PWA),
 - **Deploy e PWA:** Cloudflare Pages + Cloudflare Pages Functions (`functions/`), manifesto PWA em modo fullscreen paisagem (`public/manifest.webmanifest`, `public/_redirects`). O nome e o `short_name` do manifesto são `DrumTrainer`; o produto no código e nesta especificação também é DrumTrainer. `wrangler.toml` usa `name = "drumtrainer"`, `pages_build_output_dir = "dist"` e `compatibility_date = "2026-12-15"`.
 - **Isolamento de Origem (COOP/COEP):** `public/_headers` e `vite.config.ts` aplicam `Cross-Origin-Opener-Policy: same-origin` e `Cross-Origin-Embedder-Policy: require-corp` para habilitar `SharedArrayBuffer` e WASM multi-thread do ONNX Runtime.
 - **Plugin ONNX (`onnxRuntimeAssets` em `vite.config.ts`):** serve em dev sob `/ort` e copia para `dist/ort/` apenas os binários `ort-wasm-simd-threaded*.{wasm,mjs}` com tamanho ≤ 25 MiB (limite de arquivo único do Cloudflare Pages). O WASM JSEP/WebGPU ultrapassa esse limite e não é copiado: em runtime, `src/separate/ortWasm.ts` aponta para `https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/`, substituível por `VITE_ORT_WASM_URL`. Os pesos do HTDemucs também não entram no repositório nem no bundle.
-- **Metadados de Build (`src/buildInfo.ts`):** injeta `__APP_VERSION__`, `__APP_BUILD_COMMIT__` e `__APP_BUILD_TIME__`, formatados por `formatBuildStamp()` na aba Sistema (`v · commit · dd/mm hh:mm`).
+- **Metadados de Build (`src/buildInfo.ts`):** injeta `__APP_VERSION__`, `__APP_BUILD_COMMIT__` e `__APP_BUILD_TIME__`, formatados por `formatBuildStamp()` e exibidos na tela inicial de perfis, no rodapé das configurações e na aba Sistema (`v · commit · dd/mm hh:mm`).
 - **Desbloqueio de áudio:** `AudioClock.ensure()` não chama `resume()` antes de um gesto do usuário. Se o contexto estiver suspenso, arma um único listener `pointerdown` / `keydown`. Play, toque em pad e calibração chamam `resumeFromGesture()`.
 
 ### 1.2 Cloudflare Pages Functions (`functions/`)
@@ -350,9 +350,9 @@ O viewport de jogo permanece travado: `html`, `body`, `#root` e `.play-shell` us
 
 | Chave / Banco | Escopo | Conteúdo e Regras |
 | :--- | :--- | :--- |
-| `drumtrainer.learn.v1` (localStorage) | Perfis e Progresso | `ProgressSave` v1 (`activePlayerId`, `players[]`, `lessons`, `songs`, `bestRuns`, `practiceDays`, `stickers`, `extraStageUnlocked`, estatísticas de perfil). `seedStarterPlayers` cria os perfis iniciais **Liz** e **André** (`COPY.players.starter`) quando a lista está vazia. Perfil novo usa mascote `liz` no Kids e `daddy` no Adulto. |
-| `drumtrainer.global.v1` (localStorage) | Global do Dispositivo | MIDI (`deviceId`, `debounceMs=25`, `minVelocity=4`, `minVelocityByPiece` com bumbo 24, `crosstalkFilter`), Áudio (perfil `wired`/`bluetooth`, latência por perfil, volumes mestre 0.85 / acompanhamento 0.85 / metrônomo 0.8 / pads 0.85, volumes e mutes de faixa, mix MIDI por grupo, `drumKitMode`, `roomAmbience` 0.12, `startMusicEnabled`, mute de pads e pedido de ressincronização por perfil de saída), Sistema (`locale: pt-BR`, `backendUrl`). |
-| Preferências de perfil (`src/profiles/prefs.ts`) | Por jogador | Inclui tema, modo pró, layout de raias, modo de vista, dock e fluxo da partitura, metrônomo de jogo e de prática, modos de prática, guia, som de acerto, volume, latência de perfil, contagem, região, efeitos, dificuldade do juiz, tolerância de tempo, crosstalk, manulação, zoom e `bandFollowDrummer`. |
+| `drumtrainer.learn.v1` (localStorage) | Perfis e Progresso | `ProgressSave` v1 (`activePlayerId`, `players[]`, `lessons`, `songs`, `bestRuns`, `practiceDays`, `stickers`, `extraStageUnlocked`, estatísticas de perfil). Cada jogador pode ter `locale` próprio. `seedStarterPlayers` cria os perfis iniciais **Liz** e **André** (`COPY.players.starter`) quando a lista está vazia. Perfil novo usa mascote `liz` no Kids e `daddy` no Adulto, e o idioma padrão é o da tela inicial. |
+| `drumtrainer.global.v1` (localStorage) | Global do Dispositivo | MIDI (`deviceId`, `debounceMs=25`, `minVelocity=4`, `minVelocityByPiece` com bumbo 24, `crosstalkFilter`), Áudio (perfil `wired`/`bluetooth`, latência por perfil, volumes mestre 0.85 / acompanhamento 0.85 / metrônomo 0.8 / pads 0.85, volumes e mutes de faixa, mix MIDI por grupo, `drumKitMode`, `roomAmbience` 0.12, `startMusicEnabled`, mute de pads e pedido de ressincronização por perfil de saída), Sistema (`locale` da tela inicial, `backendUrl`). Sem valor salvo, `locale` segue o idioma do aparelho e cai em `en` se não for suportado. |
+| Preferências de perfil (`src/profiles/prefs.ts`) | Por jogador | Inclui tema, modo pró, layout de raias, modo de vista, dock e fluxo da partitura, metrônomo de jogo e de prática, modos de prática, guia, som de acerto, volume, latência de perfil, contagem, região, efeitos, dificuldade do juiz, tolerância de tempo, crosstalk, manulação, zoom e `bandFollowDrummer`. O idioma da interface do perfil fica em `PlayerProfile.locale`, não nestas preferências. |
 | `drumtrainer.<uiPref>` (localStorage) | Preferências de UI legadas | `dockEdge`, `noteStyle`, `proMode`, `sheetForm`, `sheetDock`, `bottomSheetFlow`, `laneLayout`, `practiceStartMode`. As preferências de jogo também são gravadas no perfil ativo. |
 | `drumtrainer.songShelf.v1:<id>` + IDB `drumtrainer-song-shelf` | Estante de Músicas | Histórico (máx. 10), favoritos, preferências por música e payloads binários com GC (`pruneSongPayloads`). |
 | IDB `drumtrainer-charts` | Charts Editados | `LocalChart` vinculados por `artist\|title` normalizado (tag `[editado]`). |
@@ -416,4 +416,15 @@ A interface de Estúdio (`StudioScreen`, `MySongsLibrary`, `SongEditor`) opera s
 
 - **Custo Zero Quando Inativo:** apenas 1 verificação booleana no caminho quente de áudio/input.
 - **Capacidade e Correlação:** ring buffer de 2500 eventos e janela bruta de 160 golpes para correlacionar automaticamente cada `NOTE_MISSED` com qualquer entrada MIDI recebida em ±250 ms.
-- **Rastreio Completo:** registra todos os estágios de bloqueio (`minVelocity`, `crosstalk`, `debounce`, `unmapped`, `disabledPiece`) e vereditos do juiz, exportando JSON v2 ou relatório textual PT-BR com média e mediana de erro por peça.
+- **Rastreio Completo:** registra todos os estágios de bloqueio (`minVelocity`, `crosstalk`, `debounce`, `unmapped`, `disabledPiece`) e vereditos do juiz, exportando JSON v2 ou relatório textual no idioma ativo, com média e mediana de erro por peça.
+
+### 11.4 Internacionalização (`src/i18n/`)
+
+A interface tem duas camadas de idioma e oito línguas: `pt-BR` (Brasil), `pt-PT` (Portugal), `en` (inglês único, grafia americana), `es` (espanhol único, redação latino-americana legível na Espanha), `fr` (França), `de` (Alemanha), `ja` (Japão) e `zh-Hans` (China).
+
+- **Tela inicial / primeira abertura:** usa `navigator.languages`. Português sem região resolve para `pt-BR`. Idioma não suportado cai em inglês. A bandeira no canto superior direito do `ProfilePicker` mostra o idioma atual da tela inicial; o clique abre bandeiras e o endônimo de cada língua (`English`, `Deutsch`, `日本語`…), nunca um rótulo traduzido como “Alemão”. O alvo de toque da bandeira é ≥ 44 px.
+- **Perfil:** criar um perfil começa no idioma da tela inicial. Criação, edição e configurações do perfil podem escolher outro idioma, gravado em `PlayerProfile.locale`, válido só dentro daquele perfil. A aba Sistema das configurações globais altera o idioma da tela inicial.
+- **Catálogos:** `src/i18n/catalogs/{pt-BR,pt-PT,en,es,fr,de,ja,zh-Hans}.ts`, chaves estáveis, `translate()` com fallback para inglês e depois para o português de origem. IDs canônicos em português (`Fácil`, `No tempo`) continuam no código e são traduzidos só na exibição (`src/i18n/labels.ts`).
+- **Acessibilidade:** `aria-label` e `title` vêm dos catálogos e acompanham o idioma ativo. Não há texto visível fixo no código; cada string nova entra nos 8 catálogos na mesma alteração, com inglês como fallback. IDs internos usados em comparações nunca são texto traduzido.
+- **Avisos de Web MIDI:** o banner e o cartão de `MidiUnsupportedNotice` usam as mesmas chaves de catálogo (`midi_*`, `copiar_link`, `entendi`) nas 8 línguas.
+- Código, identificadores e comentários técnicos permanecem em inglês.

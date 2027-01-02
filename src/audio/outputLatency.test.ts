@@ -147,8 +147,10 @@ describe("WaitModeEngine output latency compensation", () => {
       title: "Teste BT",
       bpm: 120,
       beatsPerBar: 4,
+      beatUnit: 4,
       barCount: 1,
       sourceStartBar: 0,
+      sourceEndBar: 0,
       notes: [
         { bar: 0, beatInBar: 0, absBeat: 0, piece: "kick", vel: 100 },
         { bar: 0, beatInBar: 1, absBeat: 1, piece: "snare", vel: 100 },

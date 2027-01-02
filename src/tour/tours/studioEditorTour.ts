@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import type { TourDefinition } from "../types";
 
 /**
@@ -5,17 +6,17 @@ import type { TourDefinition } from "../types";
  */
 export const STUDIO_EDITOR_TOUR: TourDefinition = {
   id: "studio-editor",
-  label: "Tour do Editor do Estúdio",
+  get label() { return translate("tour_do_editor_do_estudio"); },
   steps: [
     {
       id: "studio-editor-measure",
       target: "studio-editor-measure",
       placement: "bottom",
       copy: {
-        title: "Compasso, BPM e Subdivisão",
-        body: "Defina o andamento (BPM) e a fórmula de compasso (ex.: 4/4, 3/4, 6/8) do compasso atual, além da subdivisão em semicolcheias ou tercinas na barra logo abaixo.",
-        kidsTitle: "Velocidade e Compasso ⏱️",
-        kidsBody: "Escolha quão rápida a música toca (BPM) e o tamanho de cada compasso!",
+        get title() { return translate("compasso_bpm_e_subdivisao"); },
+        get body() { return translate("defina_o_andamento_bpm_e_a_formula_de_compasso_ex_4_4_3_"); },
+        get kidsTitle() { return translate("velocidade_e_compasso"); },
+        get kidsBody() { return translate("escolha_quao_rapida_a_musica_toca_bpm_e_o_tamanho_de_cad"); },
       },
     },
     {
@@ -23,10 +24,10 @@ export const STUDIO_EDITOR_TOUR: TourDefinition = {
       target: "studio-editor-tools",
       placement: "bottom",
       copy: {
-        title: "Ferramentas de Edição",
-        body: "Use Dinâmica (normal/forte/ghost), Mão R/L, Flam, Auto R/L (manulação automática) e Desfazer/Refazer para lapidar cada golpe com precisão.",
-        kidsTitle: "Ferramentas Mágicas ✨",
-        kidsBody: "Mude a força das batidas, escolha mão direita/esquerda, adicione Flam ou desfaça se errar!",
+        get title() { return translate("ferramentas_de_edicao"); },
+        get body() { return translate("use_dinamica_normal_forte_ghost_mao_r_l_flam_auto_r_l_ma"); },
+        get kidsTitle() { return translate("ferramentas_magicas"); },
+        get kidsBody() { return translate("mude_a_forca_das_batidas_escolha_mao_direita_esquerda_ad"); },
       },
     },
     {
@@ -34,10 +35,10 @@ export const STUDIO_EDITOR_TOUR: TourDefinition = {
       target: "studio-editor-grid",
       placement: "top",
       copy: {
-        title: "Grade Rítmica e Partitura ao Vivo",
-        body: "Clique nas células da grade para adicionar ou remover notas (segure ou clique com o botão direito para ciclar dinâmica) e acompanhe a partitura sincronizada ao lado.",
-        kidsTitle: "Desenhe suas Batidas 🥁",
-        kidsBody: "Toque nos quadradinhos para colocar ou tirar batidas e veja a partitura aparecer na hora!",
+        get title() { return translate("grade_ritmica_e_partitura_ao_vivo"); },
+        get body() { return translate("clique_nas_celulas_da_grade_para_adicionar_ou_remover_no"); },
+        get kidsTitle() { return translate("desenhe_suas_batidas"); },
+        get kidsBody() { return translate("toque_nos_quadradinhos_para_colocar_ou_tirar_batidas_e_v"); },
       },
     },
     {
@@ -45,10 +46,10 @@ export const STUDIO_EDITOR_TOUR: TourDefinition = {
       target: "studio-editor-preview",
       placement: "bottom",
       copy: {
-        title: "Preview de Áudio e Loop",
-        body: "Ouça sua criação com timing de precisão do AudioClock, metrônomo, contagem de entrada e loop em 3 modos (desligado, groove inteiro ou apenas 1 compasso).",
-        kidsTitle: "Ouvir como Ficou 🎧",
-        kidsBody: "Aperte Play para escutar sua batida, ligue o metrônomo ou repita o compasso em loop!",
+        get title() { return translate("preview_de_audio_e_loop"); },
+        get body() { return translate("ouca_sua_criacao_com_timing_de_precisao_do_audioclock_me"); },
+        get kidsTitle() { return translate("ouvir_como_ficou"); },
+        get kidsBody() { return translate("aperte_play_para_escutar_sua_batida_ligue_o_metronomo_ou"); },
       },
     },
     {
@@ -56,10 +57,10 @@ export const STUDIO_EDITOR_TOUR: TourDefinition = {
       target: "studio-editor-record",
       placement: "bottom",
       copy: {
-        title: "Gravação ao Vivo via USB-MIDI",
-        body: "Grave tocando diretamente na sua bateria eletrônica USB-MIDI: os golpes entram em overdub e são quantizados automaticamente na grade ao parar a gravação.",
-        kidsTitle: "Gravar Tocando na Bateria 🔴",
-        kidsBody: "Aperte o botão de gravar e toque na bateria! Suas batidas vão direto para a grade!",
+        get title() { return translate("gravacao_ao_vivo_via_usb_midi"); },
+        get body() { return translate("grave_tocando_diretamente_na_sua_bateria_eletronica_usb_"); },
+        get kidsTitle() { return translate("gravar_tocando_na_bateria"); },
+        get kidsBody() { return translate("aperte_o_botao_de_gravar_e_toque_na_bateria_suas_batidas"); },
       },
     },
     {
@@ -67,10 +68,10 @@ export const STUDIO_EDITOR_TOUR: TourDefinition = {
       target: "studio-editor-actions",
       placement: "bottom",
       copy: {
-        title: "Exportar, Testar no Jogo e Salvar",
-        body: "Exporte seu chart (.json/.chart/.mid), salve em Minhas Músicas ou clique em Testar no jogo para tocar na pista 3D/2D e voltar direto para este rascunho depois.",
-        kidsTitle: "Salvar e Testar no Jogo 🎮",
-        kidsBody: "Salve sua música ou aperte no controle de videogame para testar na pista e depois voltar aqui!",
+        get title() { return translate("exportar_testar_no_jogo_e_salvar"); },
+        get body() { return translate("exporte_seu_chart_json_chart_mid_salve_em_minhas_musicas"); },
+        get kidsTitle() { return translate("salvar_e_testar_no_jogo"); },
+        get kidsBody() { return translate("salve_sua_musica_ou_aperte_no_controle_de_videogame_para"); },
       },
     },
   ],

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { secondsAtTick } from "../song/time";
 import type { LaneId, SongNote } from "../song/types";
 import type { Hand } from "../types/score";
@@ -10,12 +11,12 @@ import type { EditorDoc } from "./types";
 export type TemplateId = "blank" | "kick-snare" | "rock-hats";
 
 export const TEMPLATES: readonly { id: TemplateId; label: string; detail: string }[] = [
-  { id: "blank", label: "Em branco", detail: "Grade vazia para montar o exercício do zero." },
-  { id: "kick-snare", label: "Bumbo + Caixa básico", detail: "Bumbo nos tempos fortes e caixa respondendo." },
+  { id: "blank", get label() { return translate("em_branco"); }, get detail() { return translate("grade_vazia_para_montar_o_exercicio_do_zero"); } },
+  { id: "kick-snare", get label() { return translate("bumbo_caixa_basico"); }, get detail() { return translate("bumbo_nos_tempos_fortes_e_caixa_respondendo"); } },
   {
     id: "rock-hats",
-    label: "Rock 4/4 com chimbal",
-    detail: "Chimbal em colcheias, bumbo no 1 e no 3, caixa no 2 e no 4.",
+    get label() { return translate("rock_4_4_com_chimbal"); },
+    get detail() { return translate("chimbal_em_colcheias_bumbo_no_1_e_no_3_caixa_no_2_e_no_4"); },
   },
 ];
 
@@ -30,7 +31,7 @@ export type ExerciseInput = {
 };
 
 export const EXERCISE_DEFAULTS: ExerciseInput = {
-  title: "Meu exercício",
+  get title() { return translate("meu_exercicio"); },
   artist: "",
   bpm: 100,
   numerator: 4,

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { migrateLegacyIndexedDb, readMigratedItem } from "../prefs/legacyProductStorage";
 import type { NamedBytes } from "../import/bytes";
 import type { Song } from "../song/types";
@@ -83,14 +84,14 @@ function openDb(): Promise<IDBDatabase> {
       const db = req.result;
       migrateLegacyIndexedDb(db).then(() => resolve(db), reject);
     };
-    req.onerror = () => reject(req.error ?? new Error("IndexedDB"));
+    req.onerror = () => reject(req.error ?? new Error(translate("indexeddb")));
   });
 }
 
 function idbPromise<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error("IndexedDB"));
+    req.onerror = () => reject(req.error ?? new Error(translate("indexeddb")));
   });
 }
 
@@ -167,7 +168,7 @@ export async function pruneSongPayloads(keepIds: ReadonlySet<string>): Promise<v
     }
     await new Promise<void>((resolve, reject) => {
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error ?? new Error("IndexedDB"));
+      tx.onerror = () => reject(tx.error ?? new Error(translate("indexeddb")));
     });
   } finally {
     db.close();

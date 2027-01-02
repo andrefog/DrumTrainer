@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { RollingVisibleStep, RollingWindowResult } from "../engine/rollingLoopWindow";
 import type { WaitStatus } from "../engine/waitMode";
 import {
@@ -11,8 +12,9 @@ import type { PieceColors } from "../pieces/colors";
 import { PIECES } from "../pieces/mapping";
 import type { NoteStyle } from "../prefs/uiPrefs";
 import type { ExperienceMode, ThemeDefinition } from "../theme/types";
-import type { Hand, Judgment, PieceId } from "../types/score";
+import type { Hand, Judgment, NoteDynamic, PieceId } from "../types/score";
 import { drawFlamGraceNote } from "../notation/flamDraw";
+import { drawStaffDynamicMarks } from "./noteDynamicsDraw";
 import { roundRect } from "./helpers";
 import { DISABLED_NOTE_ALPHA, isDimmed, type Paint } from "./paint";
 import {
@@ -193,7 +195,7 @@ export function drawRollingPracticeStaff(input: RollingPracticeStaffDrawInput) {
     ctx.stroke();
 
     if (marker.barNumber != null) {
-      drawBarPill(ctx, x, staffTop - gap * 1.45, `Comp. ${marker.barNumber}`, themeDef, false);
+      drawBarPill(ctx, x, staffTop - gap * 1.45, translate("comp_4", { v0: marker.barNumber }), themeDef, false);
     }
     ctx.restore();
   }
@@ -295,7 +297,7 @@ function drawCycleBoundarySeam(
   ctx.arc(x + 7, staffTop + gap * 2.5, dotR, 0, Math.PI * 2);
   ctx.fill();
 
-  const label = barNumber != null ? `Loop ${loopNumber} · C.${barNumber}` : `Loop ${loopNumber}`;
+  const label = barNumber != null ? translate("loop_c", { loopNumber, barNumber }) : translate("loop", { loopNumber });
   drawBarPill(ctx, x, staffTop - gap * 1.45, label, themeDef, true);
   ctx.restore();
 }
@@ -524,6 +526,7 @@ function drawRollingStep(
       drawFlamGraceNote(ctx, x, y, 8.5 * scale, noteColor, { cymbal, stemHeight: gap * 1.7 });
     }
     drawStaffNoteSymbol(ctx, note.piece, x, y, gap, scale, noteColor);
+    drawStaffDynamicMarks(ctx, note.dynamic, x, y, noteColor, scale);
 
     // Crisp red X cross for missed notes gliding past Hit Line
     if (isMiss) {
@@ -583,7 +586,7 @@ function drawRollingStep(
         ctx.fillText(label, x, markY + 0.5);
       } else {
         ctx.fillStyle = displayHand === "R" ? staff.stickingR : staff.stickingL;
-        ctx.font = `${isAuto ? "italic " : ""}800 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+        ctx.font = translate("n_800_12px_ui_monospace_sfmono_regular_menlo_consolas_mo", { v0: isAuto ? "italic " : "" });
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(label, x, markY);
@@ -706,11 +709,11 @@ export function drawUpperStaff(
 
   for (const pn of notes) {
     const x = left + (pn.t / 4) * width;
-    drawStaffNote(ctx, { piece: pn.piece, missed: false }, x, staffTop, gap, true, paint.enabled, paint.colors);
+    drawStaffNote(ctx, { piece: pn.piece, missed: false, dynamic: pn.dynamic }, x, staffTop, gap, true, paint.enabled, paint.colors);
   }
 
   soft.onSectionLabel?.(
-    `Seção: ${section.name} · compasso ${localBar - section.startBar + 1}/${section.barCount}`,
+    translate("secao_compasso", { v0: section.name, v1: localBar - section.startBar + 1, v2: section.barCount }),
   );
 }
 
@@ -750,7 +753,7 @@ function drawClef(
 
 function drawStaffNote(
   ctx: CanvasRenderingContext2D,
-  note: { piece: string; missed: boolean; ignored?: boolean },
+  note: { piece: string; missed: boolean; ignored?: boolean; dynamic?: NoteDynamic },
   x: number,
   staffTop: number,
   gap: number,
@@ -826,5 +829,6 @@ function drawStaffNote(
     ctx.lineTo(x - 10, y + 10);
     ctx.stroke();
   }
+  drawStaffDynamicMarks(ctx, note.dynamic, x, y, col, 1);
   ctx.restore();
 }

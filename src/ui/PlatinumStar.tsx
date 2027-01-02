@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { useId } from "react";
 import "./platinumStar.css";
 
@@ -15,9 +16,9 @@ type Props = {
  */
 export function PlatinumStar({
   size = 28,
-  label = "Platina — 100% de acerto",
+  label = translate("platina_100_de_acerto"),
   showText = false,
-  text = "Platina",
+  text = translate("platina"),
   className = "",
 }: Props) {
   const uid = useId().replace(/:/g, "");

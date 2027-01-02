@@ -1,3 +1,4 @@
+import { timingLabelText } from "../i18n/labels";
 import type { HitJudge } from "../judge/HitJudge";
 import type { BandFollowerStatus } from "./bandFollower";
 import { liveTimingLabel, timingGauge } from "../judge/scoring";
@@ -110,7 +111,7 @@ export function buildHudSnapshot(input: HudInput): HudSnapshot {
     judgment,
     judgmentClass,
     msText: totalHits > 0 ? formatDeltaMs(input.judge.lastMs) : "Δ —",
-    timingLabel: averageMs === null ? "Sem batidas" : liveTimingLabel(averageMs),
+    timingLabel: timingLabelText(averageMs === null ? "Sem batidas" : liveTimingLabel(averageMs)),
     timingMs: averageMs ?? 0,
     timingGauge: averageMs === null ? 0 : timingGauge(averageMs),
     playing: input.playing,

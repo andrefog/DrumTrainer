@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { getHighwayTrapezoid } from "../render/arcadePads";
 import type { SheetDockPosition } from "../prefs/uiPrefs";
 import type { VisualMode } from "../types/score";
@@ -130,8 +131,8 @@ export function computeViewportLayoutBudget(input: ViewportBudgetInput): Viewpor
   const splitColumns =
     auxSheetVisible && sheetDock === "side"
       ? width < 960
-        ? "minmax(340px, 1.35fr) minmax(260px, 1fr)"
-        : "minmax(440px, 1.35fr) minmax(320px, 0.9fr)"
+        ? translate("minmax_340px_1_35fr_minmax_260px_1fr")
+        : translate("minmax_440px_1_35fr_minmax_320px_0_9fr")
       : "1fr";
 
   // P3: Estimate highway stage dimensions and solve against the exact 3D trapezoid.

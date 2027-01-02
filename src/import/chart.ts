@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { RawHit } from "./drumMap";
 import type { SongSection, TempoEvent, TimeSignatureEvent } from "../song/types";
 
@@ -105,11 +106,11 @@ export function parseChart(text: string): ParsedChart {
 
   if (!resolution) {
     resolution = 192;
-    warnings.push("Resolution ausente no .chart; usando 192 ticks por semínima.");
+    warnings.push(translate("resolution_ausente_no_chart_usando_192_ticks_por_seminim"));
   }
   if (!tempos.length) {
     tempos.push({ tick: 0, bpm: 120 });
-    warnings.push("SyncTrack sem BPM; usando 120.");
+    warnings.push(translate("synctrack_sem_bpm_usando_120"));
   }
   if (!timeSignatures.length) timeSignatures.push({ tick: 0, numerator: 4, denominator: 4 });
   if (!sawOffset) offsetSec = 0;

@@ -4,6 +4,8 @@ import type { PieceId, RuntimeNote } from "../types/score";
 import type { Point2D } from "./arcadePads";
 import { drawStyledNote } from "./glyphs";
 import { drawHandBadge } from "./handBadge";
+import { MelodicsSurfaceCache } from "./highwayCache";
+import { drawAccentHalo, drawAccentMark, highwayDynamicAlpha, highwayDynamicScale } from "./noteDynamicsDraw";
 import { drawGlowPad } from "./notePad";
 import { DISABLED_NOTE_ALPHA, isDimmed, type Paint } from "./paint";
 import { drawHatAccent, drawPieceShape } from "./noteShape";
@@ -18,6 +20,28 @@ import { drawHighwayBackdrop } from "./skyDecor";
 import { mixHex, rgba, stagePalette } from "./stageLook";
 
 const beatMarkersScratch: MelodicsBeatMarker[] = [];
+const melodicsSurfaceCache = new MelodicsSurfaceCache();
+const melodicsRowOf = new Map<PieceId, number>();
+const melodicsSeenStampKeys = new Set<string>();
+const melodicsHitCenters = new Map<PieceId, Point2D>();
+
+type Visible2DItem = {
+  note: RuntimeNote;
+  row: number;
+  ahead: number;
+  x: number;
+  cy: number;
+  dimmed: boolean;
+  missed: boolean;
+  runoffAlpha: number;
+  noteSize: number;
+};
+
+const visible2DScratch: Visible2DItem[] = [];
+const melodicsAuraGradCache = new WeakMap<
+  CanvasRenderingContext2D,
+  { hitX: number; w: number; grad: CanvasGradient }
+>();
 
 export { buildMelodicsBeatGridMarkers, type MelodicsBeatMarker, type MelodicsTimeSignatureSpan } from "./beatGrid2D";
 
@@ -33,43 +57,76 @@ export function drawMelodics(paint: Paint) {
   // Leave a clean runoff gutter to the left of the hit line so missed notes stay visible past the track end.
   const hitX = melodicsHitX(w);
 
-  if (!paint.stageSky) {
-    drawHighwayBackdrop(
-      bgCtx,
-      w,
-      h,
-      // Rows cover the highway, so sky marks would sit on the lanes.
-      { ...palette, decor: false },
-      () => ({ left: 0, right: w }),
-      0,
-      h,
-    );
+  if (laneCount === 0) {
+    if (!paint.stageSky) {
+      drawHighwayBackdrop(
+        bgCtx,
+        w,
+        h,
+        { ...palette, decor: false },
+        () => ({ left: 0, right: w }),
+        0,
+        h,
+      );
+    }
+    return;
   }
 
-  if (laneCount === 0) return;
   const display = foldOpenHihat(lanes);
-  const rowOf = new Map<PieceId, number>();
-  display.forEach((id, index) => rowOf.set(id, index));
+  melodicsRowOf.clear();
+  for (let index = 0; index < display.length; index++) {
+    melodicsRowOf.set(display[index], index);
+  }
   const rowH = (h - 20) / display.length;
 
   const wakeAlpha = noteParticles ? (magic.syncLayout(`2d:${w}x${h}:${display.join(",")}`), magic.stepWake(playing, dt)) : 0;
   const tSec = nowMs * 0.001;
-  const seenStampKeys = new Set<string>();
+  melodicsSeenStampKeys.clear();
 
-  for (let i = 0; i < display.length; i++) {
-    const id = display[i];
-    const dim = isDimmed(paint.enabled, id);
-    const y0 = 10 + i * rowH;
-    // Active track to the right of hitX
-    bgCtx.fillStyle = rgba(paint.colors[id], dim ? palette.dimLaneAlpha : palette.rowAlpha);
-    bgCtx.fillRect(hitX, y0, Math.max(0, w - hitX), rowH);
-    // Subtle translucent runoff gutter past the end of the track (0..hitX)
-    bgCtx.fillStyle = rgba(paint.colors[id], (dim ? palette.dimLaneAlpha : palette.rowAlpha) * 0.35);
-    bgCtx.fillRect(0, y0, hitX, rowH);
-    bgCtx.strokeStyle = palette.grid;
+  // Blit cached static 2D backdrop, lane washes, runoff gutter, horizontal lane dividers, and hit line
+  const blitted = melodicsSurfaceCache.draw(
+    bgCtx,
+    w,
+    h,
+    hitX,
+    display,
+    paint.colors,
+    paint.enabled,
+    paint.theme,
+    paint.stageSky,
+    paint.dpr,
+  );
+  if (!blitted) {
+    if (!paint.stageSky) {
+      drawHighwayBackdrop(
+        bgCtx,
+        w,
+        h,
+        { ...palette, decor: false },
+        () => ({ left: 0, right: w }),
+        0,
+        h,
+      );
+    }
+    for (let i = 0; i < display.length; i++) {
+      const id = display[i];
+      const dim = isDimmed(paint.enabled, id);
+      const y0 = 10 + i * rowH;
+      bgCtx.fillStyle = rgba(paint.colors[id], dim ? palette.dimLaneAlpha : palette.rowAlpha);
+      bgCtx.fillRect(hitX, y0, Math.max(0, w - hitX), rowH);
+      bgCtx.fillStyle = rgba(paint.colors[id], (dim ? palette.dimLaneAlpha : palette.rowAlpha) * 0.35);
+      bgCtx.fillRect(0, y0, hitX, rowH);
+      bgCtx.strokeStyle = palette.grid;
+      bgCtx.beginPath();
+      bgCtx.moveTo(0, y0 + rowH);
+      bgCtx.lineTo(w, y0 + rowH);
+      bgCtx.stroke();
+    }
+    bgCtx.strokeStyle = palette.edge;
+    bgCtx.lineWidth = 3;
     bgCtx.beginPath();
-    bgCtx.moveTo(0, y0 + rowH);
-    bgCtx.lineTo(w, y0 + rowH);
+    bgCtx.moveTo(hitX, 8);
+    bgCtx.lineTo(hitX, h - 8);
     bgCtx.stroke();
   }
 
@@ -101,41 +158,47 @@ export function drawMelodics(paint: Paint) {
     showBarNumbers: true,
   });
 
-  bgCtx.strokeStyle = palette.edge;
-  bgCtx.lineWidth = 3;
-  bgCtx.beginPath();
-  bgCtx.moveTo(hitX, 8);
-  bgCtx.lineTo(hitX, h - 8);
-  bgCtx.stroke();
-
-  // Guitar Hero-style pulsing aura on 2D lanes when in Rock streak state
+  // Guitar Hero-style pulsing aura on 2D lanes when in Rock streak state (zero shadowBlur / cached gradient)
   if (streakGlow && rockActive) {
     const pulse = 0.55 + 0.45 * Math.sin(tSec * 6.4);
+    let cachedGrad = melodicsAuraGradCache.get(bgCtx);
+    if (!cachedGrad || cachedGrad.hitX !== hitX || cachedGrad.w !== w) {
+      const grad = bgCtx.createLinearGradient(hitX, 0, w, 0);
+      grad.addColorStop(0, "rgba(250, 204, 21, 0.3)");
+      grad.addColorStop(0.35, "rgba(56, 189, 248, 0.16)");
+      grad.addColorStop(1, "rgba(250, 204, 21, 0.04)");
+      cachedGrad = { hitX, w, grad };
+      melodicsAuraGradCache.set(bgCtx, cachedGrad);
+    }
     bgCtx.save();
-    const glowGrad = bgCtx.createLinearGradient(hitX, 0, w, 0);
-    glowGrad.addColorStop(0, `rgba(250, 204, 21, ${(0.18 + pulse * 0.12).toFixed(3)})`);
-    glowGrad.addColorStop(0.35, `rgba(56, 189, 248, ${(0.08 + pulse * 0.08).toFixed(3)})`);
-    glowGrad.addColorStop(1, "rgba(250, 204, 21, 0.04)");
-    bgCtx.fillStyle = glowGrad;
+    bgCtx.globalAlpha = 0.58 + pulse * 0.42;
+    bgCtx.fillStyle = cachedGrad.grad;
     bgCtx.fillRect(hitX, 10, Math.max(0, w - hitX), Math.max(0, h - 20));
 
-    bgCtx.shadowColor = "rgba(250, 204, 21, 0.9)";
-    bgCtx.shadowBlur = 12 + pulse * 12;
-    bgCtx.strokeStyle = `rgba(253, 224, 71, ${(0.62 + pulse * 0.34).toFixed(3)})`;
-    bgCtx.lineWidth = 3.5 + pulse * 1.6;
     bgCtx.beginPath();
     bgCtx.moveTo(hitX, 10);
     bgCtx.lineTo(w, 10);
     bgCtx.moveTo(hitX, h - 10);
     bgCtx.lineTo(w, h - 10);
+    bgCtx.globalAlpha = 0.22 + pulse * 0.16;
+    bgCtx.strokeStyle = "#facc15";
+    bgCtx.lineWidth = 10 + pulse * 4;
+    bgCtx.stroke();
+    bgCtx.globalAlpha = 0.62 + pulse * 0.34;
+    bgCtx.strokeStyle = "#fde047";
+    bgCtx.lineWidth = 3.5 + pulse * 1.6;
     bgCtx.stroke();
 
-    bgCtx.shadowColor = "rgba(56, 189, 248, 0.95)";
-    bgCtx.strokeStyle = `rgba(125, 211, 252, ${(0.65 + pulse * 0.3).toFixed(3)})`;
-    bgCtx.lineWidth = 3.5 + pulse * 1.5;
     bgCtx.beginPath();
     bgCtx.moveTo(hitX, 8);
     bgCtx.lineTo(hitX, h - 8);
+    bgCtx.globalAlpha = 0.24 + pulse * 0.18;
+    bgCtx.strokeStyle = "#38bdf8";
+    bgCtx.lineWidth = 9 + pulse * 4;
+    bgCtx.stroke();
+    bgCtx.globalAlpha = 0.65 + pulse * 0.3;
+    bgCtx.strokeStyle = "#7dd3fc";
+    bgCtx.lineWidth = 3.5 + pulse * 1.5;
     bgCtx.stroke();
     bgCtx.restore();
   }
@@ -144,7 +207,7 @@ export function drawMelodics(paint: Paint) {
   const trackW = Math.max(1, w - hitX - 20);
   const pxPerBeat = trackW / vis;
 
-  const hitCenters = new Map<PieceId, Point2D>();
+  melodicsHitCenters.clear();
   for (let row = 0; row < display.length; row++) {
     const id = display[row];
     const flash = id === "kick"
@@ -154,7 +217,7 @@ export function drawMelodics(paint: Paint) {
           id === "hihat_closed" ? Math.max(judge.pieceFlash.hihat_open ?? 0, judge.pieceFlash.hihat_pedal ?? 0) : 0,
         );
     const cy = 10 + row * rowH + rowH / 2;
-    hitCenters.set(id, { x: hitX, y: cy });
+    melodicsHitCenters.set(id, { x: hitX, y: cy });
     const dim = isDimmed(paint.enabled, id);
     const color = dim ? mixHex(paint.colors[id], palette.dimToward, 0.35) : paint.colors[id];
     bgCtx.save();
@@ -170,23 +233,14 @@ export function drawMelodics(paint: Paint) {
     bgCtx.restore();
   }
 
-  const visible2D: {
-    note: RuntimeNote;
-    row: number;
-    ahead: number;
-    x: number;
-    cy: number;
-    dimmed: boolean;
-    missed: boolean;
-    runoffAlpha: number;
-    noteSize: number;
-  }[] = [];
+  const visible2D = visible2DScratch;
+  visible2D.length = 0;
 
   for (const note of loop.active) {
     if (note.hit) continue;
     const piece = PIECES[note.piece];
     if (!piece) continue;
-    const row = rowOf.get(chimbalLane(note.piece));
+    const row = melodicsRowOf.get(chimbalLane(note.piece));
     if (row == null) continue;
     const ahead = note.beat - beat;
     const x = hitX + ahead * pxPerBeat;
@@ -223,12 +277,12 @@ export function drawMelodics(paint: Paint) {
         playingNow: playing,
         wakeAlpha,
         tSec,
-        seenStampKeys,
+        seenStampKeys: melodicsSeenStampKeys,
       });
     }
     bgCtx.restore();
 
-    magic.ageAndDrawFloor(bgCtx, dt, tSec, isInfantil, playing, seenStampKeys);
+    magic.ageAndDrawFloor(bgCtx, dt, tSec, isInfantil, playing, melodicsSeenStampKeys);
   }
 
   // Draw crisp 2D notes on fgCtx over the floor magic
@@ -237,13 +291,14 @@ export function drawMelodics(paint: Paint) {
     const piece = PIECES[note.piece];
     if (!piece) continue;
     const color = dimmed ? mixHex(paint.colors[note.piece], palette.dimToward, 0.25) : paint.colors[note.piece];
-    const padH = Math.max(10, Math.min(rowH * 0.62, 28));
+    const dynScale = highwayDynamicScale(note.dynamic);
+    const padH = Math.max(10, Math.min(rowH * 0.62, 28)) * dynScale;
     const padW = Math.min(padH * 1.7, 46);
-    const shape = Math.min(rowH * 0.62, 34);
+    const shape = Math.min(rowH * 0.62, 34) * dynScale;
     fgCtx.save();
     if (dimmed) fgCtx.globalAlpha = DISABLED_NOTE_ALPHA * runoffAlpha;
     else if (missed) fgCtx.globalAlpha = 0.86 * runoffAlpha;
-    else fgCtx.globalAlpha = runoffAlpha;
+    else fgCtx.globalAlpha = runoffAlpha * highwayDynamicAlpha(note.dynamic);
     if (paint.noteStyle === "shapes") {
       drawPieceShape(fgCtx, piece.kind, x, cy, shape, Math.min(rowH, 72), color);
     } else {
@@ -255,6 +310,10 @@ export function drawMelodics(paint: Paint) {
         drawStyledNote(fgCtx, piece, x, cy, Math.min(padH * 0.9, 22), "notation", "#fffaf3");
       }
       if (note.piece === "hihat_open" || note.piece === "hihat_pedal") drawHatAccent(fgCtx, note.piece, x, cy, padW, padH);
+    }
+    if (note.dynamic === "accent" && !dimmed) {
+      drawAccentHalo(fgCtx, x, cy, Math.max(padW, shape) * 0.58, color);
+      drawAccentMark(fgCtx, x, cy - padH * 0.85, Math.max(8, padH * 0.62), color);
     }
     fgCtx.restore();
 
@@ -299,7 +358,7 @@ export function drawMelodics(paint: Paint) {
 
   // Impact spark bursts on fgCtx
   if (noteParticles) {
-    magic.syncHitBursts(judge.hitTimes, display, hitCenters, paint.colors, paint.enabled, isInfantil);
+    magic.syncHitBursts(judge.hitTimes, display, melodicsHitCenters, paint.colors, paint.enabled, isInfantil);
     magic.ageAndDrawParticles(fgCtx, dt);
   }
 }

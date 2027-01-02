@@ -69,6 +69,11 @@ export type SongSection = {
 };
 
 /** Optional file names. Blob URLs are playback-only and are not written here. */
+export type SongStemRef = {
+  name: string;
+  group: "drums" | "backing";
+};
+
 export type SongAudio = {
   /** Drumless accompaniment. */
   backing?: string | null;
@@ -77,6 +82,8 @@ export type SongAudio = {
   drums?: string | null;
   /** Full mix (`song.ogg` in a Clone Hero folder). */
   mix?: string | null;
+  /** Every playable stem file name when the package is multitrack. */
+  stems?: SongStemRef[];
 };
 
 export type UnmappedNote = {
@@ -96,6 +103,8 @@ export type SongSource = {
   charter?: string;
   warnings?: string[];
   unmapped?: UnmappedNote[];
+  /** True when at least one imported note is a ghost or accent. */
+  hasDynamics?: boolean;
 };
 
 export type Song = {

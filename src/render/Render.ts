@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { AudioClock } from "../audio/AudioClock";
 import type { HitJudge } from "../judge/HitJudge";
 import { DEFAULT_COLORS, type PieceColors } from "../pieces/colors";
@@ -6,6 +7,7 @@ import type { ScoreLoop } from "../score/ScoreLoop";
 import { getThemeById, themeHasAnimations, type ExperienceMode, type ThemeDefinition, type ThemeId } from "../theme/themes";
 import type { PieceId, VisualMode } from "../types/score";
 import { getHighwayMetrics } from "./arcadePads";
+import { resolveCanvasDpr, type CanvasPerformanceMode } from "./canvasPerformance";
 import { FloorMagicController } from "./floorMagic";
 import { drawMelodics } from "./melodics";
 import type { Paint } from "./paint";
@@ -84,6 +86,8 @@ export class Render {
 
   private _cssW = 0;
   private _cssH = 0;
+  private _dpr = 1;
+  private _performanceMode: CanvasPerformanceMode = "auto";
   private _uW = 0;
   private _uH = 0;
   private _skyW = 0;
@@ -193,9 +197,25 @@ export class Render {
     this.rockActive = on;
   }
 
+  /** Set canvas DPR/GPU performance mode and resize backing stores cleanly when changed. */
+  setPerformanceMode(mode: CanvasPerformanceMode) {
+    if (this._performanceMode === mode) return;
+    this._performanceMode = mode;
+    this.requestResize();
+  }
+
+  get performanceMode(): CanvasPerformanceMode {
+    return this._performanceMode;
+  }
+
   /** Clear transient 2D/3D visual effects (floor magic, sparks, burst timestamps, section cache) between attempts. */
   resetVisualState() {
     this._magic.clear();
+    this.invalidateLocalizedLabels();
+  }
+
+  /** Drop cached section labels so the next frame re-reads names in the active locale. */
+  invalidateLocalizedLabels() {
     this._lastSoftBar = -1;
     this._lastSoftScore = null;
   }
@@ -215,7 +235,8 @@ export class Render {
   private _resize() {
     if (!this.canvas || !this.ctx) return;
     if (!this.canvas.offsetParent) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = resolveCanvasDpr(this._performanceMode, window.devicePixelRatio || 1);
+    this._dpr = dpr;
     const w = this.canvas.clientWidth;
     const h = this.canvas.clientHeight;
     this.canvas.width = Math.max(1, Math.floor(w * dpr));
@@ -357,6 +378,7 @@ export class Render {
       fgCtx: fgActive && this.fgCtx ? this.fgCtx : this.ctx!,
       w: this._cssW,
       h: this._cssH,
+      dpr: this._dpr,
       beat,
       dt,
       nowMs,
@@ -485,7 +507,7 @@ export class Render {
     this._lastSoftScore = this.loop.score;
     const { section, localBar } = this.loop.sectionAtBar(absBar);
     this.soft.onSectionLabel?.(
-      `Seção: ${section.name} · compasso ${localBar - section.startBar + 1}/${section.barCount}`,
+      translate("secao_compasso", { v0: section.name, v1: localBar - section.startBar + 1, v2: section.barCount }),
     );
     const preview = this.loop.nextSectionPreview(absBar);
     this.soft.onNextSection?.({

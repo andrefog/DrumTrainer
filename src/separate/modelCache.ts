@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 /** Hugging Face copy of HTDemucs ONNX. Same URL as `demucs-web` `CONSTANTS.DEFAULT_MODEL_URL`. */
 const DEFAULT_MODEL_URL =
   "https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx";
@@ -47,7 +48,7 @@ export async function loadCachedModel(
 
   const response = await fetch(MODEL_URL, { mode: "cors", credentials: "omit" });
   if (!response.ok || !response.body) {
-    throw new Error(`Não foi possível baixar o modelo HTDemucs (${response.status}).`);
+    throw new Error(translate("nao_foi_possivel_baixar_o_modelo_htdemucs", { v0: response.status }));
   }
   const total = Number(response.headers.get("Content-Length")) || 0;
   const reader = response.body.getReader();

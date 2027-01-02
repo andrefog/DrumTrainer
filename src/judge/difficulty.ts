@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 export type JudgeDifficultyId = "mamae" | "ninguem" | "baqueta" | "estepario";
 
 export type JudgeDifficultyMeta = {
@@ -22,33 +23,33 @@ export const JUDGE_DIFFICULTIES: Record<JudgeDifficultyId, JudgeDifficultyMeta> 
   mamae: {
     id: "mamae",
     level: 1,
-    name: "Orgulho da Mamãe",
-    shortName: "Orgulho da Mamãe",
-    description: "Qualquer pad no tempo conta — acertou o ritmo, limpou o tempo!",
+    get name() { return translate("orgulho_da_mamae"); },
+    get shortName() { return translate("orgulho_da_mamae"); },
+    get description() { return translate("qualquer_pad_no_tempo_conta_acertou_o_ritmo_limpou_o_tem"); },
     badge: "💖",
   },
   ninguem: {
     id: "ninguem",
     level: 2,
-    name: "Ninguém Tá Vendo",
-    shortName: "Ninguém Tá Vendo",
-    description: "Qualquer pad vale, mas precisa bater pelo menos a mesma quantidade de pads das notas.",
+    get name() { return translate("ninguem_ta_vendo"); },
+    get shortName() { return translate("ninguem_ta_vendo"); },
+    get description() { return translate("qualquer_pad_vale_mas_precisa_bater_pelo_menos_a_mesma_q"); },
     badge: "👀",
   },
   baqueta: {
     id: "baqueta",
     level: 3,
-    name: "Baqueta Quebrada",
-    shortName: "Baqueta Quebrada",
-    description: "Peças certas no tempo, sem punir batidas extras.",
+    get name() { return translate("baqueta_quebrada"); },
+    get shortName() { return translate("baqueta_quebrada"); },
+    get description() { return translate("pecas_certas_no_tempo_sem_punir_batidas_extras"); },
     badge: "🥁",
   },
   estepario: {
     id: "estepario",
     level: 4,
-    name: "El Estepario Siberiano",
-    shortName: "El Estepario",
-    description: "Tudo exato: peça errada, batida extra ou fora do lugar dá erro!",
+    get name() { return translate("el_estepario_siberiano"); },
+    get shortName() { return translate("el_estepario"); },
+    get description() { return translate("tudo_exato_peca_errada_batida_extra_ou_fora_do_lugar_da_"); },
     badge: "🔥",
   },
 };
@@ -56,3 +57,14 @@ export const JUDGE_DIFFICULTIES: Record<JudgeDifficultyId, JudgeDifficultyMeta> 
 export function isJudgeDifficulty(value: unknown): value is JudgeDifficultyId {
   return value === "mamae" || value === "ninguem" || value === "baqueta" || value === "estepario";
 }
+
+export {
+  DEFAULT_GHOST_NOTES_PREF,
+  GHOST_NOTES_PREFS,
+  ghostsAreHidden,
+  ghostsAreOptional,
+  isGhostNotesPref,
+  isOptionalGhostNote,
+  parseGhostNotesPref,
+  type GhostNotesPref,
+} from "./ghostPolicy";

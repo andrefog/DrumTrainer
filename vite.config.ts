@@ -7,13 +7,8 @@ import type { ProxyOptions } from "vite";
 import { defineConfig, type Plugin } from "vitest/config";
 
 function resolveBuildMeta() {
-  let version = "0.2.0";
-  try {
-    const pkg = JSON.parse(readFileSync(path.resolve("package.json"), "utf8")) as { version?: string };
-    if (pkg.version) version = pkg.version;
-  } catch {
-    /* default version */
-  }
+  const { version } = JSON.parse(readFileSync(path.resolve("package.json"), "utf8")) as { version?: string };
+  if (!version) throw new Error("package.json must declare the app version");
   let commit = process.env.CF_PAGES_COMMIT_SHA?.trim().slice(0, 7) || "";
   if (!commit) {
     try {
@@ -106,16 +101,75 @@ function enchorDevProxy(): Record<string, ProxyOptions> {
   };
 }
 
+/** Local D1 for catalog Functions during `vite`. Never uses remote production bindings. */
+function catalogDevApi(): Plugin {
+  return {
+    name: "catalog-dev-api",
+    configureServer(server) {
+      let platform: Promise<{ env: Record<string, unknown>; dispose: () => Promise<void> }> | null = null;
+      const load = () => {
+        if (!platform) {
+          platform = (async () => {
+            execSync("npx wrangler d1 migrations apply DRUM_DB --local", { stdio: "ignore" });
+            const { getPlatformProxy } = await import("wrangler");
+            return getPlatformProxy({ remoteBindings: false, persist: true });
+          })();
+        }
+        return platform;
+      };
+      server.middlewares.use(async (req, res, next) => {
+        const path = req.url?.split("?")[0] ?? "";
+        if (
+          !path.startsWith("/api/catalog")
+          && path !== "/api/music-lookup"
+          && path !== "/api/artwork"
+          && path !== "/api/requests"
+          && path !== "/api/requests/status"
+          && !path.startsWith("/api/admin/")
+        ) {
+          return next();
+        }
+        try {
+          const { env } = await load();
+          const host = req.headers.host ?? "localhost:5173";
+          const chunks: Buffer[] = [];
+          for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+          const headers = new Headers();
+          for (const [key, value] of Object.entries(req.headers)) {
+            if (typeof value === "string") headers.set(key, value);
+            else if (Array.isArray(value)) headers.set(key, value.join(", "));
+          }
+          const request = new Request(`http://${host}${req.url}`, {
+            method: req.method,
+            headers,
+            body: req.method === "GET" || req.method === "HEAD" ? undefined : Buffer.concat(chunks),
+          });
+          const loaded = await server.ssrLoadModule("/src/catalog/dispatch.ts") as {
+            dispatchCatalogRequest: (request: Request, env: unknown) => Promise<Response>;
+          };
+          const response = await loaded.dispatchCatalogRequest(request, env);
+          res.statusCode = response.status;
+          response.headers.forEach((value: string, key: string) => res.setHeader(key, value));
+          res.end(Buffer.from(await response.arrayBuffer()));
+        } catch (err) {
+          next(err);
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(buildMeta.version),
     __APP_BUILD_COMMIT__: JSON.stringify(buildMeta.commit),
     __APP_BUILD_TIME__: JSON.stringify(buildMeta.builtAt),
   },
-  plugins: [react(), onnxRuntimeAssets()],
+  plugins: [react(), onnxRuntimeAssets(), catalogDevApi()],
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["src/i18n/testSetup.ts"],
   },
   server: {
     port: 5173,

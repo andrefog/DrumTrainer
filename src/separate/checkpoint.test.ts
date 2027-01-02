@@ -516,7 +516,7 @@ describe("separation checkpointing & streaming overlap-add", () => {
     });
 
     expect(output.usedCheckpoint).toBe(false);
-    expect(warnings).toEqual([CHECKPOINT_QUOTA_WARNING]);
+    expect(warnings).toEqual([CHECKPOINT_QUOTA_WARNING()]);
     // Partial checkpoint was cleaned up from IDB to free space
     expect(storage.metas.get(HASH)).toBeUndefined();
     // Output still matches uninterrupted output bit-for-bit!

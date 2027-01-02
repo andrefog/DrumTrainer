@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { getThemeById, type ExperienceMode, type ThemeId } from "../theme/themes";
 
 export type HudFeedback = {
@@ -37,7 +38,7 @@ export function hudFeedback(input: {
 
   const miss = input.judgmentClass === "miss";
   const gentleMiss = miss && !input.pro;
-  const word = gentleMiss ? "Ops!" : `${input.judgment}!`;
+  const word = gentleMiss ? translate("ops") : `${input.judgment}!`;
   const tone = gentleMiss ? "oops" : input.judgmentClass;
   const isKidsMode =
     input.experienceMode !== undefined

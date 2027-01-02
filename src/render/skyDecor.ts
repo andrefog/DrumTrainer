@@ -45,6 +45,45 @@ export function prefersReducedMotion(): boolean {
 
 type RoadSpan = { left: number; right: number };
 
+type CachedSkyGradient = {
+  h: number;
+  top: string;
+  mid: string | null | undefined;
+  bottom: string;
+  gradient: CanvasGradient;
+};
+
+const skyGradientCache = new WeakMap<CanvasRenderingContext2D, CachedSkyGradient>();
+
+function getSkyGradient(
+  ctx: CanvasRenderingContext2D,
+  h: number,
+  palette: StagePalette,
+): CanvasGradient {
+  const cached = skyGradientCache.get(ctx);
+  if (
+    cached &&
+    cached.h === h &&
+    cached.top === palette.skyTop &&
+    cached.mid === palette.skyMid &&
+    cached.bottom === palette.skyBottom
+  ) {
+    return cached.gradient;
+  }
+  const gradient = ctx.createLinearGradient(0, 0, 0, h);
+  gradient.addColorStop(0, palette.skyTop);
+  if (palette.skyMid) gradient.addColorStop(0.55, palette.skyMid);
+  gradient.addColorStop(1, palette.skyBottom);
+  skyGradientCache.set(ctx, {
+    h,
+    top: palette.skyTop,
+    mid: palette.skyMid,
+    bottom: palette.skyBottom,
+    gradient,
+  });
+  return gradient;
+}
+
 /**
  * Sky gradient, then the Infantil stars, drifting clouds, and side notes.
  * Marks that would land on the highway are skipped. Reduced motion holds them still.
@@ -59,11 +98,7 @@ export function drawHighwayBackdrop(
   bottomY: number,
   time = 0,
 ) {
-  const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, palette.skyTop);
-  if (palette.skyMid) sky.addColorStop(0.55, palette.skyMid);
-  sky.addColorStop(1, palette.skyBottom);
-  ctx.fillStyle = sky;
+  ctx.fillStyle = getSkyGradient(ctx, h, palette);
   ctx.fillRect(0, 0, w, h);
   if (!palette.decor) return;
 

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { isFootPiece } from "../notation/sticking";
 import { beatAtMusicalSeconds, normalizeTempoMap, quartersPerBar, splitQuarter } from "../song/time";
 import type { LaneId, NoteFlags, Song, SongNote, SongSection } from "../song/types";
@@ -94,7 +95,10 @@ export function chartToSong(chart: SongChart): Song {
         lane,
         velocity: Math.max(1, Math.min(127, Math.round(note.velocity || 100))),
       };
-      if (flags) out.flags = flags;
+      const studioFlags = { ...flags };
+      if (note.velocity <= 70) studioFlags.ghost = true;
+      else if (note.velocity >= 115) studioFlags.accent = true;
+      if (Object.keys(studioFlags).length) out.flags = studioFlags;
       if (!isFootPiece(note.voice) && note.voice !== "kick" && (note.hand === "R" || note.hand === "L")) {
         out.hand = note.hand;
       }
@@ -125,7 +129,7 @@ export function chartToSong(chart: SongChart): Song {
     }
   }
 
-  const safeTitle = chart.title.trim() || "Sem título";
+  const safeTitle = chart.title.trim() || translate("sem_titulo");
   const candidate: Song = {
     version: 1,
     title: safeTitle,
@@ -147,7 +151,7 @@ export function chartToSong(chart: SongChart): Song {
 
   const parsed = parseSong(candidate);
   if (!parsed.ok) {
-    throw new Error(`Chart inválido (${safeTitle}): ${parsed.errors.join("; ")}`);
+    throw new Error(translate("chart_invalido", { safeTitle, v1: parsed.errors.join("; ") }));
   }
   return parsed.song;
 }
@@ -161,10 +165,10 @@ export function chartToScore(chart: SongChart): Score {
     barCount: Math.max(1, section.endBar - section.startBar + 1),
     kind: sectionKind(section.type),
   }));
-  const safeTitle = chart.title.trim() || "Sem título";
+  const safeTitle = chart.title.trim() || translate("sem_titulo");
   return {
     ...score,
-    title: chart.artist ? `${chart.artist} — ${safeTitle}` : safeTitle,
+    title: chart.artist ? translate("msg_a4d2e97b", { v0: chart.artist, safeTitle }) : safeTitle,
     bpm: chart.bpm,
     timeSignature: [beatsPerBar(chart.timeSignature), 4],
     audio: chartPlaybackAudio(chart),
@@ -181,7 +185,7 @@ export function chartPlaybackAudio(chart: SongChart): ScoreAudio {
 
 export function scoreToChart(score: Score, artist = ""): SongChart {
   const bpm = clampChartBpm(score.bpm);
-  const title = (score.title || "Sem título").trim() || "Sem título";
+  const title = (score.title || translate("sem_titulo")).trim() || translate("sem_titulo");
   const beats = score.timeSignature[0] || 4;
   const notes: SongChartNote[] = score.notes.map((note, index) => {
     const voice = pieceToVoice(note.piece);
@@ -203,7 +207,7 @@ export function scoreToChart(score: Score, artist = ""): SongChart {
   const sections: SongChartSection[] = (score.sections.length ? score.sections : [{ id: "sec_main", name: title, startBar: 0, barCount: lastBar + 1, kind: "groove" as const }]).map(
     (section) => ({
       id: section.id,
-      name: section.name.trim() || "Seção",
+      name: section.name.trim() || translate("secao"),
       type: section.kind,
       startBar: section.startBar,
       endBar: section.startBar + Math.max(1, section.barCount) - 1,
@@ -258,7 +262,7 @@ export function songToChart(song: Song): SongChart {
     const startBar = Math.max(0, splitQuarter(section.tick / song.resolution, bpb).bar);
     return {
       id: `sec_${index}`,
-      name: section.name.replace(/^section\s+/i, "").trim() || "Seção",
+      name: section.name.replace(/^section\s+/i, "").trim() || translate("secao"),
       startBar,
       endBar: startBar,
     };
@@ -269,7 +273,7 @@ export function songToChart(song: Song): SongChart {
       ? Math.max(sections[i].startBar, next.startBar - 1)
       : Math.max(sections[i].startBar, lastBar);
   }
-  const title = (song.title || "Sem título").trim() || "Sem título";
+  const title = (song.title || translate("sem_titulo")).trim() || translate("sem_titulo");
   if (!sections.length) {
     sections.push({ id: "sec_main", name: title, startBar: 0, endBar: lastBar });
   }
@@ -312,7 +316,7 @@ export function notesForBar(chart: SongChart, bar: number): Note[] {
 
 export function passageToChart(passage: WaitPassage): SongChart {
   const bpm = clampChartBpm(passage.bpm);
-  const title = (passage.title || "Treino").trim() || "Treino";
+  const title = (passage.title || translate("treino")).trim() || translate("treino");
   const beatsPerBarCount = passage.beatsPerBar || 4;
   const notes: SongChartNote[] = passage.notes.map((note, index) => {
     const voice = isStudioVoice(note.piece) ? note.piece : "hihat_closed";

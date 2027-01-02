@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { Hand } from "../types/score";
 import type { HighwayVoiceId } from "../theme/types";
 import { CANONICAL_HIGHWAY_VOICES } from "../theme/types";
@@ -146,24 +147,33 @@ export type ChartParseResult =
   | { ok: false; errors: string[] };
 
 export const ORIGIN_LABELS: Readonly<Record<SongOrigin, string>> = {
-  composed: "Própria",
-  recorded: "Gravada",
-  adjusted: "Ajustada",
-  imported: "Importada",
+  get composed() { return translate("propria"); },
+  get recorded() { return translate("gravada"); },
+  get adjusted() { return translate("ajustada"); },
+  get imported() { return translate("importada"); },
 };
 
-export const SECTION_PRESETS = ["Intro", "Verso", "Refrão", "Virada", "Solo", "Final"] as const;
+export function SECTION_PRESETS(): string[] {
+  return [
+    translate("intro"),
+    translate("verso"),
+    translate("refrao"),
+    translate("virada"),
+    translate("solo"),
+    translate("final"),
+  ];
+}
 
 export const VOICE_LABELS: Readonly<Record<StudioVoiceId, string>> = {
-  kick: "Bumbo",
-  snare: "Caixa",
-  hihat_closed: "Chimbal",
-  hihat_open: "Chimbal aberto",
-  tom_high: "Tom agudo",
-  tom_mid: "Tom médio",
-  tom_floor: "Surdo",
-  ride: "Ride",
-  crash: "Crash",
+  get kick() { return translate("bumbo"); },
+  get snare() { return translate("caixa"); },
+  get hihat_closed() { return translate("chimbal"); },
+  get hihat_open() { return translate("chimbal_aberto"); },
+  get tom_high() { return translate("tom_agudo"); },
+  get tom_mid() { return translate("tom_medio_2"); },
+  get tom_floor() { return translate("surdo"); },
+  get ride() { return translate("ride"); },
+  get crash() { return translate("crash"); },
 };
 
 export function isStudioVoice(value: unknown): value is StudioVoiceId {
@@ -202,14 +212,14 @@ export function newSongId(): string {
   return `song-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function emptyChart(title = "Nova música"): SongChart {
+export function emptyChart(title = translate("nova_musica")): SongChart {
   return {
     version: CHART_VERSION,
     title,
     artist: "",
     bpm: 100,
     timeSignature: [4, 4],
-    sections: [{ id: "sec_intro", name: "Intro", type: "groove", startBar: 0, endBar: 0 }],
+    sections: [{ id: "sec_intro", name: translate("intro"), type: "groove", startBar: 0, endBar: 0 }],
     notes: [],
   };
 }

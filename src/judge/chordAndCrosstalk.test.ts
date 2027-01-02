@@ -34,8 +34,8 @@ function setupLiveHarness(score: Score) {
   vi.spyOn(clock, "beatDuration").mockImplementation(() => 0.5);
 
   const synth = new Synth(clock);
-  vi.spyOn(synth, "hit").mockImplementation(() => {});
-  vi.spyOn(synth, "padHit").mockImplementation(() => {});
+  vi.spyOn(synth, "hit").mockImplementation(() => true);
+  vi.spyOn(synth, "padHit").mockImplementation(() => true);
 
   const loop = new ScoreLoop(clock, synth);
   loop.load(score, true);
@@ -46,6 +46,7 @@ function setupLiveHarness(score: Score) {
   const hub = new InputHub(clock, judge);
   hub.setDebounceMs(25);
   hub.setMinVelocity(10);
+  judge.minVelocity = 10;
   hub.setCrosstalkFilter(true);
 
   const setTimeSec = (sec: number) => {
@@ -173,7 +174,7 @@ describe("Simultaneous chords (doubles/trios), CrosstalkFilter protection, and H
     fakePerfMs += 5;
     sendMidi(43, 110);
     fakePerfMs += 5;
-    sendMidi(38, 6); // dropped by minVelocity < 10
+    sendMidi(38, 6); // forwarded by InputHub, rejected by judgment as below minVelocity
 
     // Advance clock past poorMs (> 200ms) so snare expires as MISS
     fakePerfMs += 210;
@@ -188,7 +189,8 @@ describe("Simultaneous chords (doubles/trios), CrosstalkFilter protection, and H
     const miss = missedEvents[0];
     expect(miss.piece).toBe("snare");
     expect(miss.expectedChordPieces).toEqual(expect.arrayContaining(["kick", "tom_floor", "snare"]));
-    expect(miss.nearbyRawInputs.some((r) => r.rawNote === 38 && r.stageBlocked === "minVelocity")).toBe(true);
+    expect(miss.nearbyRawInputs.some((r) => r.rawNote === 38 && r.velocity === 6)).toBe(true);
+    expect(miss.nearbyRawInputs.some((r) => r.rawNote === 38 && r.stageBlocked === "minVelocity")).toBe(false);
   });
 
   it("records midiEventTimeStamp, callbackLagMs, and non-NoteOn CC4/other MIDI counters in InputHub", () => {

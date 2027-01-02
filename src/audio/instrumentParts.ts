@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { Difficulty, RawHit } from "../import/drumMap";
 
 export type InstrumentNote = {
@@ -20,14 +21,14 @@ type NamedTrack = {
 };
 
 const CHART_FAMILIES: { suffix: string; label: string; low: number }[] = [
-  { suffix: "doubleguitar", label: "Guitarra", low: 64 },
-  { suffix: "doublebass", label: "Baixo", low: 40 },
-  { suffix: "rhythm", label: "Guitarra", low: 64 },
-  { suffix: "single", label: "Guitarra", low: 64 },
-  { suffix: "vocals", label: "Voz", low: 67 },
-  { suffix: "vocal", label: "Voz", low: 67 },
-  { suffix: "bass", label: "Baixo", low: 40 },
-  { suffix: "keys", label: "Teclado", low: 60 },
+  { suffix: "doubleguitar", get label() { return translate("guitarra"); }, low: 64 },
+  { suffix: "doublebass", get label() { return translate("baixo"); }, low: 40 },
+  { suffix: "rhythm", get label() { return translate("guitarra"); }, low: 64 },
+  { suffix: "single", get label() { return translate("guitarra"); }, low: 64 },
+  { suffix: "vocals", get label() { return translate("voz"); }, low: 67 },
+  { suffix: "vocal", get label() { return translate("voz"); }, low: 67 },
+  { suffix: "bass", get label() { return translate("baixo"); }, low: 40 },
+  { suffix: "keys", get label() { return translate("teclado"); }, low: 60 },
 ];
 
 const DIFFICULTY_PREFIX = ["easy", "medium", "hard", "expert"] as const;
@@ -35,12 +36,12 @@ const DIFFICULTY_PREFIX = ["easy", "medium", "hard", "expert"] as const;
 /** PT-BR family when the track name is a known instrument. Otherwise the MIDI name. */
 export function labelForTrack(name: string): string {
   const text = name.trim();
-  if (/guitar|rhythm|gtr|guitarra/i.test(text)) return "Guitarra";
-  if (/bass|baixo/i.test(text)) return "Baixo";
-  if (/vocal|voz|sing/i.test(text)) return "Voz";
-  if (/key|piano|tecl|organ/i.test(text)) return "Teclado";
-  if (/drum|bateria/i.test(text)) return "Bateria";
-  return text || "Outros";
+  if (/guitar|rhythm|gtr|guitarra/i.test(text)) return translate("guitarra");
+  if (/bass|baixo/i.test(text)) return translate("baixo");
+  if (/vocal|voz|sing/i.test(text)) return translate("voz");
+  if (/key|piano|tecl|organ/i.test(text)) return translate("teclado");
+  if (/drum|bateria/i.test(text)) return translate("bateria");
+  return text || translate("outros");
 }
 
 /**
@@ -139,7 +140,7 @@ function normalizeMusicalPitch(value: number): number {
 export function pitchForMidi(name: string, value: number): number {
   if (value >= 36 && value <= 84) return value;
   const label = labelForTrack(name);
-  const base = label === "Baixo" ? 40 : label === "Voz" ? 62 : label === "Teclado" ? 60 : 52;
+  const base = label === translate("baixo") ? 40 : label === translate("voz") ? 62 : label === translate("teclado") ? 60 : 52;
   return base + ((value % 12) + 12) % 12;
 }
 
@@ -163,6 +164,6 @@ function disambiguate(parts: InstrumentPart[]): InstrumentPart[] {
     const count = (seen.get(part.label) ?? 0) + 1;
     seen.set(part.label, count);
     if (count === 1) return part;
-    return { ...part, label: `${part.label} ${count}` };
+    return { ...part, label: translate("msg_47b7b155", { v0: part.label, count }) };
   });
 }

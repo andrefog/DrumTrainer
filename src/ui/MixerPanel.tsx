@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { DIFFICULTY_LABELS, type Difficulty } from "../import/drumMap";
 import type { ImportTrack } from "../import/session";
 import type { ListenMode } from "../audio/mixRows";
@@ -63,13 +64,13 @@ export function MixerPanel({
 }) {
   void _onShift;
   const separating = separatePhase === "download" || separatePhase === "separate";
-  const progress = separating ? separateDetail || "Separando trilhas…" : "";
+  const progress = separating ? separateDetail || translate("separando_trilhas") : "";
   return (
-    <div className="drawer-body" data-screen="mixer" aria-label="Mix / Demucs">
+    <div className="drawer-body" data-screen="mixer" aria-label={translate("mix_demucs")}>
       {difficulties.length > 0 ? (
         <label className="slider-row">
-          Dificuldade
-          <select aria-label="Dificuldade" value={difficulty} onChange={(event) => onDifficulty(event.target.value as Difficulty)}>
+          {translate("dificuldade")}
+          <select aria-label={translate("dificuldade")} value={difficulty} onChange={(event) => onDifficulty(event.target.value as Difficulty)}>
             {difficulties.map((id) => (
               <option key={id} value={id}>{DIFFICULTY_LABELS[id]}</option>
             ))}
@@ -78,8 +79,8 @@ export function MixerPanel({
       ) : null}
       {tracks.length > 1 ? (
         <label className="slider-row">
-          Faixa
-          <select aria-label="Faixa" value={track} onChange={(event) => onTrack(Number(event.target.value))}>
+          {translate("faixa")}
+          <select aria-label={translate("faixa")} value={track} onChange={(event) => onTrack(Number(event.target.value))}>
             {tracks.map((item) => (
               <option key={item.index} value={item.index}>
                 {item.name}
@@ -91,8 +92,8 @@ export function MixerPanel({
       ) : null}
       {listenOptions.length > 1 ? (
         <label className="slider-row">
-          Áudio
-          <select aria-label="Áudio" value={listenMode} onChange={(event) => onListen(event.target.value as ListenMode)}>
+          {translate("audio")}
+          <select aria-label={translate("audio")} value={listenMode} onChange={(event) => onListen(event.target.value as ListenMode)}>
             {listenOptions.map((option) => (
               <option key={option.id} value={option.id}>{option.label}</option>
             ))}
@@ -101,7 +102,7 @@ export function MixerPanel({
       ) : null}
       <div className="choice-row">
         <label className="btn">
-          Carregar áudio
+          {translate("carregar_audio")}
           <input
             type="file"
             hidden
@@ -118,7 +119,7 @@ export function MixerPanel({
         </button>
         {separating && onCancelSeparate ? (
           <button type="button" className="btn" onClick={onCancelSeparate}>
-            Cancelar
+            {translate("cancelar")}
           </button>
         ) : null}
       </div>
@@ -129,22 +130,22 @@ export function MixerPanel({
       {error ? <p role="alert">{error}</p> : null}
       {audioOn ? (
         <div className="sync-box">
-          <h3>Sincronizar áudio</h3>
-          <p className="drawer-hint">Ajuste por música até a batida coincidir com a partitura. Testar toca do início.</p>
+          <h3>{translate("sincronizar_audio")}</h3>
+          <p className="drawer-hint">{translate("ajuste_por_musica_ate_a_batida_coincidir_com_a_partitura")}</p>
           <OffsetMsControl
-            label="Deslocamento"
-            ariaLabel="Deslocamento do áudio em milissegundos"
+            label={translate("deslocamento")}
+            ariaLabel={translate("deslocamento_do_audio_em_milissegundos")}
             value={offsetMs}
             min={-2000}
             max={2000}
             resetValue={0}
-            resetLabel="Zerar"
+            resetLabel={translate("zerar")}
             onChange={(nextMs) => {
               if (nextMs !== offsetMs) onOffset(nextMs);
             }}
             headerAction={
               <button type="button" className="btn tiny" onClick={onTest}>
-                Testar
+                {translate("testar")}
               </button>
             }
           />

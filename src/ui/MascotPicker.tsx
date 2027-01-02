@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { MASCOT_CATALOG, RANDOM_MASCOT_ART } from "./mascot/art";
 import type { MascotChoice } from "./mascot/mood";
 import "./profilePickers.css";
@@ -17,7 +18,7 @@ type Props = {
 export function MascotPicker({
   value,
   onChange,
-  ariaLabel = "Escolher mascote",
+  ariaLabel = translate("escolher_mascote"),
   compact = false,
 }: Props) {
   return (
@@ -34,7 +35,7 @@ export function MascotPicker({
             key={item.id}
             type="button"
             className={`dt-mascot-btn${selected ? " is-selected" : ""}`}
-            aria-label={`Selecionar mascote ${item.name}`}
+            aria-label={translate("selecionar_mascote", { v0: item.name })}
             aria-pressed={selected}
             data-mascot-option={item.id}
             onClick={() => onChange(item.id)}
@@ -46,8 +47,8 @@ export function MascotPicker({
       <button
         type="button"
         className={`dt-mascot-btn is-random${value === "random" ? " is-selected" : ""}`}
-        aria-label="Escolher mascote aleatório"
-        title="Escolher mascote aleatório"
+        aria-label={translate("escolher_mascote_aleatorio")}
+        title={translate("escolher_mascote_aleatorio")}
         aria-pressed={value === "random"}
         data-mascot-option="random"
         onClick={() => onChange("random")}

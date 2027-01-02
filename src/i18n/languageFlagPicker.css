@@ -1,0 +1,107 @@
+.locale-flag-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  z-index: 6;
+}
+
+.locale-flag-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line, var(--dt-border));
+  background: var(--control);
+  color: var(--control-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.locale-flag-btn:active {
+  transform: scale(0.97);
+}
+
+.locale-flag-svg {
+  display: block;
+  width: 28px;
+  height: 19px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.35);
+  overflow: hidden;
+}
+
+.locale-flag-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  min-width: min(280px, calc(100vw - 24px));
+  max-height: min(70dvh, 420px);
+  overflow-y: auto;
+  border-radius: 16px;
+  border: 1px solid var(--dt-border, var(--line));
+  background: var(--dt-card-bg, var(--control));
+  color: var(--dt-text-primary, var(--control-text));
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.45);
+  z-index: 40;
+}
+
+.locale-flag-menu.is-ported {
+  position: fixed;
+  right: auto;
+  z-index: 80;
+}
+
+.locale-flag-picker.is-left .locale-flag-menu {
+  right: auto;
+  left: 0;
+}
+
+.locale-flag-option {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.locale-flag-option.is-active,
+.locale-flag-option:active {
+  background: color-mix(in srgb, var(--accent) 8%, var(--control));
+  color: var(--accent);
+}
+
+.locale-flag-endonym {
+  min-width: 0;
+}
+
+.locale-choice-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+  gap: 8px;
+}
+
+.locale-choice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+}

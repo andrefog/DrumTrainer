@@ -14,7 +14,7 @@ function makeChordScore(pieces: Score["notes"][number]["piece"][]): Score {
     bpm: 120,
     timeSignature: [4, 4],
     audio: { drums: null, backing: null },
-    sections: [{ id: "s0", name: "Groove", startBar: 0, barCount: 4, kind: "verse" }],
+    sections: [{ id: "s0", name: "Groove", startBar: 0, barCount: 4, kind: "groove" }],
     notes: pieces.map((piece) => ({ bar: 1, t: 0, piece, vel: 100 })),
   };
 }
@@ -33,8 +33,8 @@ function setupHarness(score: Score) {
   vi.spyOn(clock, "beatDuration").mockImplementation(() => 0.5);
 
   const synth = new Synth(clock);
-  vi.spyOn(synth, "hit").mockImplementation(() => {});
-  vi.spyOn(synth, "padHit").mockImplementation(() => {});
+  vi.spyOn(synth, "hit").mockImplementation(() => true);
+  vi.spyOn(synth, "padHit").mockImplementation(() => true);
 
   const loop = new ScoreLoop(clock, synth);
   loop.load(score, true);

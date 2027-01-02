@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { isHand } from "../notation/sticking";
 import { laneIndex, normalizeLane } from "./lanes";
 import { roundSec, secondsAtTick } from "./time";
@@ -24,14 +25,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function cleanFlags(raw: unknown, errors: string[], path: string): NoteFlags | undefined {
   if (raw == null) return undefined;
   if (!isRecord(raw)) {
-    errors.push(`${path}: flags deve ser um objeto`);
+    errors.push(translate("flags_deve_ser_um_objeto", { path }));
     return undefined;
   }
   const flags: NoteFlags = {};
   for (const key of FLAG_KEYS) {
     if (raw[key] == null) continue;
     if (typeof raw[key] !== "boolean") {
-      errors.push(`${path}.flags.${key}: esperado booleano`);
+      errors.push(translate("flags_esperado_booleano", { path, key }));
       continue;
     }
     if (raw[key]) flags[key] = true;
@@ -50,33 +51,33 @@ function looksLikeLegacyScore(value: Record<string, unknown>): boolean {
  * Tick-based notes get `time` filled from the tempo map. Empty flags are dropped.
  */
 export function parseSong(input: unknown): SongParseResult {
-  if (!isRecord(input)) return { ok: false, errors: ["song.json deve ser um objeto"] };
+  if (!isRecord(input)) return { ok: false, errors: [translate("song_json_deve_ser_um_objeto")] };
   if (looksLikeLegacyScore(input)) {
     return {
       ok: false,
       errors: [
-        "Este JSON é um score antigo do treino (bar + piece), não um song.json. O seletor Treino continua carregando esses scores.",
+        translate("este_json_e_um_score_antigo_do_treino_bar_piece_nao_um_s"),
       ],
     };
   }
 
   const errors: string[] = [];
   if (input.version !== SONG_VERSION) {
-    errors.push(`version deve ser ${SONG_VERSION}`);
+    errors.push(translate("version_deve_ser", { SONG_VERSION }));
   }
 
   const title = typeof input.title === "string" ? input.title.trim() : "";
-  if (!title) errors.push("title é obrigatório");
+  if (!title) errors.push(translate("title_e_obrigatorio"));
   const artist = typeof input.artist === "string" ? input.artist.trim() : "";
 
   const resolution = typeof input.resolution === "number" ? input.resolution : 480;
   if (!Number.isInteger(resolution) || resolution <= 0) {
-    errors.push("resolution deve ser um inteiro positivo (ticks por semínima)");
+    errors.push(translate("resolution_deve_ser_um_inteiro_positivo_ticks_por_semini"));
   }
 
   const offsetMs = typeof input.offsetMs === "number" && Number.isFinite(input.offsetMs) ? Math.round(input.offsetMs) : 0;
   if (input.offsetMs != null && (typeof input.offsetMs !== "number" || !Number.isFinite(input.offsetMs))) {
-    errors.push("offsetMs deve ser um número (milissegundos)");
+    errors.push(translate("offsetms_deve_ser_um_numero_milissegundos"));
   }
 
   const tempo = parseTempo(input.tempo, errors);
@@ -112,18 +113,18 @@ export function assertSong(input: unknown): Song {
 
 function parseTempo(value: unknown, errors: string[]): TempoEvent[] {
   if (!Array.isArray(value) || value.length === 0) {
-    errors.push("tempo deve ter ao menos um evento { tick, bpm }");
+    errors.push(translate("tempo_deve_ter_ao_menos_um_evento"));
     return [{ tick: 0, bpm: 120 }];
   }
   const events: TempoEvent[] = [];
   for (let i = 0; i < value.length; i++) {
     const item = value[i];
     if (!isRecord(item) || typeof item.tick !== "number" || typeof item.bpm !== "number") {
-      errors.push(`tempo[${i}]: esperado { tick, bpm }`);
+      errors.push(translate("tempo_esperado", { i }));
       continue;
     }
-    if (!Number.isFinite(item.tick) || item.tick < 0) errors.push(`tempo[${i}].tick inválido`);
-    if (!Number.isFinite(item.bpm) || item.bpm <= 0) errors.push(`tempo[${i}].bpm deve ser > 0`);
+    if (!Number.isFinite(item.tick) || item.tick < 0) errors.push(translate("tempo_tick_invalido", { i }));
+    if (!Number.isFinite(item.bpm) || item.bpm <= 0) errors.push(translate("tempo_bpm_deve_ser_0", { i }));
     events.push({ tick: item.tick, bpm: item.bpm });
   }
   events.sort((a, b) => a.tick - b.tick);
@@ -133,28 +134,28 @@ function parseTempo(value: unknown, errors: string[]): TempoEvent[] {
     if (last && last.tick === event.tick) last.bpm = event.bpm;
     else merged.push(event);
   }
-  if (!merged.length) errors.push("tempo não tem eventos válidos");
+  if (!merged.length) errors.push(translate("tempo_nao_tem_eventos_validos"));
   return merged.length ? merged : [{ tick: 0, bpm: 120 }];
 }
 
 function parseSignatures(value: unknown, errors: string[]): TimeSignatureEvent[] {
   if (value == null) return [{ tick: 0, numerator: 4, denominator: 4 }];
   if (!Array.isArray(value)) {
-    errors.push("timeSignatures deve ser uma lista");
+    errors.push(translate("timesignatures_deve_ser_uma_lista"));
     return [{ tick: 0, numerator: 4, denominator: 4 }];
   }
   const events: TimeSignatureEvent[] = [];
   for (let i = 0; i < value.length; i++) {
     const item = value[i];
     if (!isRecord(item)) {
-      errors.push(`timeSignatures[${i}] inválido`);
+      errors.push(translate("timesignatures_invalido", { i }));
       continue;
     }
     const tick = typeof item.tick === "number" ? item.tick : 0;
     const numerator = item.numerator;
     const denominator = item.denominator;
     if (typeof numerator !== "number" || typeof denominator !== "number" || numerator <= 0 || denominator <= 0) {
-      errors.push(`timeSignatures[${i}]: numerador e denominador devem ser > 0`);
+      errors.push(translate("timesignatures_numerador_e_denominador_devem_ser_0", { i }));
       continue;
     }
     events.push({ tick, numerator, denominator });
@@ -167,7 +168,7 @@ function parseSignatures(value: unknown, errors: string[]): TimeSignatureEvent[]
 function parseAudio(value: unknown, errors: string[]): SongAudio | undefined {
   if (value == null) return undefined;
   if (!isRecord(value)) {
-    errors.push("audio deve ser um objeto");
+    errors.push(translate("audio_deve_ser_um_objeto"));
     return undefined;
   }
   const audio: SongAudio = {};
@@ -175,11 +176,34 @@ function parseAudio(value: unknown, errors: string[]): SongAudio | undefined {
     const item = value[key];
     if (item == null) continue;
     if (typeof item !== "string") {
-      errors.push(`audio.${key} deve ser um nome de arquivo`);
+      errors.push(translate("audio_deve_ser_um_nome_de_arquivo", { key }));
       continue;
     }
     const name = item.trim();
     if (name) audio[key] = name;
+  }
+  if (value.stems != null) {
+    if (!Array.isArray(value.stems)) {
+      errors.push(translate("audio_stems_deve_ser_uma_lista"));
+    } else {
+      const stems: NonNullable<SongAudio["stems"]> = [];
+      for (let i = 0; i < value.stems.length; i++) {
+        const item = value.stems[i];
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+          errors.push(translate("audio_stems_item_invalido", { v0: i }));
+          continue;
+        }
+        const rec = item as { name?: unknown; group?: unknown };
+        const name = typeof rec.name === "string" ? rec.name.trim() : "";
+        const group = rec.group === "drums" || rec.group === "backing" ? rec.group : null;
+        if (!name || !group) {
+          errors.push(translate("audio_stems_item_invalido", { v0: i }));
+          continue;
+        }
+        stems.push({ name, group });
+      }
+      if (stems.length) audio.stems = stems;
+    }
   }
   return Object.keys(audio).length ? audio : undefined;
 }
@@ -187,14 +211,14 @@ function parseAudio(value: unknown, errors: string[]): SongAudio | undefined {
 function parseSections(value: unknown, errors: string[]): SongSection[] {
   if (value == null) return [];
   if (!Array.isArray(value)) {
-    errors.push("sections deve ser uma lista");
+    errors.push(translate("sections_deve_ser_uma_lista"));
     return [];
   }
   const sections: SongSection[] = [];
   for (let i = 0; i < value.length; i++) {
     const item = value[i];
     if (!isRecord(item) || typeof item.name !== "string" || typeof item.tick !== "number") {
-      errors.push(`sections[${i}]: esperado { tick, name }`);
+      errors.push(translate("sections_esperado", { i }));
       continue;
     }
     const name = item.name.trim();
@@ -213,7 +237,7 @@ function parseNotes(
   offsetMs: number,
 ): SongNote[] {
   if (!Array.isArray(value)) {
-    errors.push("notes deve ser uma lista");
+    errors.push(translate("notes_deve_ser_uma_lista"));
     return [];
   }
   const notes: SongNote[] = [];
@@ -221,27 +245,27 @@ function parseNotes(
     const item = value[i];
     const path = `notes[${i}]`;
     if (!isRecord(item)) {
-      errors.push(`${path} inválida`);
+      errors.push(translate("invalida", { path }));
       continue;
     }
     const lane = typeof item.lane === "string" ? normalizeLane(item.lane) : null;
     if (!lane) {
-      errors.push(`${path}.lane desconhecida (${String(item.lane)})`);
+      errors.push(translate("lane_desconhecida", { path, v1: String(item.lane) }));
       continue;
     }
     const hasTick = typeof item.tick === "number" && Number.isFinite(item.tick);
     const hasTime = typeof item.time === "number" && Number.isFinite(item.time);
     if (!hasTick && !hasTime) {
-      errors.push(`${path}: informe time (segundos) e/ou tick`);
+      errors.push(translate("informe_time_segundos_e_ou_tick", { path }));
       continue;
     }
     if (typeof item.velocity !== "number" || !Number.isFinite(item.velocity)) {
-      errors.push(`${path}.velocity deve ser um número de 1 a 127`);
+      errors.push(translate("velocity_deve_ser_um_numero_de_1_a_127", { path }));
       continue;
     }
     const velocity = Math.round(item.velocity);
     if (velocity < 1 || velocity > 127) {
-      errors.push(`${path}.velocity deve estar entre 1 e 127`);
+      errors.push(translate("velocity_deve_estar_entre_1_e_127", { path }));
       continue;
     }
     const flags = cleanFlags(item.flags, errors, path);
@@ -272,7 +296,7 @@ function parseNotes(
 function parseSource(value: unknown, errors: string[]): SongSource | undefined {
   if (value == null) return undefined;
   if (!isRecord(value)) {
-    errors.push("source deve ser um objeto");
+    errors.push(translate("source_deve_ser_um_objeto"));
     return undefined;
   }
   const source: SongSource = {};
@@ -284,6 +308,7 @@ function parseSource(value: unknown, errors: string[]): SongSource | undefined {
     source.drumStyle = value.drumStyle;
   }
   if (typeof value.charter === "string" && value.charter.trim()) source.charter = value.charter.trim();
+  if (typeof value.hasDynamics === "boolean") source.hasDynamics = value.hasDynamics;
   if (Array.isArray(value.warnings)) {
     source.warnings = value.warnings.filter((item): item is string => typeof item === "string");
   }

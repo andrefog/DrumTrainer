@@ -1,3 +1,5 @@
+import { translate } from "../i18n/runtime";
+import type { AppLocale } from "../i18n/locales";
 import {
   memo,
   useCallback,
@@ -9,7 +11,7 @@ import {
 } from "react";
 import { SHEET_STEP, isCymbalPiece } from "../pieces/art";
 import { DEFAULT_COLORS, type PieceColors } from "../pieces/colors";
-import type { PieceId } from "../types/score";
+import type { NoteDynamic, PieceId } from "../types/score";
 import {
   barsFromScore,
   layoutSheet,
@@ -209,9 +211,10 @@ export const SheetView = memo(function SheetView({
   onCollapse,
   embedded = false,
   playingBar = null,
-}: Props) {
+  locale,
+}: Props & { locale?: AppLocale }) {
   const effectiveForm: SheetForm = leanBottom ? "expanded" : form;
-  const bars = useMemo(() => (score ? barsFromScore(score) : []), [score]);
+  const bars = useMemo(() => (score ? barsFromScore(score) : []), [score, locale]);
   const enabled = useMemo(() => new Set(enabledPieces), [enabledPieces]);
   const layout = useMemo(() => layoutSheet(bars, effectiveForm), [bars, effectiveForm]);
   const endBars = useMemo(() => measureEndBars(layout), [layout]);
@@ -357,6 +360,9 @@ export const SheetView = memo(function SheetView({
       let frame = 0;
       let lastBeat = Number.NaN;
       let lastMode: BottomSheetFlow | null = null;
+      let lastWrittenScrollLeft = Number.NaN;
+      let lastTrackTransform = "";
+      let lastHeadTransform = "";
       const tick = () => {
         frame = requestAnimationFrame(tick);
         const rawBeat = clock.projectedEffectiveBeat
@@ -385,8 +391,14 @@ export const SheetView = memo(function SheetView({
 
         if (bottomFlow === "paged") {
           // Real static page slicing: zero horizontal scroll, zero track translate; only the pink needle moves.
-          if (scroller.scrollLeft !== 0) scroller.scrollLeft = 0;
-          if (track) track.style.transform = "translate3d(0px, 0, 0)";
+          if (lastWrittenScrollLeft !== 0) {
+            scroller.scrollLeft = 0;
+            lastWrittenScrollLeft = 0;
+          }
+          if (track && lastTrackTransform !== "translate3d(0px, 0, 0)") {
+            lastTrackTransform = "translate3d(0px, 0, 0)";
+            track.style.transform = lastTrackTransform;
+          }
           const pagedFrame = resolveBottomPagedFrame({
             measureIndex: measure,
             beatInBar,
@@ -402,7 +414,11 @@ export const SheetView = memo(function SheetView({
             pagedPageRef.current = pagedFrame.pageIndex;
             setPagedPageIndex(pagedFrame.pageIndex);
           }
-          head.style.transform = `translate3d(${pagedFrame.playheadX.toFixed(2)}px, 6px, 0)`;
+          const nextHead = `translate3d(${pagedFrame.playheadX.toFixed(2)}px, 6px, 0)`;
+          if (nextHead !== lastHeadTransform) {
+            lastHeadTransform = nextHead;
+            head.style.transform = nextHead;
+          }
           return;
         }
 
@@ -428,19 +444,32 @@ export const SheetView = memo(function SheetView({
           lastBeat = beat;
           lastMode = bottomFlow;
           if (pos.trackTranslateX < 0) {
-            if (track) track.style.transform = "translate3d(0px, 0, 0)";
-            const targetScrollLeft = Math.max(0, -pos.trackTranslateX);
-            if (Math.abs(scroller.scrollLeft - targetScrollLeft) > 0.5) {
+            if (track && lastTrackTransform !== "translate3d(0px, 0, 0)") {
+              lastTrackTransform = "translate3d(0px, 0, 0)";
+              track.style.transform = lastTrackTransform;
+            }
+            const targetScrollLeft = Math.max(0, Math.round(-pos.trackTranslateX));
+            if (lastWrittenScrollLeft !== targetScrollLeft) {
               scroller.scrollLeft = targetScrollLeft;
+              lastWrittenScrollLeft = targetScrollLeft;
             }
           } else {
-            if (scroller.scrollLeft !== 0) scroller.scrollLeft = 0;
-            if (track) {
-              track.style.transform = `translate3d(${pos.trackTranslateX.toFixed(2)}px, 0, 0)`;
+            if (lastWrittenScrollLeft !== 0) {
+              scroller.scrollLeft = 0;
+              lastWrittenScrollLeft = 0;
+            }
+            const nextTrack = `translate3d(${pos.trackTranslateX.toFixed(2)}px, 0, 0)`;
+            if (track && nextTrack !== lastTrackTransform) {
+              lastTrackTransform = nextTrack;
+              track.style.transform = nextTrack;
             }
           }
         }
-        head.style.transform = `translate3d(${contentPlayheadX.toFixed(2)}px, 6px, 0)`;
+        const nextHead = `translate3d(${contentPlayheadX.toFixed(2)}px, 6px, 0)`;
+        if (nextHead !== lastHeadTransform) {
+          lastHeadTransform = nextHead;
+          head.style.transform = nextHead;
+        }
       };
       frame = requestAnimationFrame(tick);
       return () => cancelAnimationFrame(frame);
@@ -475,7 +504,7 @@ export const SheetView = memo(function SheetView({
       }
       const measure = layout.barToMeasure[bar] ?? 0;
       const box = playheadBox(measure, beatInBar, span, perRow, measureW, renderedMeasureW);
-      head.style.transform = `translate3d(${box.x}px, ${box.y}px, 0)`;
+      head.style.transform = translate("translate3d_px_px_0", { v0: box.x, v1: box.y });
       if (box.row === lastRow) return;
       const userDragging =
         interactionRef.current != null &&
@@ -928,7 +957,7 @@ export const SheetView = memo(function SheetView({
   const isTrainDisabled = trainDisabled ?? canTrain === false;
   const resolvedTrainTooltip =
     trainTooltip ??
-    (isTrainDisabled ? "Esta música não possui notas de bateria" : "Treinar");
+    (isTrainDisabled ? translate("esta_musica_nao_possui_notas_de_bateria") : translate("treinar"));
   const markHint = twoTapHintLabel(markMode);
   const showRangeControls = !embedded && Boolean(onTrain);
 
@@ -956,8 +985,8 @@ export const SheetView = memo(function SheetView({
               <button
                 type="button"
                 className="sheet-dock-bottom-btn"
-                aria-label="Mover partitura para baixo"
-                title="Mover partitura para baixo"
+                aria-label={translate("mover_partitura_para_baixo")}
+                title={translate("mover_partitura_para_baixo")}
                 onClick={onDockBottom}
               >
                 <BottomStaffPanelIcon />
@@ -970,20 +999,20 @@ export const SheetView = memo(function SheetView({
                 type="button"
                 className={`sheet-mark-btn${markMode.active ? " is-active" : ""}`}
                 aria-pressed={markMode.active}
-                aria-label={markMode.active ? "Cancelar marcação de trecho" : "Marcar trecho (2 toques)"}
-                title={markMode.active ? "Cancelar marcação de trecho" : "Marcar trecho (2 toques)"}
+                aria-label={markMode.active ? translate("cancelar_marcacao_de_trecho") : translate("marcar_trecho_2_toques")}
+                title={markMode.active ? translate("cancelar_marcacao_de_trecho") : translate("marcar_trecho_2_toques")}
                 onClick={() => setMarkMode(toggleTwoTapMark(markMode))}
               >
                 <RangeBracketIcon />
-                <span>Marcar</span>
+                <span>{translate("marcar")}</span>
               </button>
             ) : null}
             {showRangeControls && effectiveSelection && onClearSelection ? (
               <button
                 type="button"
                 className="sheet-clear-sel-btn"
-                aria-label="Limpar seleção"
-                title="Limpar seleção"
+                aria-label={translate("limpar_selecao")}
+                title={translate("limpar_selecao")}
                 onClick={() => {
                   setMarkMode(IDLE_TWO_TAP_MARK);
                   onClearSelection();
@@ -1001,7 +1030,7 @@ export const SheetView = memo(function SheetView({
                 title={resolvedTrainTooltip}
                 onClick={onTrain}
               >
-                <span>Treinar</span>
+                <span>{translate("treinar")}</span>
                 {trainRangeLabel && !isTrainDisabled ? (
                   <span className="sheet-train-range">{trainRangeLabel}</span>
                 ) : null}
@@ -1011,19 +1040,19 @@ export const SheetView = memo(function SheetView({
               <button
                 type="button"
                 className="sheet-edit-btn icon-action-btn"
-                aria-label="Editar no Estúdio"
-                title="Editar no Estúdio"
+                aria-label={translate("editar_no_estudio")}
+                title={translate("editar_no_estudio")}
                 onClick={onEditInStudio}
               >
                 <PencilIcon />
               </button>
             ) : null}
-            <div className="sheet-form-modes" role="group" aria-label="Forma da partitura">
+            <div className="sheet-form-modes" role="group" aria-label={translate("forma_da_partitura")}>
               <button
                 type="button"
                 aria-pressed={form === "compact"}
-                aria-label="Partitura compacta"
-                title="Partitura compacta"
+                aria-label={translate("partitura_compacta")}
+                title={translate("partitura_compacta")}
                 onClick={() => onForm("compact")}
               >
                 <CompactStaffIcon />
@@ -1031,8 +1060,8 @@ export const SheetView = memo(function SheetView({
               <button
                 type="button"
                 aria-pressed={form === "expanded"}
-                aria-label="Partitura completa"
-                title="Partitura completa"
+                aria-label={translate("partitura_completa")}
+                title={translate("partitura_completa")}
                 onClick={() => onForm("expanded")}
               >
                 <ExpandedStaffIcon />
@@ -1049,7 +1078,7 @@ export const SheetView = memo(function SheetView({
             className="sheet-mark-banner-cancel"
             onClick={() => setMarkMode(IDLE_TWO_TAP_MARK)}
           >
-            Cancelar
+            {translate("cancelar")}
           </button>
         </div>
       ) : null}
@@ -1273,14 +1302,14 @@ function SelectionHandleButton({
   onNudge: (delta: -1 | 1) => void;
 }) {
   const label =
-    kind === "start" ? "Ajustar início da seleção" : "Ajustar fim da seleção";
+    kind === "start" ? translate("ajustar_inicio_da_selecao") : translate("ajustar_fim_da_selecao");
   return (
     <button
       type="button"
       className={`sheet-sel-handle is-${kind}`}
       data-selection-handle={kind}
       aria-label={label}
-      title={`${label} (arraste ou use setas)`}
+      title={translate("arraste_ou_use_setas", { label })}
       onPointerDown={onPointerDown}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
@@ -1403,6 +1432,7 @@ function Measure({
           color={colored ? (colors[note.piece as PieceId] ?? DEFAULT_COLORS[note.piece as PieceId] ?? ink) : ink}
           dimmed={!enabled.has(note.piece)}
           flam={Boolean(note.graceHand) && note.piece !== "kick"}
+          dynamic={note.dynamic}
         />
       ))}
       {beams.map((group) => {
@@ -1465,7 +1495,7 @@ function Measure({
                 fontSize="10.5"
                 fontWeight="800"
                 fontStyle={mark.isAuto ? "italic" : undefined}
-                fontFamily="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+                fontFamily={translate("ui_monospace_sfmono_regular_menlo_consolas_monospace")}
                 fill={mark.hand === "R" ? hc.bg : hc.border}
               >
                 {label}
@@ -1544,6 +1574,7 @@ function SheetNoteGlyph({
   color,
   dimmed,
   flam = false,
+  dynamic,
 }: {
   piece: string;
   t: number;
@@ -1552,6 +1583,7 @@ function SheetNoteGlyph({
   color: string;
   dimmed: boolean;
   flam?: boolean;
+  dynamic?: NoteDynamic;
 }) {
   const step = SHEET_STEP[piece] ?? 2;
   const x = noteX(t, beats, measureW);
@@ -1561,7 +1593,7 @@ function SheetNoteGlyph({
   const flamGeom = flam ? computeFlamGraceGeometry(x, y, cymbal ? 5.5 : 5.8, { cymbal, stemHeight: SHEET_GAP * 1.45 }) : null;
   const graceXHalf = flamGeom ? flamGeom.graceRx * 0.74 : 0;
   return (
-    <g className={dimmed ? "sheet-note is-off" : "sheet-note"} data-piece={piece} data-flam={flam ? "1" : undefined}>
+    <g className={dimmed ? "sheet-note is-off" : "sheet-note"} data-piece={piece} data-flam={flam ? "1" : undefined} data-dynamic={dynamic && dynamic !== "normal" ? dynamic : undefined}>
       <Ledgers step={step} x={x} />
       {flamGeom ? (
         <g className="sheet-flam" data-flam-grace="1">
@@ -1579,7 +1611,7 @@ function SheetNoteGlyph({
               cy={flamGeom.graceY}
               rx={flamGeom.graceRx}
               ry={flamGeom.graceRy}
-              transform={`rotate(-22 ${flamGeom.graceX} ${flamGeom.graceY})`}
+              transform={translate("rotate_22", { v0: flamGeom.graceX, v1: flamGeom.graceY })}
               fill={color}
             />
           )}
@@ -1606,7 +1638,7 @@ function SheetNoteGlyph({
       {cymbal ? (
         <path d={`M${x - 4.2} ${y - 4.2} L${x + 4.2} ${y + 4.2} M${x + 4.2} ${y - 4.2} L${x - 4.2} ${y + 4.2}`} stroke={color} strokeWidth="1.9" fill="none" strokeLinecap="round" />
       ) : (
-        <ellipse cx={x} cy={y} rx="6" ry="4.5" transform={`rotate(-18 ${x} ${y})`} fill={color} />
+        <ellipse cx={x} cy={y} rx="6" ry="4.5" transform={translate("rotate_18_2", { x, y })} fill={color} />
       )}
       <line className="sheet-note-stem" x1={stemX} y1={stemStartY} x2={stemX} y2={stemEndY} stroke={color} strokeWidth="1.5" />
       {flamGeom ? (
@@ -1621,6 +1653,15 @@ function SheetNoteGlyph({
       ) : null}
       {piece === "hihat_open" ? <circle cx={x} cy={y - 12} r="3.2" fill="none" stroke={color} strokeWidth="1.5" /> : null}
       {piece === "crash" ? <line x1={x - 8} y1={y - 13} x2={x + 8} y2={y - 16} stroke={color} strokeWidth="1.6" /> : null}
+      {dynamic === "ghost" ? (
+        <>
+          <path d={`M${x - 9} ${y - 7} Q${x - 13} ${y} ${x - 9} ${y + 7}`} fill="none" stroke={color} strokeWidth="1.3" strokeLinecap="round" />
+          <path d={`M${x + 9} ${y - 7} Q${x + 13} ${y} ${x + 9} ${y + 7}`} fill="none" stroke={color} strokeWidth="1.3" strokeLinecap="round" />
+        </>
+      ) : null}
+      {dynamic === "accent" ? (
+        <path d={`M${x - 4.5} ${y - 16.5} L${x + 5} ${y - 12.5} L${x - 4.5} ${y - 8.5}`} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      ) : null}
     </g>
   );
 }

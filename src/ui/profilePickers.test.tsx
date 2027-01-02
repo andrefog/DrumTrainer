@@ -61,15 +61,19 @@ describe("Profile name input placeholder & accessibility", () => {
         onOpenGlobalSettings={() => {}}
         onChange={() => {}}
         onDone={() => {}}
+        homeLocale="pt-BR"
+        onHomeLocale={() => {}}
       />,
     );
+
+    expect(createHtml).toMatch(/<footer class="start-footer">.*data-build-stamp/s);
 
     const createInputMatch = createHtml.match(/<input[^>]*aria-label="Nome do baterista"[^>]*>/);
     expect(createInputMatch).not.toBeNull();
     const createInput = createInputMatch![0];
-    expect(createInput).toContain(`placeholder="${PROFILE_NAME_PLACEHOLDER}"`);
-    expect(createInput).toContain(`title="${PROFILE_NAME_TITLE}"`);
-    expect(createInput).toContain(`aria-label="${PROFILE_NAME_ARIA_LABEL}"`);
+    expect(createInput).toContain(`placeholder="${PROFILE_NAME_PLACEHOLDER()}"`);
+    expect(createInput).toContain(`title="${PROFILE_NAME_TITLE()}"`);
+    expect(createInput).toContain(`aria-label="${PROFILE_NAME_ARIA_LABEL()}"`);
     expect(createInput).not.toContain("Ex.:");
     expect(createInput).not.toContain("Liz");
     expect(createInput).not.toContain("André");
@@ -98,6 +102,8 @@ describe("Profile name input placeholder & accessibility", () => {
         judgeDifficulty="baqueta"
         useUniversalStickingNotation
         leftHanded={false}
+        profileLocale="pt-BR"
+        onProfileLocale={() => {}}
         autoStickingDefault={false}
         showGrooveCard
         bindingBook={emptyBook()}
@@ -144,9 +150,9 @@ describe("Profile name input placeholder & accessibility", () => {
     const settingsInputMatch = settingsHtml.match(/<input[^>]*aria-label="Nome do baterista"[^>]*>/);
     expect(settingsInputMatch).not.toBeNull();
     const settingsInput = settingsInputMatch![0];
-    expect(settingsInput).toContain(`placeholder="${PROFILE_NAME_PLACEHOLDER}"`);
-    expect(settingsInput).toContain(`title="${PROFILE_NAME_TITLE}"`);
-    expect(settingsInput).toContain(`aria-label="${PROFILE_NAME_ARIA_LABEL}"`);
+    expect(settingsInput).toContain(`placeholder="${PROFILE_NAME_PLACEHOLDER()}"`);
+    expect(settingsInput).toContain(`title="${PROFILE_NAME_TITLE()}"`);
+    expect(settingsInput).toContain(`aria-label="${PROFILE_NAME_ARIA_LABEL()}"`);
     expect(settingsInput).not.toContain("Ex.:");
     expect(settingsInput).not.toContain("Liz");
     expect(settingsInput).not.toContain("André");
@@ -317,6 +323,8 @@ describe("ProfilePicker start screen cards — uniform start-menu appearance", (
         onOpenGlobalSettings={() => {}}
         onChange={() => {}}
         onDone={() => {}}
+        homeLocale="pt-BR"
+        onHomeLocale={() => {}}
       />,
     );
 

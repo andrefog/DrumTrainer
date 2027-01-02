@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import {
   classifyTimingStability,
   formatConsistencyEvolution,
@@ -78,7 +79,7 @@ export function WaitMiniGameHud({
     onFinishFreeSession != null;
 
   return (
-    <div className="wm-minigame-hud" aria-label="Progresso do mini-game">
+    <div className="wm-minigame-hud" aria-label={translate("progresso_do_mini_game")}>
       <div className="wm-hud-progress">
         {callPhase !== "off" ? (
           <span
@@ -86,18 +87,18 @@ export function WaitMiniGameHud({
             role="status"
           >
             {callPhase === "listen"
-              ? "🎧 Minha vez! Ouça e aprenda..."
+              ? translate("minha_vez_ouca_e_aprenda")
               : callPhase === "pause"
                 ? callNextTurn === "play"
-                  ? `⏱ Prepare-se! Sua vez em ${callPauseBeatsLeft}...`
-                  : `⏱ Pausa (${callPauseBeatsLeft})...`
-                : "🥁 Sua vez! Toque agora!"}
+                  ? translate("prepare_se_sua_vez_em", { callPauseBeatsLeft })
+                  : translate("pausa", { callPauseBeatsLeft })
+                : translate("sua_vez_toque_agora")}
           </span>
         ) : null}
         <span className="wm-hud-lap">
           {hasGoal
-            ? `Volta ${currentLap} / ${challenge.targetCycles}`
-            : `Volta #${currentLap}`}
+            ? translate("volta_2", { currentLap, v1: challenge.targetCycles })
+            : translate("volta", { currentLap })}
         </span>
         {tempoNotice ? (
           <span className="wm-hud-tempo-note" role="status" title={tempoNotice}>
@@ -105,17 +106,17 @@ export function WaitMiniGameHud({
           </span>
         ) : challenge.totalGoalSteps != null ? (
           <span className="wm-hud-notes">
-            Notas {Math.min(challenge.judgedSteps, challenge.totalGoalSteps)} / {challenge.totalGoalSteps}
+            {translate("notas")} {Math.min(challenge.judgedSteps, challenge.totalGoalSteps)} / {challenge.totalGoalSteps}
           </span>
         ) : challenge.judgedSteps > 0 ? (
-          <span className="wm-hud-notes">Notas: {challenge.judgedSteps}</span>
+          <span className="wm-hud-notes">{translate("notas_2")} {challenge.judgedSteps}</span>
         ) : (
-          <span className="wm-hud-notes">Loop contínuo</span>
+          <span className="wm-hud-notes">{translate("loop_continuo")}</span>
         )}
       </div>
 
       {/* Real-time accuracy meter with 1★ (30%), 2★ (60%), 3★ (90%) and ★ Platina (100%) markers */}
-      <div className="wm-hud-meter-wrap" aria-label={`Precisão atual: ${accuracy}%`}>
+      <div className="wm-hud-meter-wrap" aria-label={translate("precisao_atual", { accuracy })}>
         <div className="wm-hud-meter-track">
           <div
             className={`wm-hud-meter-fill${challenge.platinum && challenge.judgedSteps > 0 ? " is-platinum" : ""}`}
@@ -153,7 +154,7 @@ export function WaitMiniGameHud({
       <div className="wm-hud-right">
         {!hideCombo ? (
           <span className={`wm-hud-combo${challenge.combo >= 4 ? " is-hot" : ""}`}>
-            Combo <strong>×{challenge.combo}</strong>
+            {translate("combo")} <strong>×{challenge.combo}</strong>
           </span>
         ) : null}
 
@@ -163,7 +164,7 @@ export function WaitMiniGameHud({
             className="wm-hud-finish-btn"
             onClick={onFinishFreeSession}
           >
-            Encerrar
+            {translate("encerrar")}
           </button>
         ) : null}
 
@@ -232,11 +233,11 @@ export function WaitBriefingCard({
 }) {
   const isKids = experienceMode === "kids";
   const rangeSummary =
-    barCount === 1 ? `${barRangeLabel} em Loop` : `${barRangeLabel} em Loop`;
+    barCount === 1 ? translate("em_loop", { barRangeLabel }) : translate("em_loop", { barRangeLabel });
   const belowTarget = requireTargetToAdvance && targetBpm != null && bpm < targetBpm;
 
   return (
-    <div className="wm-overlay-backdrop" role="dialog" aria-modal="false" aria-label="Regras do desafio">
+    <div className="wm-overlay-backdrop" role="dialog" aria-modal="false" aria-label={translate("regras_do_desafio")}>
       <div className="wm-briefing-card">
         <div className="wm-briefing-head">
           {isKids ? (
@@ -260,21 +261,21 @@ export function WaitBriefingCard({
             <>
               <p className="wm-briefing-rule-text">
                 {isKids
-                  ? `Toque ${targetCycles} voltas seguidas para ganhar estrelas!`
+                  ? translate("toque_voltas_seguidas_para_ganhar_estrelas", { targetCycles })
                   : `Meta do desafio: complete ${targetCycles} voltas seguidas do trecho.`}
               </p>
               <div className="wm-briefing-stars">
                 <span className="wm-rule-chip">★ 30%</span>
                 <span className="wm-rule-chip">★★ 60%</span>
                 <span className="wm-rule-chip">★★★ 90%</span>
-                <span className="wm-rule-chip is-platinum">★ Platina 100%</span>
+                <span className="wm-rule-chip is-platinum">{translate("platina_100")}</span>
               </div>
             </>
           ) : (
             <p className="wm-briefing-rule-text">
               {isKids
-                ? "Loop contínuo sem parar! Pratique quantas voltas quiser e clique em Encerrar para ver seu placar."
-                : "Loop infinito contínuo dos compassos selecionados com precisão ao vivo. Encerre quando quiser ver o resumo."}
+                ? translate("loop_continuo_sem_parar_pratique_quantas_voltas_quiser_e")
+                : translate("loop_infinito_continuo_dos_compassos_selecionados_com_pr")}
             </p>
           )}
         </div>
@@ -282,8 +283,8 @@ export function WaitBriefingCard({
         {/* Quick touch-friendly (>= 44px) pre-start settings */}
         <div className="wm-briefing-controls">
           <div className="wm-briefing-row">
-            <span className="wm-briefing-label">Ritmo</span>
-            <div className="wm-seg" role="group" aria-label="Modo de execução">
+            <span className="wm-briefing-label">{translate("ritmo")}</span>
+            <div className="wm-seg" role="group" aria-label={translate("modo_de_execucao")}>
               {WAIT_CHORD_MODE_IDS.map((id) => (
                 <button
                   key={id}
@@ -300,8 +301,8 @@ export function WaitBriefingCard({
           </div>
 
           <div className="wm-briefing-row">
-            <span className="wm-briefing-label">Início</span>
-            <div className="wm-seg is-start-mode" role="group" aria-label="Modo de início">
+            <span className="wm-briefing-label">{translate("inicio")}</span>
+            <div className="wm-seg is-start-mode" role="group" aria-label={translate("modo_de_inicio")}>
               {PRACTICE_START_MODE_IDS.map((id) => (
                 <button
                   key={id}
@@ -311,40 +312,40 @@ export function WaitBriefingCard({
                   title={PRACTICE_START_MODE_HINT[id]}
                   onClick={() => onStartMode(id)}
                 >
-                  {id === "count-in" ? "Contagem (1-2-3-4)" : PRACTICE_START_MODE_LABEL[id]}
+                  {id === "count-in" ? translate("contagem_1_2_3_4") : PRACTICE_START_MODE_LABEL[id]}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="wm-briefing-row">
-            <span className="wm-briefing-label">Guiado</span>
-            <div className="wm-seg is-learnkit" role="group" aria-label="Recursos de treino guiado">
+            <span className="wm-briefing-label">{translate("guiado")}</span>
+            <div className="wm-seg is-learnkit" role="group" aria-label={translate("recursos_de_treino_guiado")}>
               <button
                 type="button"
                 className={callResponse ? "is-on" : ""}
                 aria-pressed={callResponse}
-                title="O app toca a frase primeiro e depois é a sua vez"
+                title={translate("o_app_toca_a_frase_primeiro_e_depois_e_a_sua_vez")}
                 onClick={onToggleCallResponse}
               >
-                🎧 Ouça e Repita
+                {translate("ouca_e_repita_2")}
               </button>
               <button
                 type="button"
                 className={adaptiveTempo ? "is-on" : ""}
                 aria-pressed={adaptiveTempo}
-                title="Aumenta o BPM após 2 voltas boas e reduz se precisar"
+                title={translate("aumenta_o_bpm_apos_2_voltas_boas_e_reduz_se_precisar")}
                 onClick={onToggleAdaptiveTempo}
               >
-                ⚡ BPM Auto
+                {translate("bpm_auto")}
               </button>
             </div>
           </div>
 
           {callResponse && onCallResponsePause ? (
             <div className="wm-briefing-row">
-              <span className="wm-briefing-label">Pausa entre turnos</span>
-              <div className="wm-seg is-call-pause" role="group" aria-label="Pausa entre turnos">
+              <span className="wm-briefing-label">{translate("pausa_entre_turnos")}</span>
+              <div className="wm-seg is-call-pause" role="group" aria-label={translate("pausa_entre_turnos")}>
                 {CALL_RESPONSE_PAUSE_IDS.map((id) => (
                   <button
                     key={id}
@@ -361,12 +362,12 @@ export function WaitBriefingCard({
           ) : null}
 
           <div className="wm-briefing-row">
-            <span className="wm-briefing-label">Velocidade</span>
-            <div className="wm-bpm" role="group" aria-label="BPM do treino">
+            <span className="wm-briefing-label">{translate("velocidade")}</span>
+            <div className="wm-bpm" role="group" aria-label={translate("bpm_do_treino")}>
               <button
                 type="button"
                 className="wm-bpm-btn"
-                aria-label="Diminuir BPM"
+                aria-label={translate("diminuir_bpm")}
                 onClick={() => onBpmDelta(-5)}
               >
                 −
@@ -377,7 +378,7 @@ export function WaitBriefingCard({
               <button
                 type="button"
                 className="wm-bpm-btn"
-                aria-label="Aumentar BPM"
+                aria-label={translate("aumentar_bpm")}
                 onClick={() => onBpmDelta(5)}
               >
                 +
@@ -388,17 +389,17 @@ export function WaitBriefingCard({
 
         {belowTarget && targetBpm != null ? (
           <p className="wm-briefing-bpm-warn" role="status">
-            Modo treino ({bpm} / {targetBpm} BPM) — para avançar na trilha, conclua em{" "}
+            {translate("modo_treino")}{bpm} / {targetBpm} {translate("bpm_para_avancar_na_trilha_conclua_em")}{" "}
             <strong>{targetBpm} BPM</strong>.
           </p>
         ) : null}
 
         <button type="button" className="wm-briefing-cta" onClick={onStart}>
           {callResponse
-            ? "Começar (Ouça e Repita)"
+            ? translate("comecar_ouca_e_repita")
             : startMode === "first-hit"
-              ? "Começar (1º toque)"
-              : "Começar com contagem"}
+              ? translate("comecar_1o_toque")
+              : translate("comecar_com_contagem")}
         </button>
       </div>
     </div>
@@ -463,14 +464,14 @@ export function WaitResultCard({
   const offsetHint =
     !isKids && result.judgedSteps > result.miss
       ? result.tendency === "adiantado"
-        ? `Adiantando (${result.averageMs}ms)`
+        ? translate("adiantando_ms", { v0: result.averageMs })
         : result.tendency === "atrasado"
-          ? `Atrasando (+${result.averageMs}ms)`
-          : "No tempo"
+          ? translate("atrasando_ms", { v0: result.averageMs })
+          : translate("no_tempo_2")
       : null;
 
   return (
-    <div className="wm-overlay-backdrop" role="dialog" aria-modal="false" aria-label="Resultado do desafio">
+    <div className="wm-overlay-backdrop" role="dialog" aria-modal="false" aria-label={translate("resultado_do_desafio")}>
       <div
         className={`wm-result-card${isSharp ? " is-platinum" : ""}${
           consistency?.after.needsReview ? " is-rusty" : ""
@@ -493,11 +494,11 @@ export function WaitResultCard({
             <PlatinumStar
               size={44}
               showText
-              text="Afiado"
-              label="Afiado — Maestria comprovada por consistência"
+              text={translate("afiado")}
+              label={translate("afiado_maestria_comprovada_por_consistencia")}
             />
           ) : (
-            <span className="wm-pass-star-row wm-result-star-row" aria-label={`${result.stars} de 3 estrelas`}>
+            <span className="wm-pass-star-row wm-result-star-row" aria-label={translate("de_3_estrelas_2", { v0: result.stars })}>
               {[1, 2, 3].map((n) => (
                 <span key={n} className={n <= result.stars ? "is-lit" : ""}>
                   ★
@@ -509,7 +510,7 @@ export function WaitResultCard({
 
         {isPerfectSession ? (
           <span className="wm-result-perfect-badge" role="status">
-            ✨ Sessão Perfeita!
+            {translate("sessao_perfeita_2")}
           </span>
         ) : null}
 
@@ -518,12 +519,12 @@ export function WaitResultCard({
         {/* Timing stability strip (`jitterMs` + PT-BR label) */}
         <div
           className={`wm-result-stability is-tier-${stability.tier}`}
-          aria-label={`Estabilidade do tempo: ${stability.label}, oscilação de ${Math.round(result.jitterMs)} milissegundos`}
+          aria-label={translate("estabilidade_do_tempo_oscilacao_de_milissegundos", { v0: stability.label, v1: Math.round(result.jitterMs) })}
         >
           <span className="wm-result-stability-label">{stability.label}</span>
           <span className="wm-result-stability-jitter">
             ±{Math.round(result.jitterMs)}ms
-            {offsetHint ? ` · ${offsetHint}` : ""}
+            {offsetHint ? translate("msg_1df524af", { offsetHint }) : ""}
           </span>
         </div>
 
@@ -531,8 +532,7 @@ export function WaitResultCard({
         {bpmBlockedTarget != null ? (
           <div className="wm-result-bpm-gate" role="status" data-testid="wait-result-bpm-gate">
             <p className="wm-result-bpm-gate-text">
-              Treino concluído{completedBpm != null ? ` a ${completedBpm} BPM` : ""}! Para avançar
-              na trilha, complete esta lição em <strong>{bpmBlockedTarget} BPM</strong>.
+              {translate("treino_concluido")}{completedBpm != null ? translate("a_bpm", { completedBpm }) : ""}{translate("para_avancar_na_trilha_complete_esta_licao_em")} <strong>{bpmBlockedTarget} BPM</strong>.
             </p>
           </div>
         ) : consistency && evolutionText ? (
@@ -558,38 +558,38 @@ export function WaitResultCard({
         <div className="wm-result-grid">
           <div className="wm-result-stat is-perfect">
             <strong>{result.perfect}</strong>
-            <span>{isKids ? "Incrível" : "Perfeito"}</span>
+            <span>{isKids ? translate("incrivel") : translate("perfeito")}</span>
           </div>
           <div className="wm-result-stat is-good">
             <strong>{result.good}</strong>
-            <span>Bom</span>
+            <span>{translate("bom")}</span>
           </div>
           <div className="wm-result-stat is-poor">
             <strong>{result.poor}</strong>
-            <span>{isKids ? "Quase" : "Ruim"}</span>
+            <span>{isKids ? translate("quase") : translate("ruim")}</span>
           </div>
           <div className="wm-result-stat is-miss">
             <strong>{result.miss}</strong>
-            <span>{isKids ? "Escapou" : "Passou"}</span>
+            <span>{isKids ? translate("escapou") : translate("passou")}</span>
           </div>
         </div>
 
         {result.wrongHits > 0 ? (
           <p className="wm-result-meta is-extra-hits" data-extra-hits={result.wrongHits}>
-            Peça errada / extras: <strong>{result.wrongHits}</strong>
+            {translate("peca_errada_extras")} <strong>{result.wrongHits}</strong>
           </p>
         ) : null}
 
         <p className="wm-result-meta">
-          Voltas: {result.completedCycles}
-          {result.targetCycles != null ? ` / ${result.targetCycles}` : ""} · Combo máx.: ×{result.maxCombo}
-          {completedBpm != null ? ` · ${completedBpm} BPM` : ""}
+          {translate("voltas_2")} {result.completedCycles}
+          {result.targetCycles != null ? ` / ${result.targetCycles}` : ""} {translate("combo_max")}{result.maxCombo}
+          {completedBpm != null ? translate("bpm", { completedBpm }) : ""}
         </p>
 
         <div className={`wm-result-actions${onNextLesson || onRetryAtTargetBpm ? " has-next" : ""}`}>
           {bpmBlockedTarget != null && onRetryAtTargetBpm ? (
             <button type="button" className="wm-briefing-cta" onClick={onRetryAtTargetBpm}>
-              Tentar em {bpmBlockedTarget} BPM
+              {translate("tentar_em")} {bpmBlockedTarget} BPM
             </button>
           ) : null}
           <button
@@ -597,7 +597,7 @@ export function WaitResultCard({
             className={bpmBlockedTarget != null && onRetryAtTargetBpm ? "wm-result-next" : "wm-briefing-cta"}
             onClick={onReplay}
           >
-            {consistency ? "Repetir para firmar" : "Tocar de novo"}
+            {consistency ? translate("repetir_para_firmar") : translate("tocar_de_novo")}
           </button>
           {onNextLesson && bpmBlockedTarget == null ? (
             <button
@@ -605,19 +605,19 @@ export function WaitResultCard({
               className="wm-result-next"
               title={
                 consistency?.nextLessonTitle
-                  ? `Ir para ${consistency.nextLessonTitle}`
-                  : "Próxima lição"
+                  ? translate("ir_para", { v0: consistency.nextLessonTitle })
+                  : translate("proxima_licao")
               }
               onClick={onNextLesson}
             >
-              Próxima lição →
+              {translate("proxima_licao_2")}
             </button>
           ) : null}
           <button
             type="button"
             className="wm-result-secondary icon-action-btn"
-            aria-label={backLabel.replace(/^[←\s]+/, "").trim() || "Voltar"}
-            title={backLabel.replace(/^[←\s]+/, "").trim() || "Voltar"}
+            aria-label={backLabel.replace(/^[←\s]+/, "").trim() || translate("voltar")}
+            title={backLabel.replace(/^[←\s]+/, "").trim() || translate("voltar")}
             onClick={onBack}
           >
             <BackIcon />

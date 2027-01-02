@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import type { TourDefinition } from "../types";
 
 /**
@@ -7,7 +8,7 @@ import type { TourDefinition } from "../types";
  */
 export const TRAIN_TOUR: TourDefinition = {
   id: "train",
-  label: "Tour dos Treinos e Prática",
+  get label() { return translate("tour_dos_treinos_e_pratica"); },
   steps: [
     // Drills Library steps (visible on `drills`)
     {
@@ -15,10 +16,10 @@ export const TRAIN_TOUR: TourDefinition = {
       target: "train-categories",
       placement: "bottom",
       copy: {
-        title: "Categorias de Treino",
-        body: "Navegue entre Grooves (Ritmos), Viradas, Rudimentos (Mãos), Independência (Pés) e Pegadas musicais para focar exatamente no que deseja evoluir.",
-        kidsTitle: "Escolha o Estilo de Treino 🥁",
-        kidsBody: "Toque nas ilhas coloridas para treinar Ritmos, Viradas, Mãozinhas, Pezinhos ou Pegadas!",
+        get title() { return translate("categorias_de_treino"); },
+        get body() { return translate("navegue_entre_grooves_ritmos_viradas_rudimentos_maos_ind"); },
+        get kidsTitle() { return translate("escolha_o_estilo_de_treino"); },
+        get kidsBody() { return translate("toque_nas_ilhas_coloridas_para_treinar_ritmos_viradas_ma"); },
       },
     },
     {
@@ -26,10 +27,10 @@ export const TRAIN_TOUR: TourDefinition = {
       target: "train-exercise-list",
       placement: "top",
       copy: {
-        title: "Escolha e Ouça o Exercício",
-        body: "Cada cartão mostra o padrão, BPM e seu progresso. Você pode ouvir uma prévia antes de tocar ou abrir o exercício direto no modo de prática.",
-        kidsTitle: "Escolha um Exercício ⭐",
-        kidsBody: "Toque no botão de som para ouvir o ritmo antes, ou clique no cartão para começar a treinar!",
+        get title() { return translate("escolha_e_ouca_o_exercicio"); },
+        get body() { return translate("cada_cartao_mostra_o_padrao_bpm_e_seu_progresso_voce_pod"); },
+        get kidsTitle() { return translate("escolha_um_exercicio"); },
+        get kidsBody() { return translate("toque_no_botao_de_som_para_ouvir_o_ritmo_antes_ou_clique"); },
       },
     },
 
@@ -39,10 +40,10 @@ export const TRAIN_TOUR: TourDefinition = {
       target: "train-tempo-visual",
       placement: "bottom",
       copy: {
-        title: "Velocidade (BPM) e Metrônomo",
-        body: "Ajuste o andamento em passos de 5 BPM para estudar devagar e acelerar aos poucos, com metrônomo e áudio de referência do exercício.",
-        kidsTitle: "Velocidade do Ritmo ⚡",
-        kidsBody: "Use o − e o + para deixar o ritmo mais devagar ou mais rápido enquanto treina!",
+        get title() { return translate("velocidade_bpm_e_metronomo"); },
+        get body() { return translate("ajuste_o_andamento_em_passos_de_5_bpm_para_estudar_devag"); },
+        get kidsTitle() { return translate("velocidade_do_ritmo"); },
+        get kidsBody() { return translate("use_o_e_o_para_deixar_o_ritmo_mais_devagar_ou_mais_rapid"); },
       },
     },
     {
@@ -50,10 +51,10 @@ export const TRAIN_TOUR: TourDefinition = {
       target: "train-practice-modes",
       placement: "bottom",
       copy: {
-        title: "Modo Espera (Junto) vs. Modo Livre",
-        body: "No modo Junto (Espera), a pista aguarda você acertar cada passo antes de seguir. No modo Livre, o loop corre continuamente com contagem de entrada ou início no 1º toque.",
-        kidsTitle: "Junto (Espera) ou Livre 🎯",
-        kidsBody: "No modo Junto a bateria espera você acertar cada batida! No modo Livre a música segue direto com contagem.",
+        get title() { return translate("modo_espera_junto_vs_modo_livre"); },
+        get body() { return translate("no_modo_junto_espera_a_pista_aguarda_voce_acertar_cada_p"); },
+        get kidsTitle() { return translate("junto_espera_ou_livre"); },
+        get kidsBody() { return translate("no_modo_junto_a_bateria_espera_voce_acertar_cada_batida_"); },
       },
     },
     {
@@ -61,10 +62,10 @@ export const TRAIN_TOUR: TourDefinition = {
       target: "play-view-controls",
       placement: "bottom",
       copy: {
-        title: "Visualização 3D / 2D / Partitura",
-        body: "Alterne instantaneamente entre pista 3D, pista 2D ou Partitura dedicada, escolha o estilo das notas e abra ou recolha a partitura auxiliar (embaixo ou ao lado).",
-        kidsTitle: "3D, 2D e Partitura 👀",
-        kidsBody: "Troque o jeito de ver as notas entre 3D, 2D ou Partitura e ligue a partitura de apoio quando quiser!",
+        get title() { return translate("visualizacao_3d_2d_partitura"); },
+        get body() { return translate("alterne_instantaneamente_entre_pista_3d_pista_2d_ou_part"); },
+        get kidsTitle() { return translate("n_3d_2d_e_partitura"); },
+        get kidsBody() { return translate("troque_o_jeito_de_ver_as_notas_entre_3d_2d_ou_partitura_"); },
       },
     },
     {
@@ -73,10 +74,10 @@ export const TRAIN_TOUR: TourDefinition = {
       placement: "top",
       padding: 6,
       copy: {
-        title: "Pista e Partitura Sincronizadas",
-        body: "Aqui o exercício acontece em loop: acompanhe as notas chegando na linha de acerto (3D ou 2D) e a partitura auxiliar sincronizada — você também pode clicar nos pads para testar o som.",
-        kidsTitle: "Hora de Tocar! 🎶",
-        kidsBody: "Bata nas peças quando as notas chegarem na linha brilhante e acompanhe a partitura juntinho!",
+        get title() { return translate("pista_e_partitura_sincronizadas"); },
+        get body() { return translate("aqui_o_exercicio_acontece_em_loop_acompanhe_as_notas_che"); },
+        get kidsTitle() { return translate("hora_de_tocar"); },
+        get kidsBody() { return translate("bata_nas_pecas_quando_as_notas_chegarem_na_linha_brilhan"); },
       },
     },
   ],

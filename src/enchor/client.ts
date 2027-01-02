@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { isDrumStemSet, pickAudioFiles } from "../import/audioFiles";
 import {
   ENCHOR_API,
@@ -18,16 +19,21 @@ export class EnchorError extends Error {
 
   constructor(message: string, kind: "rate" | "blocked" | "rejected" | "missing", directUrl: string | null = null) {
     super(message);
-    this.name = "EnchorError";
+    this.name = translate("enchorerror");
     this.kind = kind;
     this.directUrl = directUrl;
   }
 }
 
-const RATE_MESSAGE = "O Enchor pediu uma pausa. Espere um pouco e busque de novo.";
-const BLOCKED_SEARCH = "Não foi possível falar com o Enchor. O servidor pode ter bloqueado o acesso direto do navegador.";
-const BLOCKED_DOWNLOAD =
-  "O Enchor bloqueou o download direto neste navegador. Baixe o .sng pelo link e solte o arquivo na aba Arquivos.";
+function rateMessage(): string {
+  return translate("o_enchor_pediu_uma_pausa_espere_um_pouco_e_busque_de_nov");
+}
+function blockedSearch(): string {
+  return translate("nao_foi_possivel_falar_com_o_enchor_o_servidor_pode_ter_");
+}
+function blockedDownload(): string {
+  return translate("o_enchor_bloqueou_o_download_direto_neste_navegador_baix");
+}
 
 type FetchLike = typeof fetch;
 
@@ -46,14 +52,14 @@ export async function fetchEnchorJson(path: string, body: unknown, fetchImpl: Fe
   if (!pageIsIsolated()) {
     const direct = await readJson(() => fetchImpl(`${ENCHOR_API}${path}`, init));
     if (direct.kind === "ok") return direct.json;
-    if (direct.kind === "rate") throw new EnchorError(RATE_MESSAGE, "rate");
-    if (direct.kind === "rejected") throw new EnchorError("A busca no Enchor foi recusada. Tente outros termos.", "rejected");
+    if (direct.kind === "rate") throw new EnchorError(rateMessage(), "rate");
+    if (direct.kind === "rejected") throw new EnchorError(translate("a_busca_no_enchor_foi_recusada_tente_outros_termos"), "rejected");
   }
 
   const proxied = await readJson(() => fetchImpl(`${ENCHOR_API_PREFIX}${path}`, init));
   if (proxied.kind === "ok") return proxied.json;
-  if (proxied.kind === "rate") throw new EnchorError(RATE_MESSAGE, "rate");
-  throw new EnchorError(BLOCKED_SEARCH, "blocked");
+  if (proxied.kind === "rate") throw new EnchorError(rateMessage(), "rate");
+  throw new EnchorError(blockedSearch(), "blocked");
 }
 
 export async function searchDrumCharts(query: string, page: number, fetchImpl: FetchLike = fetch): Promise<EnchorPage> {
@@ -61,7 +67,7 @@ export async function searchDrumCharts(query: string, page: number, fetchImpl: F
   try {
     return mapEnchorSearch(json);
   } catch (err) {
-    throw new EnchorError(err instanceof Error ? err.message : "Resposta de busca do Enchor em formato inesperado.", "rejected");
+    throw new EnchorError(err instanceof Error ? err.message : translate("resposta_de_busca_do_enchor_em_formato_inesperado"), "rejected");
   }
 }
 
@@ -84,7 +90,7 @@ export async function downloadChart(
     try {
       const res = await fetchImpl(attempt.url, { signal });
       if (res.status === 404) continue;
-      if (res.status === 429) throw new EnchorError(RATE_MESSAGE, "rate", hit.downloadUrl);
+      if (res.status === 429) throw new EnchorError(rateMessage(), "rate", hit.downloadUrl);
       if (!res.ok || !res.body) continue;
       return await readBody(res, onProgress, signal);
     } catch (err) {
@@ -93,8 +99,8 @@ export async function downloadChart(
       sawNetwork = true;
     }
   }
-  if (sawNetwork) throw new EnchorError(BLOCKED_DOWNLOAD, "blocked", hit.downloadUrl);
-  throw new EnchorError("O Enchor não encontrou esse .sng.", "missing", hit.downloadUrl);
+  if (sawNetwork) throw new EnchorError(blockedDownload(), "blocked", hit.downloadUrl);
+  throw new EnchorError(translate("o_enchor_nao_encontrou_esse_sng"), "missing", hit.downloadUrl);
 }
 
 /** Read just enough of a package to see whether it carries separate audio stems. */

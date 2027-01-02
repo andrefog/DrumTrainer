@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CALIBRATION_BPM,
@@ -75,7 +76,7 @@ export function LatencyCalibrator({
     recordedClicksRef.current.clear();
     const scheduled = await host.scheduleCalibrationClicks(CALIBRATION_BPM, CALIBRATION_CLICKS);
     if (!scheduled) {
-      setError("Não foi possível iniciar o áudio. Toque em Iniciar novamente.");
+      setError(translate("nao_foi_possivel_iniciar_o_audio_toque_em_iniciar_novame"));
       setPhase("idle");
       return;
     }
@@ -146,21 +147,21 @@ export function LatencyCalibrator({
   const profileLabel = AUDIO_OUTPUT_PROFILE_META[profile].label;
 
   return (
-    <div className="gset-calibrator" data-calibrator-phase={phase} role="region" aria-label="Calibrador de latência">
+    <div className="gset-calibrator" data-calibrator-phase={phase} role="region" aria-label={translate("calibrador_de_latencia")}>
       <div className="gset-calibrator-head">
         <div>
-          <strong>Calibrar {profileLabel}</strong>
+          <strong>{translate("calibrar")} {profileLabel}</strong>
           <small>
-            Toque junto com os {CALIBRATION_CLICKS} cliques ({CALIBRATION_BPM} BPM) usando um pad MIDI, a barra de espaço ou o botão abaixo.
+            {translate("toque_junto_com_os")} {CALIBRATION_CLICKS} {translate("cliques")}{CALIBRATION_BPM} {translate("bpm_usando_um_pad_midi_a_barra_de_espaco_ou_o_botao_abai")}
           </small>
         </div>
         <button
           type="button"
           className="gset-btn is-compact"
-          aria-label="Fechar calibrador"
+          aria-label={translate("fechar_calibrador")}
           onClick={onClose}
         >
-          Fechar
+          {translate("fechar")}
         </button>
       </div>
 
@@ -178,7 +179,7 @@ export function LatencyCalibrator({
           <span>{phase === "running" ? `${Math.max(0, activeBeat)}/${CALIBRATION_CLICKS}` : "OK"}</span>
         </div>
 
-        <div className="gset-calibrator-dots" aria-label={`Progresso: ${samples.length} de ${CALIBRATION_CLICKS} batidas`}>
+        <div className="gset-calibrator-dots" aria-label={translate("progresso_de_batidas", { v0: samples.length, CALIBRATION_CLICKS })}>
           {Array.from({ length: CALIBRATION_CLICKS }, (_, idx) => {
             const passed = idx < activeBeat;
             const hit = idx < samples.length;
@@ -202,7 +203,7 @@ export function LatencyCalibrator({
               handleManualTap();
             }}
           >
-            Bater no clique ({samples.length}/{CALIBRATION_CLICKS}) · Espaço ou Pad MIDI
+            {translate("bater_no_clique")}{samples.length}/{CALIBRATION_CLICKS}{translate("espaco_ou_pad_midi")}
           </button>
         </div>
       ) : null}
@@ -212,14 +213,14 @@ export function LatencyCalibrator({
           {summary.suggestedMs !== null ? (
             <>
               <div className="gset-calibrator-summary">
-                <span>Valor sugerido</span>
+                <span>{translate("valor_sugerido")}</span>
                 <strong>{summary.suggestedMs} ms</strong>
                 <small>
-                  {summary.keptSamplesMs.length} batidas válidas
+                  {summary.keptSamplesMs.length} {translate("batidas_validas")}
                   {summary.discardedSamplesMs.length > 0
-                    ? ` · ${summary.discardedSamplesMs.length} fora do padrão descartada(s)`
+                    ? translate("fora_do_padrao_descartada_s", { v0: summary.discardedSamplesMs.length })
                     : ""}
-                  {summary.spreadMs != null ? ` · variação ±${summary.spreadMs} ms` : ""}
+                  {summary.spreadMs != null ? translate("variacao_ms", { v0: summary.spreadMs }) : ""}
                 </small>
               </div>
               <div className="gset-action-row">
@@ -231,22 +232,22 @@ export function LatencyCalibrator({
                     onClose();
                   }}
                 >
-                  Aplicar ({summary.suggestedMs} ms)
+                  {translate("aplicar")}{summary.suggestedMs} {translate("ms_2")}
                 </button>
                 <button type="button" className="gset-btn" onClick={() => void startSequence()}>
-                  Repetir
+                  {translate("repetir")}
                 </button>
               </div>
             </>
           ) : (
             <>
               <p className="gset-inline-note">
-                Foram capturadas apenas {samples.length} batida(s). Precisamos de pelo menos{" "}
-                {CALIBRATION_MIN_VALID_SAMPLES} batidas no ritmo para calcular a média.
+                {translate("foram_capturadas_apenas")} {samples.length} {translate("batida_s_precisamos_de_pelo_menos")}{" "}
+                {CALIBRATION_MIN_VALID_SAMPLES} {translate("batidas_no_ritmo_para_calcular_a_media")}
               </p>
               <div className="gset-action-row">
                 <button type="button" className="gset-btn is-accent" onClick={() => void startSequence()}>
-                  Tentar novamente
+                  {translate("tentar_novamente")}
                 </button>
               </div>
             </>

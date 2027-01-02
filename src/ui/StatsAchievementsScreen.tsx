@@ -1,3 +1,6 @@
+import { useI18n } from "../i18n/I18nProvider";
+import { timingLabelText } from "../i18n/labels";
+import { translate } from "../i18n/runtime";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { PlayerProfile } from "../learn/progress";
 import { ArrowLeftIcon } from "../learn/ui/roadmap/RoadmapIcons";
@@ -32,7 +35,7 @@ const HIT_BAR_COLORS = {
   good: "#fbbf24",
   poor: "#fb923c",
   miss: "#f87171",
-} as const;
+};
 
 export function achievementBadgeAssetUrl(): string {
   const base = import.meta.env.BASE_URL || "/";
@@ -101,6 +104,7 @@ export function StatsAchievementsScreen({
   onTabChange,
   onBack,
 }: Props) {
+  const { locale: uiLocale } = useI18n();
   const [tab, setTab] = useState<StatsAchievementsTab>(initialTab);
   const [filter, setFilter] = useState<AchievementFilter>("all");
   const [calendarRange, setCalendarRange] = useState<30 | 90>(30);
@@ -154,7 +158,7 @@ export function StatsAchievementsScreen({
 
   const achievementCards = useMemo(
     () => buildAchievementViewModels(stats, player.unlockedAchievements),
-    [stats, player.unlockedAchievements],
+    [stats, player.unlockedAchievements, uiLocale],
   );
 
   const filteredCards = useMemo(
@@ -193,25 +197,25 @@ export function StatsAchievementsScreen({
     const segments = [
       {
         key: "perfect" as const,
-        label: isKids ? "Incrível" : "Perfeito",
+        label: isKids ? translate("incrivel") : translate("perfeito"),
         count: stats.hitCounts.perfect,
         color: HIT_BAR_COLORS.perfect,
       },
       {
         key: "good" as const,
-        label: "Bom",
+        label: translate("bom"),
         count: stats.hitCounts.good,
         color: HIT_BAR_COLORS.good,
       },
       {
         key: "poor" as const,
-        label: isKids ? "Quase" : "Ruim",
+        label: isKids ? translate("quase") : translate("ruim"),
         count: stats.hitCounts.poor,
         color: HIT_BAR_COLORS.poor,
       },
       {
         key: "miss" as const,
-        label: isKids ? "Escapou" : "Passou",
+        label: isKids ? translate("escapou") : translate("passou"),
         count: stats.hitCounts.miss,
         color: HIT_BAR_COLORS.miss,
       },
@@ -220,7 +224,7 @@ export function StatsAchievementsScreen({
       ...seg,
       pct: hitTotal > 0 ? Math.round((seg.count / hitTotal) * 1000) / 10 : 0,
     }));
-  }, [hitTotal, isKids, stats.hitCounts]);
+  }, [hitTotal, isKids, stats.hitCounts, uiLocale]);
 
   const overallAccuracyPct =
     stats.totalNotesPlayed > 0
@@ -244,17 +248,17 @@ export function StatsAchievementsScreen({
           perfectPct,
         };
       }),
-    [colors, stats.pieceStats],
+    [colors, stats.pieceStats, uiLocale],
   );
 
   const rhythmicTimingLabel =
     stats.timingSamplesCount === 0
-      ? "Sem dados ainda"
+      ? translate("sem_dados_ainda")
       : Math.abs(stats.avgTimingOffsetMs) < 12
-        ? "No tempo"
+        ? timingLabelText("No tempo")
         : stats.avgTimingOffsetMs < 0
-          ? `Adiantado (${Math.round(stats.avgTimingOffsetMs)} ms)`
-          : `Atrasado (+${Math.round(stats.avgTimingOffsetMs)} ms)`;
+          ? translate("adiantado_ms", { v0: Math.round(stats.avgTimingOffsetMs) })
+          : translate("atrasado_ms", { v0: Math.round(stats.avgTimingOffsetMs) });
 
   const activeCalendarDays = calendarCells.filter((cell) => cell.count > 0).length;
 
@@ -266,7 +270,7 @@ export function StatsAchievementsScreen({
       data-theme={themeDef.id}
       data-color-scheme={themeDef.colorScheme}
       data-active-tab={tab}
-      aria-label="Conquistas e Estatísticas"
+      aria-label={translate("conquistas_e_estatisticas")}
     >
       <ThemeBackdrop
         theme={themeDef}
@@ -279,8 +283,8 @@ export function StatsAchievementsScreen({
           <button
             type="button"
             className="stats-back-btn icon-action-btn"
-            aria-label="Voltar"
-            title="Voltar"
+            aria-label={translate("voltar")}
+            title={translate("voltar")}
             onClick={onBack}
           >
             <ArrowLeftIcon size={18} />
@@ -296,14 +300,14 @@ export function StatsAchievementsScreen({
               data-stats-banner-icon="1"
             />
             <div className="stats-brand-copy">
-              <h1 className="stats-title">Conquistas &amp; Estatísticas</h1>
-              <p className="stats-subtitle">Seu progresso, medalhas e histórico musical</p>
+              <h1 className="stats-title">{translate("conquistas_amp_estatisticas")}</h1>
+              <p className="stats-subtitle">{translate("seu_progresso_medalhas_e_historico_musical")}</p>
             </div>
           </div>
         </div>
 
         <div className="stats-header-right">
-          <div className="stats-profile-pill" aria-label={`Perfil ativo: ${player.name}`}>
+          <div className="stats-profile-pill" aria-label={translate("perfil_ativo", { v0: player.name })}>
             <span className="stats-profile-name">{player.name}</span>
             <span className="stats-profile-medals">
               🏅 {achievementCounts.unlocked}/{achievementCounts.total}
@@ -313,7 +317,7 @@ export function StatsAchievementsScreen({
         </div>
       </header>
 
-      <div className="stats-tabs-bar" role="tablist" aria-label="Seções de Conquistas e Estatísticas" data-tour="stats-tabs">
+      <div className="stats-tabs-bar" role="tablist" aria-label={translate("secoes_de_conquistas_e_estatisticas")} data-tour="stats-tabs">
         <button
           type="button"
           role="tab"
@@ -323,7 +327,7 @@ export function StatsAchievementsScreen({
           onClick={() => selectTab("stats")}
         >
           <span aria-hidden="true">📊</span>
-          <span>Estatísticas</span>
+          <span>{translate("estatisticas")}</span>
         </button>
         <button
           type="button"
@@ -334,7 +338,7 @@ export function StatsAchievementsScreen({
           onClick={() => selectTab("achievements")}
         >
           <span aria-hidden="true">🏆</span>
-          <span>Conquistas</span>
+          <span>{translate("conquistas")}</span>
           <span className="stats-tab-count">
             {achievementCounts.completed}/{achievementCounts.total}
           </span>
@@ -343,21 +347,21 @@ export function StatsAchievementsScreen({
 
       <div className="stats-body">
         {tab === "stats" ? (
-          <div className="stats-panel" role="tabpanel" aria-label="Estatísticas">
+          <div className="stats-panel" role="tabpanel" aria-label={translate("estatisticas")}>
             {/* Top Summary Cards */}
             <div className="stats-kpi-grid" data-stats-kpi-grid="1" data-tour="stats-kpis">
               <article className="stats-kpi-card">
                 <span className="stats-kpi-icon" aria-hidden="true">⏱️</span>
                 <div className="stats-kpi-copy">
                   <span className="stats-kpi-label">
-                    {isKids ? "Tempo tocando" : "Tempo total de prática"}
+                    {isKids ? translate("tempo_tocando") : translate("tempo_total_de_pratica")}
                   </span>
                   <strong className="stats-kpi-value">
                     {formatPlayTimePtBr(stats.totalPlayTimeSec)}
                   </strong>
                   <span className="stats-kpi-sub">
                     {formatIntPtBr(stats.totalSessions)}{" "}
-                    {stats.totalSessions === 1 ? "sessão" : "sessões"}
+                    {stats.totalSessions === 1 ? translate("sessao") : translate("sessoes")}
                   </span>
                 </div>
               </article>
@@ -365,14 +369,14 @@ export function StatsAchievementsScreen({
               <article className="stats-kpi-card">
                 <span className="stats-kpi-icon" aria-hidden="true">🥁</span>
                 <div className="stats-kpi-copy">
-                  <span className="stats-kpi-label">Notas acertadas</span>
+                  <span className="stats-kpi-label">{translate("notas_acertadas")}</span>
                   <strong className="stats-kpi-value">
                     {formatIntPtBr(stats.totalNotesHit)}
                   </strong>
                   <span className="stats-kpi-sub">
                     {stats.totalNotesPlayed > 0
-                      ? `${overallAccuracyPct}% de ${formatIntPtBr(stats.totalNotesPlayed)} notas`
-                      : "Toque sua primeira música!"}
+                      ? translate("de_notas", { overallAccuracyPct, v1: formatIntPtBr(stats.totalNotesPlayed) })
+                      : translate("toque_sua_primeira_musica")}
                   </span>
                 </div>
               </article>
@@ -380,13 +384,13 @@ export function StatsAchievementsScreen({
               <article className="stats-kpi-card">
                 <span className="stats-kpi-icon" aria-hidden="true">🔥</span>
                 <div className="stats-kpi-copy">
-                  <span className="stats-kpi-label">Sequência de dias</span>
+                  <span className="stats-kpi-label">{translate("sequencia_de_dias")}</span>
                   <strong className="stats-kpi-value">
-                    {stats.streakDays} {stats.streakDays === 1 ? "dia" : "dias"}
+                    {stats.streakDays} {stats.streakDays === 1 ? translate("dia") : translate("dias_3")}
                   </strong>
                   <span className="stats-kpi-sub">
-                    Recorde: {stats.maxStreakDays}{" "}
-                    {stats.maxStreakDays === 1 ? "dia" : "dias"}
+                    {translate("recorde")} {stats.maxStreakDays}{" "}
+                    {stats.maxStreakDays === 1 ? translate("dia") : translate("dias_3")}
                   </span>
                 </div>
               </article>
@@ -397,7 +401,7 @@ export function StatsAchievementsScreen({
                 </span>
                 <div className="stats-kpi-copy">
                   <span className="stats-kpi-label">
-                    {isKids ? "Músicas & Estrelas" : "Músicas concluídas"}
+                    {isKids ? translate("musicas_estrelas") : translate("musicas_concluidas")}
                   </span>
                   <strong className="stats-kpi-value">
                     {isKids
@@ -418,47 +422,47 @@ export function StatsAchievementsScreen({
                 <div className="stats-highlight-chip">
                   <span className="stats-highlight-emoji" aria-hidden="true">⚡</span>
                   <strong>{formatIntPtBr(stats.maxComboEver)}</strong>
-                  <span>Maior Combo</span>
+                  <span>{translate("maior_combo")}</span>
                 </div>
                 <div className="stats-highlight-chip">
                   <span className="stats-highlight-emoji" aria-hidden="true">🌟</span>
                   <strong>{formatIntPtBr(player.stickers.length)}</strong>
-                  <span>Figurinhas</span>
+                  <span>{translate("figurinhas")}</span>
                 </div>
                 <div className="stats-highlight-chip">
                   <span className="stats-highlight-emoji" aria-hidden="true">🎓</span>
                   <strong>{formatIntPtBr(stats.lessonsCompletedCount)}</strong>
-                  <span>Lições Feitas</span>
+                  <span>{translate("licoes_feitas")}</span>
                 </div>
                 <div className="stats-highlight-chip">
                   <span className="stats-highlight-emoji" aria-hidden="true">💎</span>
                   <strong>{formatIntPtBr(stats.platinasCount)}</strong>
-                  <span>Platinas</span>
+                  <span>{translate("platinas")}</span>
                 </div>
               </div>
             ) : null}
 
             {/* Activity Calendar Heatmap */}
-            <section className="stats-section-card" aria-label="Calendário de atividade" data-tour="stats-calendar">
+            <section className="stats-section-card" aria-label={translate("calendario_de_atividade_2")} data-tour="stats-calendar">
               <div className="stats-section-head">
                 <div>
                   <h2 className="stats-section-title">
-                    {isKids ? "Meus dias de bateria" : "Atividade recente"}
+                    {isKids ? translate("meus_dias_de_bateria") : translate("atividade_recente")}
                   </h2>
                   <p className="stats-section-desc">
                     {activeCalendarDays}{" "}
-                    {activeCalendarDays === 1 ? "dia ativo" : "dias ativos"} nos últimos{" "}
+                    {activeCalendarDays === 1 ? translate("dia_ativo") : translate("dias_ativos")} {translate("nos_ultimos")}{" "}
                     {calendarRange} dias
                   </p>
                 </div>
-                <div className="stats-range-toggle" role="group" aria-label="Período do calendário">
+                <div className="stats-range-toggle" role="group" aria-label={translate("periodo_do_calendario")}>
                   <button
                     type="button"
                     className={`stats-pill-btn${calendarRange === 30 ? " is-active" : ""}`}
                     aria-pressed={calendarRange === 30}
                     onClick={() => setCalendarRange(30)}
                   >
-                    30 dias
+                    {translate("n_30_dias")}
                   </button>
                   <button
                     type="button"
@@ -466,7 +470,7 @@ export function StatsAchievementsScreen({
                     aria-pressed={calendarRange === 90}
                     onClick={() => setCalendarRange(90)}
                   >
-                    90 dias
+                    {translate("n_90_dias")}
                   </button>
                 </div>
               </div>
@@ -478,22 +482,22 @@ export function StatsAchievementsScreen({
                   <div
                     key={cell.iso}
                     className={`stats-calendar-cell is-level-${cell.level}${cell.isToday ? " is-today" : ""}`}
-                    title={`${cell.label}: ${cell.count} ${cell.count === 1 ? "sessão" : "sessões"}`}
-                    aria-label={`${cell.label}: ${cell.count} ${cell.count === 1 ? "sessão" : "sessões"}`}
+                    title={`${cell.label}: ${cell.count} ${cell.count === 1 ? translate("sessao") : translate("sessoes")}`}
+                    aria-label={`${cell.label}: ${cell.count} ${cell.count === 1 ? translate("sessao") : translate("sessoes")}`}
                   />
                 ))}
               </div>
             </section>
 
             {/* Stacked Note Distribution Bar */}
-            <section className="stats-section-card" aria-label="Distribuição de notas" data-tour="stats-distribution">
+            <section className="stats-section-card" aria-label={translate("distribuicao_de_notas")} data-tour="stats-distribution">
               <div className="stats-section-head">
                 <div>
-                  <h2 className="stats-section-title">Distribuição de notas</h2>
+                  <h2 className="stats-section-title">{translate("distribuicao_de_notas")}</h2>
                   <p className="stats-section-desc">
                     {hitTotal > 0
-                      ? `${formatIntPtBr(hitTotal)} notas julgadas no total`
-                      : "Jogue uma música ou treino para ver sua distribuição"}
+                      ? translate("notas_julgadas_no_total", { v0: formatIntPtBr(hitTotal) })
+                      : translate("jogue_uma_musica_ou_treino_para_ver_sua_distribuicao")}
                   </p>
                 </div>
               </div>
@@ -550,49 +554,49 @@ export function StatsAchievementsScreen({
                   className="stats-section-card"
                   data-rhythmic-signature="1"
                   data-tour="stats-timing"
-                  aria-label="Assinatura rítmica"
+                  aria-label={translate("assinatura_ritmica")}
                 >
                   <div className="stats-section-head">
                     <div>
-                      <h2 className="stats-section-title">Assinatura rítmica</h2>
+                      <h2 className="stats-section-title">{translate("assinatura_ritmica")}</h2>
                       <p className="stats-section-desc">
-                        Estabilidade temporal, tendência de adiantamento/atraso e consistência
+                        {translate("estabilidade_temporal_tendencia_de_adiantamento_atraso_e")}
                       </p>
                     </div>
                   </div>
                   <div className="stats-signature-grid">
                     <div className="stats-signature-metric">
-                      <span className="stats-signature-label">Timing médio</span>
+                      <span className="stats-signature-label">{translate("timing_medio")}</span>
                       <strong className="stats-signature-value">{rhythmicTimingLabel}</strong>
                     </div>
                     <div className="stats-signature-metric">
-                      <span className="stats-signature-label">Jitter geral</span>
+                      <span className="stats-signature-label">{translate("jitter_geral")}</span>
                       <strong className="stats-signature-value">
                         {stats.timingSamplesCount > 0
-                          ? `${stats.avgJitterMs.toFixed(1).replace(".", ",")} ms`
+                          ? translate("ms_8", { v0: stats.avgJitterMs.toFixed(1).replace(".", ",") })
                           : "—"}
                       </strong>
                     </div>
                     <div className="stats-signature-metric">
-                      <span className="stats-signature-label">Melhor combo</span>
+                      <span className="stats-signature-label">{translate("melhor_combo")}</span>
                       <strong className="stats-signature-value">
                         {formatIntPtBr(stats.maxComboEver)}
                       </strong>
                     </div>
                     <div className="stats-signature-metric">
-                      <span className="stats-signature-label">Sequência de Perfeitos</span>
+                      <span className="stats-signature-label">{translate("sequencia_de_perfeitos")}</span>
                       <strong className="stats-signature-value">
                         {formatIntPtBr(stats.maxPerfectStreakEver)}
                       </strong>
                     </div>
                     <div className="stats-signature-metric">
-                      <span className="stats-signature-label">Full Combos</span>
+                      <span className="stats-signature-label">{translate("full_combos")}</span>
                       <strong className="stats-signature-value">
                         {formatIntPtBr(stats.fullCombosCount)}
                       </strong>
                     </div>
                     <div className="stats-signature-metric">
-                      <span className="stats-signature-label">Platinas (100%)</span>
+                      <span className="stats-signature-label">{translate("platinas_100")}</span>
                       <strong className="stats-signature-value">
                         {formatIntPtBr(stats.platinasCount)}
                       </strong>
@@ -604,13 +608,13 @@ export function StatsAchievementsScreen({
                   className="stats-section-card"
                   data-piece-xray="1"
                   data-tour="stats-pieces"
-                  aria-label="Desempenho por peça"
+                  aria-label={translate("desempenho_por_peca")}
                 >
                   <div className="stats-section-head">
                     <div>
-                      <h2 className="stats-section-title">Desempenho por peça (Raio-X)</h2>
+                      <h2 className="stats-section-title">{translate("desempenho_por_peca_raio_x")}</h2>
                       <p className="stats-section-desc">
-                        Precisão e volume acumulado de golpes em cada peça da bateria
+                        {translate("precisao_e_volume_acumulado_de_golpes_em_cada_peca_da_ba")}
                       </p>
                     </div>
                   </div>
@@ -638,8 +642,8 @@ export function StatsAchievementsScreen({
                           <span>{formatIntPtBr(piece.hits)} acertos</span>
                           <span>
                             {piece.total > 0
-                              ? `${formatIntPtBr(piece.perfects)} perfeitos (${piece.perfectPct}%)`
-                              : "Sem golpes registrados"}
+                              ? translate("perfeitos", { v0: formatIntPtBr(piece.perfects), v1: piece.perfectPct })
+                              : translate("sem_golpes_registrados")}
                           </span>
                         </div>
                       </div>
@@ -652,13 +656,13 @@ export function StatsAchievementsScreen({
                 className="stats-section-card"
                 data-kids-piece-summary="1"
                 data-tour="stats-pieces"
-                aria-label="Peças que você mais tocou"
+                aria-label={translate("pecas_que_voce_mais_tocou")}
               >
                 <div className="stats-section-head">
                   <div>
-                    <h2 className="stats-section-title">Sua Bateria em Números</h2>
+                    <h2 className="stats-section-title">{translate("sua_bateria_em_numeros")}</h2>
                     <p className="stats-section-desc">
-                      Veja quantas vezes você acertou cada peça!
+                      {translate("veja_quantas_vezes_voce_acertou_cada_peca")}
                     </p>
                   </div>
                 </div>
@@ -682,9 +686,9 @@ export function StatsAchievementsScreen({
             )}
           </div>
         ) : (
-          <div className="stats-panel" role="tabpanel" aria-label="Conquistas">
+          <div className="stats-panel" role="tabpanel" aria-label={translate("conquistas")}>
             <div className="achievements-toolbar">
-              <div className="achievements-filters" role="group" aria-label="Filtrar conquistas" data-tour="achievements-filters">
+              <div className="achievements-filters" role="group" aria-label={translate("filtrar_conquistas")} data-tour="achievements-filters">
                 <button
                   type="button"
                   className={`stats-pill-btn${filter === "all" ? " is-active" : ""}`}
@@ -692,7 +696,7 @@ export function StatsAchievementsScreen({
                   data-achievement-filter="all"
                   onClick={() => setFilter("all")}
                 >
-                  Todas ({achievementCounts.total})
+                  {translate("todas_2")}{achievementCounts.total})
                 </button>
                 <button
                   type="button"
@@ -701,7 +705,7 @@ export function StatsAchievementsScreen({
                   data-achievement-filter="in_progress"
                   onClick={() => setFilter("in_progress")}
                 >
-                  Em progresso ({achievementCounts.inProgress})
+                  {translate("em_progresso_2")}{achievementCounts.inProgress})
                 </button>
                 <button
                   type="button"
@@ -710,7 +714,7 @@ export function StatsAchievementsScreen({
                   data-achievement-filter="completed"
                   onClick={() => setFilter("completed")}
                 >
-                  Concluídas ({achievementCounts.completed})
+                  {translate("concluidas")}{achievementCounts.completed})
                 </button>
               </div>
             </div>
@@ -720,8 +724,8 @@ export function StatsAchievementsScreen({
               <div className="achievements-empty">
                 <p>
                   {filter === "completed"
-                    ? "Você ainda não completou todas as etapas de uma conquista. Continue tocando!"
-                    : "Parabéns! Todas as conquistas já foram concluídas!"}
+                    ? translate("voce_ainda_nao_completou_todas_as_etapas_de_uma_conquist")
+                    : translate("parabens_todas_as_conquistas_ja_foram_concluidas")}
                 </p>
               </div>
             ) : (
@@ -778,7 +782,7 @@ export function StatsAchievementsScreen({
                               </div>
                               {item.isCompleted ? (
                                 <span className="achievement-status-badge is-done">
-                                  Concluído
+                                  {translate("concluido")}
                                 </span>
                               ) : tierMeta ? (
                                 <span className="achievement-status-badge is-tier">
@@ -786,7 +790,7 @@ export function StatsAchievementsScreen({
                                 </span>
                               ) : (
                                 <span className="achievement-status-badge is-locked">
-                                  {nextTierMeta ? nextTierMeta.label : "Bloqueada"}
+                                  {nextTierMeta ? nextTierMeta.label : translate("bloqueada")}
                                 </span>
                               )}
                             </div>
@@ -822,7 +826,7 @@ export function StatsAchievementsScreen({
                               <div
                                 className="achievement-progress-track"
                                 role="progressbar"
-                                aria-label={`Progresso de ${item.definition.title}`}
+                                aria-label={translate("progresso_de", { v0: item.definition.title })}
                                 aria-valuemin={0}
                                 aria-valuemax={100}
                                 aria-valuenow={item.progressPct}

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
+import { translate } from "../../i18n/runtime";
 import type { ExperienceMode, ThemeId } from "../../theme/themes";
 import { formatHudScore } from "../hudFeedback";
 import { NoteStyleSwitch } from "../NoteStyleSwitch";
@@ -33,7 +34,7 @@ type Props = {
  * - Right: Play Area display controls (`NoteStyleSwitch`, `3D | 2D | Partitura`, Auxiliary Sheet toggle),
  *   available identically across Game, Practice, and Learn.
  */
-export function PlayStageHud({
+export const PlayStageHud = memo(function PlayStageHud({
   context,
   capabilities,
   telemetry,
@@ -67,7 +68,7 @@ export function PlayStageHud({
             data-tour={comboTourTarget ? "game-combo-hud" : undefined}
           >
             {capabilities.showArcadeScore && telemetry.score != null ? (
-              <span className="ps-stat ps-score" data-telemetry-field="score" title="Pontuação">
+              <span className="ps-stat ps-score" data-telemetry-field="score" title={translate("pontuacao")}>
                 <strong>{formatHudScore(telemetry.score)}</strong>
                 {telemetry.multiplier != null ? (
                   <small className="ps-mult" data-telemetry-field="multiplier">
@@ -80,32 +81,32 @@ export function PlayStageHud({
             <span
               className={`ps-stat ps-combo${telemetry.combo >= 4 ? " is-hot" : ""}`}
               data-telemetry-field="combo"
-              title="Combo"
+              title={translate("combo")}
             >
               <strong>{telemetry.combo}×</strong>
             </span>
 
-            <span className="ps-stat ps-acc" data-telemetry-field="accuracy" title="Precisão">
+            <span className="ps-stat ps-acc" data-telemetry-field="accuracy" title={translate("precisao")}>
               {accuracyText}
             </span>
 
-            <span className="ps-counts" aria-label="Contadores de acertos">
-              <span className="ps-count is-perfect" title="Perfeito">
+            <span className="ps-counts" aria-label={translate("contadores_de_acertos")}>
+              <span className="ps-count is-perfect" title={translate("perfeito")}>
                 <small>P</small> {telemetry.perfect}
               </span>
-              <span className="ps-count is-good" title="Bom">
+              <span className="ps-count is-good" title={translate("bom")}>
                 <small>B</small> {telemetry.good}
               </span>
               <span
                 className="ps-count is-miss"
-                title={experienceMode === "kids" ? "Escapou" : "Passou"}
-                aria-label={`${experienceMode === "kids" ? "Escapou" : "Passou"}: ${telemetry.miss}`}
+                title={experienceMode === "kids" ? translate("escapou") : translate("passou")}
+                aria-label={`${experienceMode === "kids" ? translate("escapou") : translate("passou")}: ${telemetry.miss}`}
               >
                 <small aria-hidden="true">✕</small> {telemetry.miss}
               </span>
             </span>
 
-            <span className="ps-stat ps-ms" data-telemetry-field="ms" title="Desvio médio de tempo">
+            <span className="ps-stat ps-ms" data-telemetry-field="ms" title={translate("desvio_medio_de_tempo")}>
               {telemetry.msText || "—"}
             </span>
 
@@ -127,7 +128,7 @@ export function PlayStageHud({
           data-tour={isGame ? "game-view-train" : "play-view-controls"}
           data-stage-view-controls="1"
           role="group"
-          aria-label="Controles de visualização do palco"
+          aria-label={translate("controles_de_visualizacao_do_palco")}
         >
           {showNoteStyle ? (
             <div className="play-stage-note-style">
@@ -158,4 +159,4 @@ export function PlayStageHud({
       ) : null}
     </div>
   );
-}
+});

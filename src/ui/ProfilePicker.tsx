@@ -1,3 +1,8 @@
+import { useI18n } from "../i18n/I18nProvider";
+import { LanguageFlagPicker } from "../i18n/LanguageFlagPicker";
+import { LocaleChoiceGrid } from "../i18n/LocaleChoiceGrid";
+import type { AppLocale } from "../i18n/locales";
+import { translate } from "../i18n/runtime";
 import { useEffect, useMemo, useRef, useState } from "react";
 import drumTrainerLogo from "../assets/drumtrainer-logo.webp";
 import { computeVisualizerBarLevels, VISUALIZER_BAR_COUNT } from "../audio/startScreenTheme";
@@ -14,6 +19,7 @@ import {
 } from "../theme/themes";
 import { MASCOT_CATALOG, RANDOM_MASCOT_ART, playMascotArt, playMascotName } from "./mascot/art";
 import type { MascotChoice } from "./mascot/mood";
+import { BuildStamp } from "./BuildStamp";
 import { MascotPicker } from "./MascotPicker";
 import {
   PROFILE_NAME_ARIA_LABEL,
@@ -21,6 +27,7 @@ import {
   PROFILE_NAME_TITLE,
 } from "./profileFormConstants";
 import { ThemePickerButton } from "./ThemePickerButton";
+import { MidiUnsupportedBanner } from "./MidiUnsupportedNotice";
 import { midiStatusSummary } from "./settings/midiStatus";
 import type { GlobalSettingsTabId } from "./settings/GlobalSettingsModal";
 import "./settings/settingsModal.css";
@@ -33,6 +40,7 @@ type Draft = {
   experienceMode: ExperienceMode;
   themeId: ThemeId;
   leftHanded: boolean;
+  locale: AppLocale;
 };
 
 const EMPTY_DRAFT: Draft = {
@@ -42,11 +50,12 @@ const EMPTY_DRAFT: Draft = {
   experienceMode: "kids",
   themeId: "kids-sky",
   leftHanded: false,
+  locale: "pt-BR",
 };
 
 const EXPERIENCE_MODE_CHOICES: readonly { id: ExperienceMode; label: string; hint: string }[] = [
-  { id: "kids", label: "Infantil", hint: "Partituras adaptadas, adesivos e tolerância maior" },
-  { id: "adult", label: "Adulto", hint: "Partituras completas e precisão de estúdio" },
+  { id: "kids", get label() { return translate("infantil"); }, get hint() { return translate("partituras_adaptadas_adesivos_e_tolerancia_maior"); } },
+  { id: "adult", get label() { return translate("adulto"); }, get hint() { return translate("partituras_completas_e_precisao_de_estudio"); } },
 ];
 
 const VISUALIZER_INDICES = Array.from({ length: VISUALIZER_BAR_COUNT }, (_, idx) => idx);
@@ -66,6 +75,8 @@ export function ProfilePicker({
   onOpenGlobalSettings,
   onChange,
   onDone,
+  homeLocale,
+  onHomeLocale,
 }: {
   players: PlayerProfile[];
   activeId: string | null;
@@ -81,9 +92,13 @@ export function ProfilePicker({
   onOpenGlobalSettings: (tab?: GlobalSettingsTabId) => void;
   onChange: () => void;
   onDone: () => void;
+  homeLocale: AppLocale;
+  onHomeLocale: (locale: AppLocale) => void;
 }) {
   const [editMode, setEditMode] = useState(false);
-  const [draft, setDraft] = useState<Draft | null>(players.length === 0 ? EMPTY_DRAFT : null);
+  const [draft, setDraft] = useState<Draft | null>(
+    players.length === 0 ? { ...EMPTY_DRAFT, locale: homeLocale } : null,
+  );
   const [previewThemeId, setPreviewThemeId] = useState<ThemeId | null>(null);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -101,9 +116,10 @@ export function ProfilePicker({
     readFreqRef.current = onReadThemeFrequency;
   }, [onReadThemeFrequency]);
 
+  const { locale: uiLocale } = useI18n();
   const midiInfo = useMemo(
     () => midiStatusSummary(midiStatus, midiDevices, midiSelectedId),
-    [midiStatus, midiDevices, midiSelectedId],
+    [midiStatus, midiDevices, midiSelectedId, uiLocale],
   );
 
   // 60fps zero-allocation rAF loop driving reactive frequency bars (when playing) or slow organic idle wave (when paused)
@@ -163,7 +179,7 @@ export function ProfilePicker({
     setError("");
     setConfirmDelete(false);
     setPreviewThemeId(null);
-    setDraft(EMPTY_DRAFT);
+    setDraft({ ...EMPTY_DRAFT, locale: homeLocale });
   }
 
   function openEditModal(player: PlayerProfile) {
@@ -177,6 +193,7 @@ export function ProfilePicker({
       experienceMode: resolveProfileExperienceMode(player),
       themeId: resolveProfileTheme(player),
       leftHanded: player.prefs.leftHanded,
+      locale: player.locale ?? homeLocale,
     });
   }
 
@@ -198,6 +215,7 @@ export function ProfilePicker({
           themeId: draft.themeId,
           theme: draft.themeId,
           leftHanded: draft.leftHanded,
+          locale: draft.locale,
         })
       : store.create(draft.name, {
           mascotId: draft.mascotId,
@@ -206,9 +224,10 @@ export function ProfilePicker({
           themeId: draft.themeId,
           theme: draft.themeId,
           leftHanded: draft.leftHanded,
+          locale: draft.locale,
         });
     if (!result.ok) {
-      setError(result.error === "long-name" ? "O nome ficou grande demais." : "Escreva um nome para o perfil.");
+      setError(result.error === "long-name" ? translate("o_nome_ficou_grande_demais") : translate("escreva_um_nome_para_o_perfil"));
       return;
     }
     setError("");
@@ -258,6 +277,8 @@ export function ProfilePicker({
         </div>
       </div>
 
+      <MidiUnsupportedBanner />
+
       {/* Top Bar: USB-MIDI status + Global Settings gear + Edit Profiles */}
       <header className="start-header">
         <button
@@ -275,13 +296,13 @@ export function ProfilePicker({
           }}
           title={
             midiStatus === "denied" || midiStatus === "error"
-              ? "Toque para tentar conectar MIDI novamente"
-              : "Abrir configurações de MIDI"
+              ? translate("toque_para_tentar_conectar_midi_novamente")
+              : translate("abrir_configuracoes_de_midi")
           }
           aria-label={
             midiStatus === "denied" || midiStatus === "error"
-              ? `Status MIDI: ${midiInfo.label}. Toque para tentar conectar MIDI novamente`
-              : `Status MIDI: ${midiInfo.deviceName} — ${midiInfo.label}. Abrir configurações de MIDI`
+              ? translate("status_midi_toque_para_tentar_conectar_midi_novamente", { v0: midiInfo.label })
+              : translate("status_midi_abrir_configuracoes_de_midi", { v0: midiInfo.deviceName, v1: midiInfo.label })
           }
         >
           <span className="start-midi-dot" aria-hidden="true" />
@@ -289,22 +310,23 @@ export function ProfilePicker({
             <span className="start-midi-name">{midiInfo.deviceName}</span>
             <span className="start-midi-state">
               {midiStatus === "denied" || midiStatus === "error"
-                ? `${midiInfo.label} · Toque para reconectar`
+                ? translate("toque_para_reconectar", { v0: midiInfo.label })
                 : midiInfo.label}
             </span>
           </span>
         </button>
 
         <div className="start-header-actions">
+          <LanguageFlagPicker locale={homeLocale} onChange={onHomeLocale} />
           <button
             type="button"
             className="start-top-btn"
-            aria-label="Configurações globais"
-            title="Configurações globais"
+            aria-label={translate("configuracoes_globais")}
+            title={translate("configuracoes_globais")}
             onClick={() => onOpenGlobalSettings("midi")}
           >
             <GearIcon />
-            <span>Configurações</span>
+            <span>{translate("configuracoes")}</span>
           </button>
 
           {players.length > 0 ? (
@@ -315,7 +337,7 @@ export function ProfilePicker({
               onClick={() => setEditMode((prev) => !prev)}
             >
               <PencilIcon />
-              <span>{editMode ? "Concluir Edição" : "Editar Perfis"}</span>
+              <span>{editMode ? translate("concluir_edicao") : translate("editar_perfis")}</span>
             </button>
           ) : null}
         </div>
@@ -334,15 +356,15 @@ export function ProfilePicker({
               draggable={false}
             />
           </h1>
-          <p className="start-question">Quem vai tocar hoje?</p>
+          <p className="start-question">{translate("quem_vai_tocar_hoje")}</p>
           {editMode ? (
             <p className="start-edit-banner" role="status">
-              Modo de edição ativo — toque em qualquer perfil para editar ou excluir
+              {translate("modo_de_edicao_ativo_toque_em_qualquer_perfil_para_edita")}
             </p>
           ) : null}
         </div>
 
-        <section className="start-grid" aria-label="Perfis de bateristas">
+        <section className="start-grid" aria-label={translate("perfis_de_bateristas")}>
           {players.map((player) => {
             const summary = buildProfileCardSummary(player, nowDate);
             const selected = player.id === activeId;
@@ -352,7 +374,7 @@ export function ProfilePicker({
                 role="button"
                 tabIndex={0}
                 className={`start-card${selected ? " is-selected" : ""}`}
-                aria-label={editMode ? `Editar perfil ${player.name}` : `Entrar no perfil ${player.name}`}
+                aria-label={editMode ? translate("editar_perfil_2", { v0: player.name }) : translate("entrar_no_perfil", { v0: player.name })}
                 onClick={() => {
                   if (editMode) {
                     openEditModal(player);
@@ -379,7 +401,7 @@ export function ProfilePicker({
                   <button
                     type="button"
                     className="start-card-edit-btn"
-                    aria-label={`Editar ${player.name}`}
+                    aria-label={translate("editar_2", { v0: player.name })}
                     onClick={(event) => {
                       event.stopPropagation();
                       openEditModal(player);
@@ -393,9 +415,9 @@ export function ProfilePicker({
 
                 <div className="start-portrait">
                   {player.mascotId === "random" ? (
-                    <div className="start-random-portrait" role="img" aria-label="Mascote aleatório">
+                    <div className="start-random-portrait" role="img" aria-label={translate("mascote_aleatorio")}>
                       <img src={RANDOM_MASCOT_ART} alt="" draggable={false} />
-                      <span className="start-random-tag">Aleatório</span>
+                      <span className="start-random-tag">{translate("aleatorio")}</span>
                     </div>
                   ) : (
                     <img
@@ -410,21 +432,21 @@ export function ProfilePicker({
                   <h2 className="start-card-name">{player.name}</h2>
                   <p className="start-card-sub">
                     <span>
-                      Nível {summary.level} • {summary.levelSubtitle}
+                      {translate("nivel")} {summary.level} • {summary.levelSubtitle}
                     </span>
-                    {player.prefs.leftHanded ? <span className="start-hand-pill">Canhoto</span> : null}
+                    {player.prefs.leftHanded ? <span className="start-hand-pill">{translate("canhoto")}</span> : null}
                   </p>
                   <p className="start-card-streak">
                     {summary.streak > 0
-                      ? `${summary.streak} ${summary.streak === 1 ? "dia seguido" : "dias seguidos"} 🔥`
-                      : "Pronto para começar"}
+                      ? `${summary.streak} ${summary.streak === 1 ? translate("dia_seguido") : translate("dias_seguidos")} 🔥`
+                      : translate("pronto_para_comecar")}
                   </p>
                   <p className="start-card-stat">
                     {summary.experienceMode === "kids"
-                      ? `★ ${summary.totalStars} ${summary.totalStars === 1 ? "estrela" : "estrelas"}`
+                      ? `★ ${summary.totalStars} ${summary.totalStars === 1 ? translate("estrela") : translate("estrelas_3")}`
                       : summary.averageAccuracy != null
-                        ? `${summary.averageAccuracy}% média${summary.bestBpm ? ` • ${summary.bestBpm} BPM` : ""}`
-                        : `★ ${summary.totalStars} ${summary.totalStars === 1 ? "estrela" : "estrelas"}`}
+                        ? translate("media_2", { v0: summary.averageAccuracy, v1: summary.bestBpm ? ` • ${summary.bestBpm} BPM` : "" })
+                        : `★ ${summary.totalStars} ${summary.totalStars === 1 ? translate("estrela") : translate("estrelas_3")}`}
                   </p>
                 </div>
               </article>
@@ -435,7 +457,7 @@ export function ProfilePicker({
             role="button"
             tabIndex={0}
             className="start-card is-new"
-            aria-label="Criar Novo Perfil"
+            aria-label={translate("criar_novo_perfil")}
             onClick={openCreateModal}
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
@@ -444,15 +466,15 @@ export function ProfilePicker({
               }
             }}
           >
-            <span className="start-theme-badge">+ Novo Perfil</span>
+            <span className="start-theme-badge">{translate("novo_perfil")}</span>
 
             <div className="start-plus-ring" aria-hidden="true">
               <div className="start-plus-circle">+</div>
             </div>
 
             <div className="start-card-info">
-              <h2 className="start-card-name">Criar Novo Perfil</h2>
-              <p className="start-card-sub">Adicionar novo baterista</p>
+              <h2 className="start-card-name">{translate("criar_novo_perfil")}</h2>
+              <p className="start-card-sub">{translate("adicionar_novo_baterista")}</p>
               <div className="start-mini-strip" aria-hidden="true">
                 {previewThumbs.map((item) => (
                   <img key={item.id} src={item.previewArt} alt="" draggable={false} />
@@ -467,17 +489,18 @@ export function ProfilePicker({
       <footer className="start-footer">
         <p className="start-footer-hint">
           {themeMutedByVolume
-            ? "Volume Master ou Música em 0% — ajuste nas Configurações Globais."
-            : "Toque em um perfil para iniciar • MIDI, mixer e backup ficam em Configurações Globais."}
+            ? translate("volume_master_ou_musica_em_0_ajuste_nas_configuracoes_gl")
+            : translate("toque_em_um_perfil_para_iniciar_midi_mixer_e_backup_fica")}
         </p>
+        <BuildStamp />
 
         <button
           type="button"
           data-theme-toggle="1"
           className={`start-sound-btn is-icon-only${themePlaying ? " is-playing" : ""}`}
           aria-pressed={themePlaying}
-          aria-label={themePlaying ? "Pausar música de fundo" : "Tocar música de fundo"}
-          title={themePlaying ? "Pausar música de fundo" : "Tocar música de fundo"}
+          aria-label={themePlaying ? translate("pausar_musica_de_fundo") : translate("tocar_musica_de_fundo")}
+          title={themePlaying ? translate("pausar_musica_de_fundo") : translate("tocar_musica_de_fundo")}
           onClick={onToggleThemeMusic}
         >
           {themePlaying ? <PauseIcon /> : <PlayIcon />}
@@ -511,15 +534,15 @@ export function ProfilePicker({
             <header className="gset-header">
               <div>
                 <h2 id="profile-modal-title" className="gset-title">
-                  {draft.id ? "Editar Perfil" : "Criar Novo Perfil"}
+                  {draft.id ? translate("editar_perfil") : translate("criar_novo_perfil")}
                 </h2>
-                <p className="gset-subtitle">Escolha nome, mascote e tema de visualização</p>
+                <p className="gset-subtitle">{translate("escolha_nome_mascote_e_tema_de_visualizacao")}</p>
               </div>
               {players.length > 0 ? (
                 <button
                   type="button"
                   className="gset-close"
-                  aria-label="Fechar"
+                  aria-label={translate("fechar")}
                   onClick={closeModal}
                 >
                   ✕
@@ -539,22 +562,22 @@ export function ProfilePicker({
                     )}
                   </div>
                   <div className="start-profile-mini-copy">
-                    <strong>{draft.name.trim() || "Novo baterista"}</strong>
+                    <strong>{draft.name.trim() || translate("novo_baterista")}</strong>
                     <span className="start-profile-mini-badge">
-                      {draft.experienceMode === "kids" ? "Infantil" : "Adulto"} · {modalTheme.label}
+                      {draft.experienceMode === "kids" ? translate("infantil") : translate("adulto")} · {modalTheme.label}
                     </span>
                   </div>
                 </div>
 
                 <label className="gset-field">
-                  <span className="gset-field-label">Nome do baterista</span>
+                  <span className="gset-field-label">{translate("nome_do_baterista")}</span>
                   <input
                     type="text"
                     className="gset-input"
-                    aria-label={PROFILE_NAME_ARIA_LABEL}
-                    title={PROFILE_NAME_TITLE}
+                    aria-label={PROFILE_NAME_ARIA_LABEL()}
+                    title={PROFILE_NAME_TITLE()}
                     maxLength={24}
-                    placeholder={PROFILE_NAME_PLACEHOLDER}
+                    placeholder={PROFILE_NAME_PLACEHOLDER()}
                     value={draft.name}
                     onChange={(event) => setDraft({ ...draft, name: event.target.value })}
                     autoFocus
@@ -562,7 +585,7 @@ export function ProfilePicker({
                 </label>
 
                 <div className="gset-field">
-                  <span className="gset-field-label">Mascote do perfil</span>
+                  <span className="gset-field-label">{translate("mascote_do_perfil")}</span>
                   <MascotPicker
                     value={draft.mascotId}
                     onChange={(mascotId) => setDraft({ ...draft, mascotId })}
@@ -570,8 +593,8 @@ export function ProfilePicker({
                 </div>
 
                 <div className="gset-field">
-                  <span className="gset-field-label">Modo de jogo</span>
-                  <div className="start-mode-grid" role="group" aria-label="Escolher modo de jogo">
+                  <span className="gset-field-label">{translate("modo_de_jogo")}</span>
+                  <div className="start-mode-grid" role="group" aria-label={translate("escolher_modo_de_jogo")}>
                     {EXPERIENCE_MODE_CHOICES.map((opt) => (
                       <button
                         key={opt.id}
@@ -594,14 +617,14 @@ export function ProfilePicker({
                 </div>
 
                 <div className="gset-field">
-                  <span className="gset-field-label">Tema visual</span>
+                  <span className="gset-field-label">{translate("tema_visual")}</span>
                   <ThemePickerButton
                     value={draft.themeId}
                     previewScope="local"
                     onPreviewChange={setPreviewThemeId}
                     placement="up"
                     fullWidth
-                    ariaLabel="Tema visual do perfil"
+                    ariaLabel={translate("tema_visual_do_perfil")}
                     onChange={(themeId) => {
                       setPreviewThemeId(null);
                       setDraft({ ...draft, themeId });
@@ -610,15 +633,24 @@ export function ProfilePicker({
                 </div>
 
                 <div className="gset-field">
-                  <span className="gset-field-label">Mão dominante (notação R/L)</span>
-                  <div className="start-hand-row" role="group" aria-label="Mão dominante">
+                  <span className="gset-field-label" id="profile-language-label">{translate("profile_language")}</span>
+                  <LocaleChoiceGrid
+                    value={draft.locale}
+                    labelledBy="profile-language-label"
+                    onChange={(locale) => setDraft({ ...draft, locale })}
+                  />
+                </div>
+
+                <div className="gset-field">
+                  <span className="gset-field-label">{translate("mao_dominante_notacao_r_l")}</span>
+                  <div className="start-hand-row" role="group" aria-label={translate("mao_dominante")}>
                     <button
                       type="button"
                       className={`gset-tab${!draft.leftHanded ? " is-active" : ""}`}
                       aria-pressed={!draft.leftHanded}
                       onClick={() => setDraft({ ...draft, leftHanded: false })}
                     >
-                      Destro (R / L)
+                      {translate("destro_r_l")}
                     </button>
                     <button
                       type="button"
@@ -626,7 +658,7 @@ export function ProfilePicker({
                       aria-pressed={draft.leftHanded}
                       onClick={() => setDraft({ ...draft, leftHanded: true })}
                     >
-                      Canhoto (L / R)
+                      {translate("canhoto_l_r")}
                     </button>
                   </div>
                 </div>
@@ -644,15 +676,15 @@ export function ProfilePicker({
                 confirmDelete ? (
                   <div className="gset-confirm-row">
                     <button type="button" className="gset-btn is-danger" onClick={deleteDraftProfile}>
-                      Confirmar exclusão
+                      {translate("confirmar_exclusao")}
                     </button>
                     <button type="button" className="gset-btn" onClick={() => setConfirmDelete(false)}>
-                      Manter perfil
+                      {translate("manter_perfil")}
                     </button>
                   </div>
                 ) : (
                   <button type="button" className="gset-btn is-danger" onClick={() => setConfirmDelete(true)}>
-                    Excluir perfil
+                    {translate("excluir_perfil")}
                   </button>
                 )
               ) : null}
@@ -664,11 +696,11 @@ export function ProfilePicker({
                     className="gset-btn"
                     onClick={closeModal}
                   >
-                    Cancelar
+                    {translate("cancelar")}
                   </button>
                 ) : null}
                 <button type="submit" className="gset-btn is-accent">
-                  Salvar Perfil
+                  {translate("salvar_perfil")}
                 </button>
               </div>
             </footer>

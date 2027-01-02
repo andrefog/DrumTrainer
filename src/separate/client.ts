@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { DEMUCS_WINDOW, mixStereo, padStereo, type Stereo } from "./audio";
 import type { SeparateBackend } from "./support";
 
@@ -63,8 +64,8 @@ export function terminateSeparator() {
 
 export class SeparationCancelledError extends Error {
   constructor() {
-    super("Separação cancelada.");
-    this.name = "SeparationCancelledError";
+    super(translate("separacao_cancelada"));
+    this.name = translate("separationcancellederror");
   }
 }
 
@@ -139,7 +140,7 @@ export function separateStems(
       settled = true;
       cleanupListeners?.();
       terminateSeparator();
-      reject(new Error(event.message || "Falha inesperada no worker de separação."));
+      reject(new Error(event.message || translate("falha_inesperada_no_worker_de_separacao")));
     };
     cleanupListeners = () => {
       current.removeEventListener("message", onMessage);

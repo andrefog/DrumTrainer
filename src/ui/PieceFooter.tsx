@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import { memo, useMemo, type CSSProperties } from "react";
 import { LANE_ORDER } from "../render/laneLayout";
 import { PIECES } from "../pieces/mapping";
@@ -45,8 +46,8 @@ export const PieceFooter = memo(function PieceFooter({
           type="button"
           className="dock-eye candy-btn"
           data-screen="enable-all"
-          aria-label={`Reativar todas as peças, ${disabledCount} ${disabledCount === 1 ? "desligada" : "desligadas"}`}
-          title="Religar todas as peças"
+          aria-label={translate("reativar_todas_as_pecas", { disabledCount, v1: disabledCount === 1 ? translate("desligada") : translate("desligadas") })}
+          title={translate("religar_todas_as_pecas")}
           onClick={onEnableAll}
         >
           <EyeIcon />
@@ -95,7 +96,7 @@ const PieceCard = memo(function PieceCard({
       data-on={enabled ? "1" : "0"}
       data-hit={isHit ? "true" : "false"}
       aria-pressed={enabled}
-      aria-label={`${piece.label}, ${enabled ? "ligada" : "desligada"}`}
+      aria-label={`${piece.label}, ${enabled ? translate("ligada") : translate("desligada")}`}
       title={piece.label}
       onClick={() => onToggle(id)}
     >

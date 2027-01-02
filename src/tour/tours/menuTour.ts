@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import type { TourDefinition, TourStep } from "../types";
 
 /**
@@ -11,10 +12,10 @@ export const MENU_TOUR_STEPS: readonly TourStep[] = [
     target: "menu-learn",
     placement: "right",
     copy: {
-      title: "Aprender",
-      body: "Trilha guiada de aulas, capítulos progressivos e pegadas de músicas passo a passo para evoluir com consistência.",
-      kidsTitle: "Trilha Aprender 🗺️",
-      kidsBody: "Um mapa cheio de fases, estrelinhas, baús e músicas para aprender bateria passo a passo!",
+      get title() { return translate("aprender"); },
+      get body() { return translate("trilha_guiada_de_aulas_capitulos_progressivos_e_pegadas_"); },
+      get kidsTitle() { return translate("trilha_aprender"); },
+      get kidsBody() { return translate("um_mapa_cheio_de_fases_estrelinhas_baus_e_musicas_para_a"); },
     },
   },
   {
@@ -22,10 +23,10 @@ export const MENU_TOUR_STEPS: readonly TourStep[] = [
     target: "menu-drills",
     placement: "right",
     copy: {
-      title: "Treinos",
-      body: "Exercícios rápidos de grooves, viradas, rudimentos e pés para prática focada no Modo Espera ou Livre.",
-      kidsTitle: "Treinos Rápidos ⚡",
-      kidsBody: "Exercícios curtinhos e divertidos de ritmos, viradas e pés para ficar craque!",
+      get title() { return translate("treinos"); },
+      get body() { return translate("exercicios_rapidos_de_grooves_viradas_rudimentos_e_pes_p"); },
+      get kidsTitle() { return translate("treinos_rapidos"); },
+      get kidsBody() { return translate("exercicios_curtinhos_e_divertidos_de_ritmos_viradas_e_pe"); },
     },
   },
   {
@@ -33,10 +34,10 @@ export const MENU_TOUR_STEPS: readonly TourStep[] = [
     target: "menu-studio",
     placement: "right",
     copy: {
-      title: "Estúdio",
-      body: "Crie, edite, grave via MIDI ou importe suas próprias partituras e charts para tocar no DrumTrainer.",
-      kidsTitle: "Estúdio de Músicas 🎹",
-      kidsBody: "Crie suas próprias batidas e partituras ou abra músicas salvas do seu jeito!",
+      get title() { return translate("estudio"); },
+      get body() { return translate("crie_edite_grave_via_midi_ou_importe_suas_proprias_parti"); },
+      get kidsTitle() { return translate("estudio_de_musicas"); },
+      get kidsBody() { return translate("crie_suas_proprias_batidas_e_partituras_ou_abra_musicas_"); },
     },
   },
   {
@@ -44,10 +45,10 @@ export const MENU_TOUR_STEPS: readonly TourStep[] = [
     target: "menu-achievements",
     placement: "right",
     copy: {
-      title: "Conquistas & Estatísticas",
-      body: "Acompanhe tempo total tocado, precisão por peça, histórico de prática e medalhas desbloqueadas do seu perfil.",
-      kidsTitle: "Conquistas e Medalhas 🏆",
-      kidsBody: "Veja todas as suas medalhas, estrelas e quantos dias você já tocou bateria!",
+      get title() { return translate("conquistas_estatisticas"); },
+      get body() { return translate("acompanhe_tempo_total_tocado_precisao_por_peca_historico"); },
+      get kidsTitle() { return translate("conquistas_e_medalhas"); },
+      get kidsBody() { return translate("veja_todas_as_suas_medalhas_estrelas_e_quantos_dias_voce"); },
     },
   },
   {
@@ -56,8 +57,8 @@ export const MENU_TOUR_STEPS: readonly TourStep[] = [
     placement: "right",
     experienceModes: ["adult"],
     copy: {
-      title: "Dispositivo",
-      body: "Conecte sua bateria eletrônica USB-MIDI, teste os pads em tempo real e ajuste o mapeamento de cada peça.",
+      get title() { return translate("dispositivo"); },
+      get body() { return translate("conecte_sua_bateria_eletronica_usb_midi_teste_os_pads_em"); },
     },
   },
   {
@@ -65,10 +66,10 @@ export const MENU_TOUR_STEPS: readonly TourStep[] = [
     target: "menu-settings",
     placement: "right",
     copy: {
-      title: "Configurações",
-      body: "Calibre a latência de áudio, ajuste sensibilidade e filtros anti-fantasma MIDI, tema visual e backup dos perfis.",
-      kidsTitle: "Ajustes ⚙️",
-      kidsBody: "Aqui os adultos podem ajustar som, bateria eletrônica e preferências do app.",
+      get title() { return translate("configuracoes"); },
+      get body() { return translate("calibre_a_latencia_de_audio_ajuste_sensibilidade_e_filtr"); },
+      get kidsTitle() { return translate("ajustes_2"); },
+      get kidsBody() { return translate("aqui_os_adultos_podem_ajustar_som_bateria_eletronica_e_p"); },
     },
   },
   {
@@ -76,17 +77,17 @@ export const MENU_TOUR_STEPS: readonly TourStep[] = [
     target: "menu-switch-profile",
     placement: "right",
     copy: {
-      title: "Trocar Perfil",
-      body: "Alterne entre perfis sem misturar o progresso: cada pessoa mantém suas conquistas, tema, dificuldade e mascote.",
-      kidsTitle: "Trocar de Jogador 👤",
-      kidsBody: "Escolha quem vai tocar agora! Cada pessoa guarda seu mascote, estrelas e conquistas.",
+      get title() { return translate("trocar_perfil_2"); },
+      get body() { return translate("alterne_entre_perfis_sem_misturar_o_progresso_cada_pesso"); },
+      get kidsTitle() { return translate("trocar_de_jogador"); },
+      get kidsBody() { return translate("escolha_quem_vai_tocar_agora_cada_pessoa_guarda_seu_masc"); },
     },
   },
 ];
 
 export const MENU_TOUR: TourDefinition = {
   id: "menu",
-  label: "Tour do Menu Principal",
+  get label() { return translate("tour_do_menu_principal"); },
   steps: MENU_TOUR_STEPS,
 };
 

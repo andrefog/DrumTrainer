@@ -1,3 +1,5 @@
+import { useI18n } from "../../i18n/I18nProvider";
+import { translate } from "../../i18n/runtime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hitTrace } from "../../debug/hitTrace";
 import { useWakeLock } from "../../hooks/useWakeLock";
@@ -64,6 +66,7 @@ import { resolveMascotForSession, type MascotChoice } from "../mascot/mood";
 import { useMascotMood } from "../mascot/useMascotMood";
 import { PlayStage, type PlayStagePracticeHandle } from "../play/PlayStage";
 import { createPracticeSheetClock, passageToPlayScore } from "../play/practiceBridge";
+import { ghostsAreHidden } from "../../judge/ghostPolicy";
 import { WaitModeHeader, type WaitWarmupControls } from "./WaitModeHeader";
 import {
   WaitBriefingCard,
@@ -136,7 +139,7 @@ export function WaitModeScreen({
   experienceMode = "adult",
   timingTolerance,
   theme,
-  backLabel = "← Partitura",
+  backLabel = translate("partitura_3"),
   warmup,
   targetCycles = null,
   tempoGoal,
@@ -179,6 +182,7 @@ export function WaitModeScreen({
 
   const [startMode, setStartModeState] = useState<PracticeStartMode>(() => initialStartMode);
   const audioSession = useAudioSession();
+  const { locale: uiLocale } = useI18n();
 
   const activeHitWindowPreset =
     timingTolerance ?? defaultTimingToleranceForExperienceMode(experienceMode);
@@ -196,12 +200,24 @@ export function WaitModeScreen({
         hitWindowPreset: activeHitWindowPreset,
         initialBriefing: true,
         targetCycles,
+        minVelocity: engine.input.minVelocity,
+        ghostMinVelocity: engine.input.ghostMinVelocity,
+        judgeDifficulty: practicePrefs?.judgeDifficulty,
+        ghostNotes: practicePrefs?.ghostNotes,
       }),
   );
 
   useEffect(() => {
     wait.setHitWindowPreset(activeHitWindowPreset);
   }, [activeHitWindowPreset, wait]);
+
+  useEffect(() => {
+    wait.setVelocityGates(engine.input.minVelocity, engine.input.ghostMinVelocity);
+  }, [engine.input.minVelocity, engine.input.ghostMinVelocity, wait]);
+
+  useEffect(() => {
+    wait.setGhostPolicy(practicePrefs?.judgeDifficulty ?? "baqueta", practicePrefs?.ghostNotes ?? "auto");
+  }, [practicePrefs?.ghostNotes, practicePrefs?.judgeDifficulty, wait]);
 
   const [snap, setSnap] = useState<WaitSnapshot>(() => wait.snapshot());
   const trainingWakeLockActive =
@@ -368,7 +384,12 @@ export function WaitModeScreen({
 
   const effectiveHandsActive = handsActive ?? localHandsActive;
   const handleToggleHands = onToggleHands ?? (() => setLocalHandsActive((prev) => !prev));
-  const flashTimerRef = useRef<number>(0);
+  const pendingFlashRef = useRef<{ piece: PieceId | null; expiresAtMs: number; dirty: boolean }>({
+    piece: null,
+    expiresAtMs: 0,
+    dirty: false,
+  });
+  const pendingSnapDirtyRef = useRef(false);
   const dualStageRef = useRef<PlayStagePracticeHandle>(null);
   const screenRef = useRef<HTMLDivElement>(null);
 
@@ -440,30 +461,41 @@ export function WaitModeScreen({
 
   const nowSec = useCallback(() => engine.clock.ctx?.currentTime ?? 0, [engine.clock]);
 
-  const triggerFlash = useCallback((pieceId: PieceId) => {
+  const queueFlash = useCallback((pieceId: PieceId) => {
     dualStageRef.current?.flashHit(pieceId);
-    setFlashPiece(pieceId);
-    window.clearTimeout(flashTimerRef.current);
-    flashTimerRef.current = window.setTimeout(() => setFlashPiece(null), 130);
+    const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    pendingFlashRef.current = {
+      piece: pieceId,
+      expiresAtMs: nowMs + 130,
+      dirty: true,
+    };
   }, []);
 
   const handlePieceInput = useCallback(
     (pieceId: PieceId, velocity: number, source: InputSource = "pointer", callbackLagMs = 0) => {
-      const ctx = engine.clock.ensure();
-      if (ctx.state === "suspended" && (source === "pointer" || source === "keyboard")) {
-        void engine.clock.resumeFromGesture();
-      }
-      const t = ctx.currentTime;
-      const muteInternalPads =
-        typeof engine.synth.getMix === "function" ? engine.synth.getMix().muteInternalPads : false;
-      if (shouldPlayHitSound(source, engine.clock.hitSound, muteInternalPads)) {
-        if (typeof engine.synth.padHit === "function") {
-          engine.synth.padHit(pieceId, t, velocity);
-        } else {
-          engine.synth.hit(pieceId, t, velocity);
+      const ctx = engine.clock.ctx ?? engine.clock.ensure();
+      if (source !== "midi") {
+        if (ctx.state === "suspended" && (source === "pointer" || source === "keyboard")) {
+          void engine.clock.resumeFromGesture();
+        }
+        if (engine.clock.hitSound) {
+          const muteInternalPads =
+            typeof engine.synth.isInternalPadMuted === "function"
+              ? engine.synth.isInternalPadMuted()
+              : typeof engine.synth.getMix === "function"
+                ? engine.synth.getMix().muteInternalPads
+                : false;
+          if (shouldPlayHitSound(source, engine.clock.hitSound, muteInternalPads)) {
+            if (typeof engine.synth.padHit === "function") {
+              engine.synth.padHit(pieceId, ctx.currentTime, velocity);
+            } else {
+              engine.synth.hit(pieceId, ctx.currentTime, velocity);
+            }
+          }
         }
       }
-      triggerFlash(pieceId);
+      queueFlash(pieceId);
+      const t = ctx.currentTime;
       const lagSec = sanitizeCallbackLagMs(callbackLagMs) / 1000;
       const effectiveT = t - engine.clock.latencyMs / 1000 - lagSec;
       const res = wait.registerHit(pieceId, velocity, effectiveT);
@@ -497,10 +529,10 @@ export function WaitModeScreen({
         res.outOfWindowHint != null ||
         wait.status === "armed"
       ) {
-        publishSnap();
+        pendingSnapDirtyRef.current = true;
       }
     },
-    [engine.clock, engine.synth, publishSnap, triggerFlash, wait],
+    [engine.clock, engine.synth, queueFlash, wait],
   );
 
   // Intercept existing InputHub (Web MIDI + keyboard + gamepad + Alesis mapping + debounce + crosstalk)
@@ -516,7 +548,8 @@ export function WaitModeScreen({
     );
     return () => {
       engine.input.setHitInterceptor(null);
-      window.clearTimeout(flashTimerRef.current);
+      pendingFlashRef.current = { piece: null, expiresAtMs: 0, dirty: false };
+      pendingSnapDirtyRef.current = false;
     };
   }, [engine.input, handlePieceInput, wait]);
 
@@ -562,11 +595,27 @@ export function WaitModeScreen({
               gh.flam ? { flam: true } : undefined,
             );
           }
-          if (changed) setSnap(wait.snapshot());
+          if (changed) pendingSnapDirtyRef.current = true;
         }
       }
 
       dualStageRef.current?.drawFrame(nowMs, dtSec);
+
+      // Flush MIDI-queued HUD & flash updates once per animation frame (zero setState in onmidimessage)
+      const pf = pendingFlashRef.current;
+      if (pf.piece != null && pf.expiresAtMs > 0 && nowMs >= pf.expiresAtMs) {
+        pf.piece = null;
+        pf.expiresAtMs = 0;
+        pf.dirty = true;
+      }
+      if (pf.dirty) {
+        pf.dirty = false;
+        setFlashPiece(pf.piece);
+      }
+      if (pendingSnapDirtyRef.current) {
+        pendingSnapDirtyRef.current = false;
+        setSnap(wait.snapshot());
+      }
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
@@ -719,8 +768,8 @@ export function WaitModeScreen({
       }
       showTempoNotice(
         seeded.bpm < resolvedTempoGoal.targetBpm
-          ? `BPM Auto: ${seeded.bpm} → ${resolvedTempoGoal.targetBpm} BPM`
-          : `BPM Auto ativo (${seeded.bpm} BPM)`,
+          ? translate("bpm_auto_bpm", { v0: seeded.bpm, v1: resolvedTempoGoal.targetBpm })
+          : translate("bpm_auto_ativo_bpm", { v0: seeded.bpm }),
       );
       publishSnap();
     } else {
@@ -791,7 +840,7 @@ export function WaitModeScreen({
     [effectiveCtxTime, engine.synth, publishSnap, wait],
   );
 
-  const barRangeLabel = useMemo(() => formatBarRangeLabel(passage), [passage]);
+  const barRangeLabel = useMemo(() => formatBarRangeLabel(passage), [passage, uiLocale]);
   // Highest-pitched pieces at top, kick at bottom (natural drum reading order, synced with 2D lanes)
   const rows = useMemo(() => [...wait.piecesInPassage].reverse(), [wait.piecesInPassage]);
 
@@ -856,10 +905,11 @@ export function WaitModeScreen({
     ? resolvedTempoGoal.targetBpm
     : null;
   const stageContext = targetCycles != null ? "learn" : "practice";
-  const practiceScore = useMemo(
-    () => passageToPlayScore(passage, resolveStepNoteHand),
-    [passage, resolveStepNoteHand],
-  );
+  const practiceScore = useMemo(() => {
+    const score = passageToPlayScore(passage, resolveStepNoteHand);
+    if (!ghostsAreHidden(practicePrefs?.ghostNotes ?? "auto")) return score;
+    return { ...score, notes: score.notes.filter((note) => note.dynamic !== "ghost") };
+  }, [passage, practicePrefs?.ghostNotes, resolveStepNoteHand]);
   const practiceSheetClock = useMemo(
     () => createPracticeSheetClock(wait, passage),
     [passage, wait],
@@ -951,12 +1001,13 @@ export function WaitModeScreen({
       />
 
       {/* P0: Unified Reusable PlayStage (3D / 2D / Dedicated Partitura + Bottom/Side Auxiliary Sheet) */}
-      <main className="wm-main wm-dual-main" aria-label="Palco unificado de treino">
+      <main className="wm-main wm-dual-main" aria-label={translate("palco_unificado_de_treino")}>
         <PlayStage
           ref={dualStageRef}
           context={stageContext}
           experienceMode={experienceMode}
           theme={theme}
+          performanceMode={practicePrefs?.performanceMode ?? "auto"}
           sheetBgColor={sheetBgColor}
           budget={budget}
           stageTourId="train-stage"
@@ -1001,7 +1052,7 @@ export function WaitModeScreen({
             onSheetForm: setSheetForm,
             auxSheetOpen: scoreOpen,
             showAuxSheetToggle: budget.showAuxSheetToggle,
-            auxSheetLabel: scoreOpen ? "Ocultar partitura" : "Mostrar partitura",
+            auxSheetLabel: scoreOpen ? translate("ocultar_partitura") : translate("mostrar_partitura"),
             onToggleAuxSheet: handleToggleAuxSheet,
           }}
           lanes={rows}

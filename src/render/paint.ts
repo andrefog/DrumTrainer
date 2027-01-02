@@ -14,6 +14,8 @@ export type Paint = {
   fgCtx: CanvasRenderingContext2D;
   w: number;
   h: number;
+  /** Effective DPR used by the host canvases (capped via `resolveCanvasDpr` for Android/tablet GPU budget). */
+  dpr?: number;
   beat: number;
   dt: number;
   nowMs: number;

@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 /** Small SMF writer used to build test fixtures. Not part of the player. */
 
 export type EncodedNote = {
@@ -12,6 +13,8 @@ export type EncodedNote = {
 export type EncodedTrack = {
   name?: string;
   notes: EncodedNote[];
+  /** Text meta events written on this track (for example ENABLE_CHART_DYNAMICS on PART DRUMS). */
+  texts?: { tick: number; text: string }[];
 };
 
 export type EncodedMidi = {
@@ -28,7 +31,7 @@ export type EncodedMidi = {
 type Item = { tick: number; order: number; data: number[] };
 
 function vlq(value: number): number[] {
-  if (!Number.isInteger(value) || value < 0) throw new Error(`VLQ inválido: ${value}`);
+  if (!Number.isInteger(value) || value < 0) throw new Error(translate("vlq_invalido", { value }));
   const bytes = [value & 0x7f];
   let rest = value >> 7;
   while (rest > 0) {
@@ -73,6 +76,9 @@ export function encodeMidi(spec: EncodedMidi): Uint8Array {
   const tracks = spec.tracks.map((track, index) => {
     const items: Item[] = [];
     if (track.name) items.push({ tick: 0, order: 0, data: textMeta(0x03, track.name) });
+    for (const text of track.texts ?? []) {
+      items.push({ tick: text.tick, order: 0, data: textMeta(0x01, text.text) });
+    }
     if (index === 0) {
       for (const text of spec.texts ?? []) {
         items.push({ tick: text.tick, order: 0, data: textMeta(0x01, text.text) });
@@ -118,7 +124,7 @@ export function encodeMidi(spec: EncodedMidi): Uint8Array {
   view.setUint16(10, tracks.length);
   view.setUint16(12, spec.ppq);
 
-  const parts = [header, ...tracks.map((data) => chunk("MTrk", data))];
+  const parts = [header, ...tracks.map((data) => chunk(translate("mtrk"), data))];
   const total = parts.reduce((sum, part) => sum + part.length, 0);
   const out = new Uint8Array(total);
   let offset = 0;

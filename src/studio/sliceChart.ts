@@ -1,3 +1,4 @@
+import { translate } from "../i18n/runtime";
 import type { WaitPassage } from "../engine/waitPassage";
 import { inferAutoSticking, isFootPiece } from "../notation/sticking";
 import { scoreById } from "../score/catalog";
@@ -38,7 +39,7 @@ export function formatExcerptRange(startBar: number, endBar: number): string {
   const to = Math.max(from, Math.floor(Math.max(startBar, endBar)));
   const first = from + 1;
   const last = to + 1;
-  return first === last ? `Comp. ${first}` : `Comp. ${first}–${last}`;
+  return first === last ? translate("comp_2", { first }) : translate("comp_3", { first, last });
 }
 
 /**
@@ -115,8 +116,8 @@ export function sliceChartByBars(
     }
   }
 
-  const baseTitle = (chart.title || "Música").trim();
-  const title = options?.title ?? `${baseTitle} (${rangeLabel})`;
+  const baseTitle = (chart.title || translate("musica")).trim();
+  const title = options?.title ?? translate("msg_f2547ac8", { baseTitle, rangeLabel });
 
   const rawNotes: SongChartNote[] = chart.notes
     .filter((note) => note.bar >= from && note.bar <= to)
@@ -245,7 +246,7 @@ export function resolveActiveStudioSource(input: ActiveSongSourceInput): Resolve
       displayTitle,
       sourceSongId: song.id,
       sourceOwnerNameSnapshot: song.official ? undefined : song.ownerName,
-      sourceAuthorLabel: song.official ? "a música oficial" : song.ownerName || "outro perfil",
+      sourceAuthorLabel: song.official ? translate("a_musica_oficial") : song.ownerName || translate("outro_perfil"),
       ownedRecord: song.record ?? null,
     };
   }
@@ -259,7 +260,7 @@ export function resolveActiveStudioSource(input: ActiveSongSourceInput): Resolve
       artist: chart.artist,
       displayTitle,
       sourceSongId: input.sourceSongId ?? `song:${displayTitle}`,
-      sourceAuthorLabel: input.song.source?.charter || chart.artist || "a música carregada",
+      sourceAuthorLabel: input.song.source?.charter || chart.artist || translate("a_musica_carregada"),
     };
   }
 
@@ -272,7 +273,7 @@ export function resolveActiveStudioSource(input: ActiveSongSourceInput): Resolve
       artist: chart.artist,
       displayTitle,
       sourceSongId: input.sourceSongId ?? (input.presetId ? `preset:${input.presetId}` : `score:${chart.title}`),
-      sourceAuthorLabel: input.presetId ? "a música oficial" : "a música carregada",
+      sourceAuthorLabel: input.presetId ? translate("a_musica_oficial") : translate("a_musica_carregada"),
     };
   }
 
@@ -290,7 +291,7 @@ export function resolveActiveStudioSource(input: ActiveSongSourceInput): Resolve
         artist: chart.artist,
         displayTitle: chart.title,
         sourceSongId: official.id,
-        sourceAuthorLabel: "a música oficial",
+        sourceAuthorLabel: translate("a_musica_oficial"),
       };
     }
     const preset = scoreById(input.presetId);
@@ -302,7 +303,7 @@ export function resolveActiveStudioSource(input: ActiveSongSourceInput): Resolve
         artist: chart.artist,
         displayTitle: chart.title,
         sourceSongId: `preset:${input.presetId}`,
-        sourceAuthorLabel: "a música oficial",
+        sourceAuthorLabel: translate("a_musica_oficial"),
       };
     }
   }
@@ -315,7 +316,7 @@ export function resolveActiveStudioSource(input: ActiveSongSourceInput): Resolve
       artist: "",
       displayTitle: chart.title,
       sourceSongId: input.sourceSongId ?? `practice:${input.fallbackPassage.title}`,
-      sourceAuthorLabel: "o treino atual",
+      sourceAuthorLabel: translate("o_treino_atual"),
     };
   }
 

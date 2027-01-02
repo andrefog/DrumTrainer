@@ -2,8 +2,10 @@ import type { PieceColors } from "../pieces/colors";
 import { getThemeById, type ThemeId } from "../theme/themes";
 import type { PieceId } from "../types/score";
 import type { HighwayMetrics } from "./arcadePads";
+import { resolveCanvasDpr } from "./canvasPerformance";
 import { isDimmed } from "./paint";
-import { rgba } from "./stageLook";
+import { drawHighwayBackdrop } from "./skyDecor";
+import { rgba, stagePalette } from "./stageLook";
 
 /**
  * Offscreen cache for the static 3D highway surface (trapezoid backdrop, colored lane washes,
@@ -25,9 +27,10 @@ export class HighwaySurfaceCache {
     colors: PieceColors,
     enabled: ReadonlySet<PieceId> | null,
     theme: ThemeId,
+    dprOverride?: number,
   ) {
     if (typeof document === "undefined" || w < 2 || h < 2 || lanes.length === 0) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = dprOverride && dprOverride > 0 ? dprOverride : resolveCanvasDpr("auto");
     const nextSig = this.signature(w, h, dpr, theme, lanes, colors, enabled);
     if (this.sig !== nextSig || !this.canvas || !this.ctx) {
       if (!this.canvas) {
@@ -168,5 +171,122 @@ export class HighwaySurfaceCache {
     bgCtx.lineWidth = isKidsStyle ? 3 : 2;
     bgCtx.stroke();
     bgCtx.restore();
+  }
+}
+
+/**
+ * Offscreen cache for the static 2D Melodics lane surface (optional backdrop, lane row washes,
+ * left runoff gutter, horizontal lane dividers, and hit line).
+ * Turns repeated per-frame lane fills/strokes into a single `drawImage` blit at 60fps.
+ */
+export class MelodicsSurfaceCache {
+  private canvas: HTMLCanvasElement | null = null;
+  private ctx: CanvasRenderingContext2D | null = null;
+  private sig = "";
+
+  draw(
+    target: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    hitX: number,
+    displayLanes: readonly PieceId[],
+    colors: PieceColors,
+    enabled: ReadonlySet<PieceId> | null,
+    theme: ThemeId,
+    stageSky: boolean,
+    dprOverride?: number,
+  ): boolean {
+    if (typeof document === "undefined" || w < 2 || h < 2 || displayLanes.length === 0) return false;
+    const dpr = dprOverride && dprOverride > 0 ? dprOverride : resolveCanvasDpr("auto");
+    const nextSig = this.signature(w, h, hitX, dpr, theme, stageSky, displayLanes, colors, enabled);
+    if (this.sig !== nextSig || !this.canvas || !this.ctx) {
+      if (!this.canvas) {
+        this.canvas = document.createElement("canvas");
+        this.ctx = this.canvas.getContext("2d");
+      }
+      if (!this.ctx) return false;
+      this.canvas.width = Math.max(1, Math.floor(w * dpr));
+      this.canvas.height = Math.max(1, Math.floor(h * dpr));
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.ctx.clearRect(0, 0, w, h);
+      this.paintStaticLanes(this.ctx, w, h, hitX, displayLanes, colors, enabled, theme, stageSky);
+      this.sig = nextSig;
+    }
+    if (this.canvas) {
+      target.drawImage(this.canvas, 0, 0, w, h);
+      return true;
+    }
+    return false;
+  }
+
+  private signature(
+    w: number,
+    h: number,
+    hitX: number,
+    dpr: number,
+    theme: ThemeId,
+    stageSky: boolean,
+    lanes: readonly PieceId[],
+    colors: PieceColors,
+    enabled: ReadonlySet<PieceId> | null,
+  ): string {
+    let parts = `${w}x${h}@${dpr}|${hitX}|${theme}|${stageSky ? 1 : 0}|`;
+    for (let i = 0; i < lanes.length; i++) {
+      const id = lanes[i];
+      parts += `${id}:${colors[id]}:${isDimmed(enabled, id) ? 0 : 1},`;
+    }
+    return parts;
+  }
+
+  private paintStaticLanes(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    hitX: number,
+    display: readonly PieceId[],
+    colors: PieceColors,
+    enabled: ReadonlySet<PieceId> | null,
+    theme: ThemeId,
+    stageSky: boolean,
+  ) {
+    const palette = stagePalette(theme);
+    if (!stageSky) {
+      drawHighwayBackdrop(
+        ctx,
+        w,
+        h,
+        { ...palette, decor: false },
+        () => ({ left: 0, right: w }),
+        0,
+        h,
+      );
+    }
+
+    const rowH = (h - 20) / display.length;
+    ctx.save();
+    for (let i = 0; i < display.length; i++) {
+      const id = display[i];
+      const dim = isDimmed(enabled, id);
+      const y0 = 10 + i * rowH;
+      const alpha = dim ? palette.dimLaneAlpha : palette.rowAlpha;
+      ctx.fillStyle = rgba(colors[id], alpha);
+      ctx.fillRect(hitX, y0, Math.max(0, w - hitX), rowH);
+      ctx.fillStyle = rgba(colors[id], alpha * 0.35);
+      ctx.fillRect(0, y0, hitX, rowH);
+      ctx.strokeStyle = palette.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, y0 + rowH);
+      ctx.lineTo(w, y0 + rowH);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = palette.edge;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(hitX, 8);
+    ctx.lineTo(hitX, h - 8);
+    ctx.stroke();
+    ctx.restore();
   }
 }

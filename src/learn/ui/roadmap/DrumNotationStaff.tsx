@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n/runtime";
 import { PIECES } from "../../../pieces/mapping";
 import { staffY } from "../../../render/staffDraw";
 import type { RoadmapPatternNote } from "./roadmapModel";
@@ -42,7 +43,7 @@ export function DrumNotationStaff({
       viewBox={`0 0 ${w} ${h}`}
       className="rm-staff-svg"
       role="img"
-      aria-label={pattern.length ? "Partitura de bateria de 1 compasso" : "Partitura sem prévia estruturada"}
+      aria-label={pattern.length ? translate("partitura_de_bateria_de_1_compasso") : translate("partitura_sem_previa_estruturada")}
     >
       {/* Playhead column highlight during live audio audition */}
       {enlarged && activeStep !== null && (
@@ -114,7 +115,7 @@ export function DrumNotationStaff({
           fontWeight="600"
           fill={isDark ? "#94A3B8" : "#64748B"}
         >
-          Prévia rítmica indisponível
+          {translate("previa_ritmica_indisponivel")}
         </text>
       ) : null}
 
@@ -132,7 +133,7 @@ export function DrumNotationStaff({
               textAnchor="middle"
               fontSize={safeSteps === 16 ? 9.5 : 11}
               fontWeight={isBeat || isCurrent ? "700" : "500"}
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              fontFamily={translate("ui_monospace_sfmono_regular_menlo_monospace")}
               fill={
                 isCurrent
                   ? "#38BDF8"
@@ -226,7 +227,7 @@ export function DrumNotationStaff({
                 cy={cy}
                 rx={r * 1.22}
                 ry={r * 0.86}
-                transform={`rotate(-18 ${cx} ${cy})`}
+                transform={translate("rotate_18", { cx, cy })}
                 fill={col}
               />
             )}

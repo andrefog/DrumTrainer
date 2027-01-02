@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import type { DecorProps } from "../types";
 
 export default function CarnavalDecor({ subtle, still }: DecorProps) {
@@ -5,10 +6,10 @@ export default function CarnavalDecor({ subtle, still }: DecorProps) {
     <div className={`festive festive-carnaval${subtle ? " is-subtle" : ""}${still ? " is-still" : ""}`} data-festivity="carnaval" aria-hidden="true">
       {subtle ? null : (
         <svg className="festive-confetti" viewBox="0 0 240 64">
-          <rect x="16" y="12" width="10" height="14" rx="2" fill="#2e7d32" transform="rotate(18 21 19)" />
-          <rect x="70" y="28" width="10" height="14" rx="2" fill="#f6c445" transform="rotate(-20 75 35)" />
-          <rect x="130" y="10" width="10" height="14" rx="2" fill="#1565c0" transform="rotate(12 135 17)" />
-          <rect x="190" y="26" width="10" height="14" rx="2" fill="#c62828" transform="rotate(-14 195 33)" />
+          <rect x="16" y="12" width="10" height="14" rx="2" fill="#2e7d32" transform={translate("rotate_18_21_19")} />
+          <rect x="70" y="28" width="10" height="14" rx="2" fill="#f6c445" transform={translate("rotate_20_75_35")} />
+          <rect x="130" y="10" width="10" height="14" rx="2" fill="#1565c0" transform={translate("rotate_12_135_17")} />
+          <rect x="190" y="26" width="10" height="14" rx="2" fill="#c62828" transform={translate("rotate_14_195_33")} />
         </svg>
       )}
       <svg className="festive-ornament" viewBox="0 0 72 72">

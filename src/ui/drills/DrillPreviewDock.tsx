@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { getThemeById, type ExperienceMode, type ThemeId } from "../../theme/themes";
 import type { DrillItem } from "./drillsModel";
 import "./drills-dock.css";
@@ -33,7 +34,7 @@ export function DrillPreviewDock({
   const beatCount = Math.max(3, Math.min(6, Math.round(drill.quarters)));
 
   return (
-    <div className="drill-dock-wrap" role="region" aria-label="Prévia de áudio do treino">
+    <div className="drill-dock-wrap" role="region" aria-label={translate("previa_de_audio_do_treino")}>
       <div className={`drill-dock${isKids ? " is-kids" : isDark ? " is-dark" : " is-light"}`}>
         <div className="drill-dock-left">
           <div className="drill-dock-bars" aria-hidden="true">
@@ -44,16 +45,16 @@ export function DrillPreviewDock({
           <div className="drill-dock-info">
             <div className="drill-dock-title">{drill.title}</div>
             <div className="drill-dock-sub">
-              Ouvindo em loop • {drill.meterLabel}
+              {translate("ouvindo_em_loop")} {drill.meterLabel}
             </div>
           </div>
         </div>
 
         <div className="drill-dock-actions">
-          <div className="drill-dock-bpm" role="group" aria-label="Ajustar BPM da prévia">
+          <div className="drill-dock-bpm" role="group" aria-label={translate("ajustar_bpm_da_previa")}>
             <button
               type="button"
-              aria-label="Diminuir BPM"
+              aria-label={translate("diminuir_bpm")}
               onClick={() => onBpmChange(Math.max(45, bpm - 5))}
             >
               −
@@ -61,7 +62,7 @@ export function DrillPreviewDock({
             <span>{bpm} BPM</span>
             <button
               type="button"
-              aria-label="Aumentar BPM"
+              aria-label={translate("aumentar_bpm")}
               onClick={() => onBpmChange(Math.min(180, bpm + 5))}
             >
               +
@@ -69,7 +70,7 @@ export function DrillPreviewDock({
           </div>
 
           <button type="button" className="drill-dock-stop" onClick={onStop}>
-            Parar
+            {translate("parar")}
           </button>
 
           <button
@@ -77,7 +78,7 @@ export function DrillPreviewDock({
             className="drill-dock-open"
             onClick={() => onOpenTrainer(drill, bpm)}
           >
-            <span>Treinar em Tela Cheia</span>
+            <span>{translate("treinar_em_tela_cheia")}</span>
             <span aria-hidden="true">⤢</span>
           </button>
         </div>

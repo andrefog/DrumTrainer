@@ -1,3 +1,4 @@
+import { translate } from "../../i18n/runtime";
 import { defineModule } from "../factory";
 import { cell, hatEighths, layer } from "../patterns";
 
@@ -153,16 +154,16 @@ const eagle = [
 export const MODULE_8 = defineModule(
   {
     id: "m8",
-    title: "Avançado: Ímpares, Linear e Velocidade",
-    description: "5/4, 7/8, 7/4, grooves lineares, galope e metal rápido.",
+    get title() { return translate("avancado_impares_linear_e_velocidade"); },
+    get description() { return translate("n_5_4_7_8_7_4_grooves_lineares_galope_e_metal_rapido"); },
     order: 9,
     unlockStickerId: "sticker-unidade-avancado",
   },
   [
     {
       id: "m8-five-four",
-      title: "Compasso 5/4 (Agrupamento 3+2)",
-      description: "Cinco tempos: grupo de 3 e grupo de 2, sem perder o 1.",
+      get title() { return translate("compasso_5_4_agrupamento_3_2"); },
+      get description() { return translate("cinco_tempos_grupo_de_3_e_grupo_de_2_sem_perder_o_1"); },
       badge: "5/4",
       bpmMin: 110,
       bpmTarget: 150,
@@ -172,8 +173,8 @@ export const MODULE_8 = defineModule(
     },
     {
       id: "m8-seven-eight",
-      title: "Compasso 7/8 (Agrupamento 2+2+3)",
-      description: "Sete colcheias: dois, dois e três.",
+      get title() { return translate("compasso_7_8_agrupamento_2_2_3"); },
+      get description() { return translate("sete_colcheias_dois_dois_e_tres"); },
       badge: "7/8",
       bpmMin: 100,
       bpmTarget: 136,
@@ -183,8 +184,8 @@ export const MODULE_8 = defineModule(
     },
     {
       id: "m8-linear-funk",
-      title: "Groove Linear Funk (RLKK / RKLK)",
-      description: "Nenhuma mão e pé no mesmo instante: o funk linear.",
+      get title() { return translate("groove_linear_funk_rlkk_rklk"); },
+      get description() { return translate("nenhuma_mao_e_pe_no_mesmo_instante_o_funk_linear"); },
       badge: "linear",
       bpmMin: 80,
       bpmTarget: 112,
@@ -193,8 +194,8 @@ export const MODULE_8 = defineModule(
     },
     {
       id: "m8-linear-fill",
-      title: "Virada Linear Rápida (RLKK nos Tons)",
-      description: "RLKK descendo pelos tons, sem empilhar golpes.",
+      get title() { return translate("virada_linear_rapida_rlkk_nos_tons"); },
+      get description() { return translate("rlkk_descendo_pelos_tons_sem_empilhar_golpes"); },
       badge: "linear",
       bpmMin: 90,
       bpmTarget: 132,
@@ -203,8 +204,8 @@ export const MODULE_8 = defineModule(
     },
     {
       id: "pegada-take-five",
-      title: "Pegada de Música: Take Five — 5/4",
-      description: "Ride de jazz em 5/4, pedal no 2 e no 4, bumbo no 1 e fantasmas de caixa antes do 5.",
+      get title() { return translate("pegada_de_musica_take_five_5_4"); },
+      get description() { return translate("ride_de_jazz_em_5_4_pedal_no_2_e_no_4_bumbo_no_1_e_fanta"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 164,
@@ -215,8 +216,8 @@ export const MODULE_8 = defineModule(
     },
     {
       id: "m8-thrash",
-      title: "Thrash / Skank Beat (Velocidade)",
-      description: "Chimbal rápido, bumbo em colcheias e caixa cravada.",
+      get title() { return translate("thrash_skank_beat_velocidade"); },
+      get description() { return translate("chimbal_rapido_bumbo_em_colcheias_e_caixa_cravada"); },
       badge: "thrash",
       bpmMin: 140,
       bpmTarget: 185,
@@ -225,8 +226,8 @@ export const MODULE_8 = defineModule(
     },
     {
       id: "m8-gallop",
-      title: "Galope de Bumbo (Power Metal)",
-      description: "Bumbo em galope: uma colcheia e duas semicolcheias.",
+      get title() { return translate("galope_de_bumbo_power_metal"); },
+      get description() { return translate("bumbo_em_galope_uma_colcheia_e_duas_semicolcheias"); },
       badge: "galope",
       bpmMin: 130,
       bpmTarget: 170,
@@ -235,8 +236,8 @@ export const MODULE_8 = defineModule(
     },
     {
       id: "m8-double-kick",
-      title: "Tapete de Bumbo em Semicolcheias (Double-Kick)",
-      description: "O bumbo cobre todas as semicolcheias. Relaxe o tornozelo.",
+      get title() { return translate("tapete_de_bumbo_em_semicolcheias_double_kick"); },
+      get description() { return translate("o_bumbo_cobre_todas_as_semicolcheias_relaxe_o_tornozelo"); },
       badge: "bumbo",
       bpmMin: 110,
       bpmTarget: 160,
@@ -245,8 +246,8 @@ export const MODULE_8 = defineModule(
     },
     {
       id: "pegada-money",
-      title: "Pegada de Música: Money — 7/4",
-      description: "7/4 suingado: ride, bumbo no 1, 3, 5 e 7, caixa no 2, 4 e 6, crash no 1 e no 7.",
+      get title() { return translate("pegada_de_musica_money_7_4"); },
+      get description() { return translate("n_7_4_suingado_ride_bumbo_no_1_3_5_e_7_caixa_no_2_4_e_6_"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 120,
@@ -257,8 +258,8 @@ export const MODULE_8 = defineModule(
     },
     {
       id: "pegada-painkiller",
-      title: "Pegada de Música: Painkiller — entrada",
-      description: "Bumbo duplo em semicolcheias, chimbal meio aberto, caixa no 2 e no 4 e acentos de tom.",
+      get title() { return translate("pegada_de_musica_painkiller_entrada"); },
+      get description() { return translate("bumbo_duplo_em_semicolcheias_chimbal_meio_aberto_caixa_n"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 100,
@@ -268,8 +269,8 @@ export const MODULE_8 = defineModule(
     },
     {
       id: "pegada-eagle-fly-free",
-      title: "Pegada de Música: Eagle Fly Free — power metal",
-      description: "Bumbo duplo em semicolcheias, ride em colcheias, crash no 1 e caixa no 2 e no 4.",
+      get title() { return translate("pegada_de_musica_eagle_fly_free_power_metal"); },
+      get description() { return translate("bumbo_duplo_em_semicolcheias_ride_em_colcheias_crash_no_"); },
       badge: "pegada",
       pegada: true,
       bpmMin: 157,
