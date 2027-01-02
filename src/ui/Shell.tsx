@@ -15,6 +15,7 @@ import { armEarlySamplePreload } from "../audio/Synth";
 import { songIdentity } from "../charts/library";
 import { useLocalCharts } from "../charts/useCharts";
 import { hitTrace, type TraceMode } from "../debug/hitTrace";
+import type { MidiTransportId, NativeMidiMode } from "../input/midiTransport";
 import { downloadChart } from "../enchor/client";
 import { sngFileName, type DrumChartHit } from "../enchor/map";
 import { waitPassToSessionSummary } from "../engine/waitMode";
@@ -640,6 +641,7 @@ export function Shell() {
     minVelocity: 4,
     debounceMs: 25,
     isPlaying: false,
+    midiTransport: "web-midi" as MidiTransportId,
   });
   const activeTraceMode: TraceMode = isLearningActive
     ? "learn"
@@ -659,11 +661,24 @@ export function Shell() {
     minVelocity: global.settings.midi.minVelocity,
     debounceMs: global.settings.midi.debounceMs,
     isPlaying: trainer.hud.playing || Boolean(trainer.hud.countIn),
+    midiTransport: trainer.engine.input.getMidiTransportId(),
   };
   useEffect(() => {
     hitTrace.setContextProvider(() => traceContextRef.current);
-    return () => hitTrace.setContextProvider(null);
-  }, []);
+    hitTrace.setNativeStatsBridge(
+      trainer.engine.input.isNativeMidiActive()
+        ? {
+            getCachedStats: () => trainer.engine.getCachedNativeMidiStats(),
+            refreshStats: () => trainer.engine.getNativeMidiStats(),
+            resetStats: () => trainer.engine.resetNativeMidiStats(),
+          }
+        : null,
+    );
+    return () => {
+      hitTrace.setContextProvider(null);
+      hitTrace.setNativeStatsBridge(null);
+    };
+  }, [trainer.engine]);
 
   const handleExportBackup = useCallback(() => {
     const json = exportAppBackup({
@@ -704,6 +719,18 @@ export function Shell() {
   const handleReconnectMidi = useCallback(() => {
     void trainer.engine.reconnectMidi();
   }, [trainer.engine]);
+
+  const handleSetNativeMidiMode = useCallback(
+    (mode: NativeMidiMode) => {
+      void trainer.engine.setNativeMidiMode(mode);
+    },
+    [trainer.engine],
+  );
+
+  const handleReadNativeMidiStats = useCallback(
+    () => trainer.engine.getNativeMidiStats(),
+    [trainer.engine],
+  );
 
   const handleTestMetronome = useCallback(() => {
     void trainer.engine.playMetronomeTest(100);
@@ -1388,9 +1415,12 @@ export function Shell() {
             midiDevices={trainer.hud.midiDevices}
             midiSelectedId={trainer.hud.midiSelectedId}
             midiStatus={trainer.hud.midiStatus}
+            midiTransport={trainer.hud.midiTransport}
             midiError={trainer.hud.midiError}
             midiMonitor={trainer.hud.midiMonitor}
             lastMidiEvent={trainer.hud.lastMidiEvent}
+            isNativeMidi={trainer.engine.input.isNativeMidiActive()}
+            nativeMidiMode={trainer.engine.input.getNativeMidiMode()}
             profileCount={profiles.players.length}
             onProfileName={(name) => {
               const res = profiles.store.patchAppearance(player.id, { name });
@@ -1468,6 +1498,8 @@ export function Shell() {
             onSelectMidiDevice={handleSelectMidiDevice}
             onRefreshMidiDevices={handleRefreshMidiDevices}
             onReconnectMidi={handleReconnectMidi}
+            onSetNativeMidiMode={handleSetNativeMidiMode}
+            onReadNativeMidiStats={handleReadNativeMidiStats}
             onPatchGlobalMidi={global.patchMidi}
             onPatchGlobalAudio={handlePatchGlobalAudio}
             onPatchGlobalSystem={global.patchSystem}
@@ -1620,13 +1652,18 @@ export function Shell() {
             devices={trainer.hud.midiDevices}
             selectedDeviceId={trainer.hud.midiSelectedId}
             midiStatus={trainer.hud.midiStatus}
+            midiTransport={trainer.hud.midiTransport}
             midiError={trainer.hud.midiError}
             midiMonitor={trainer.hud.midiMonitor}
             lastMidiEvent={trainer.hud.lastMidiEvent}
+            isNativeMidi={trainer.engine.input.isNativeMidiActive()}
+            nativeMidiMode={trainer.engine.input.getNativeMidiMode()}
             profileCount={profiles.players.length}
             onSelectDevice={handleSelectMidiDevice}
             onRefreshDevices={handleRefreshMidiDevices}
             onReconnectMidi={handleReconnectMidi}
+            onSetNativeMidiMode={handleSetNativeMidiMode}
+            onReadNativeMidiStats={handleReadNativeMidiStats}
             onOpenPadMapping={() => setMapping(true)}
             onPatchMidi={global.patchMidi}
             onPatchAudio={handlePatchGlobalAudio}

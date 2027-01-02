@@ -36,6 +36,7 @@ import type { SessionSummary } from "../judge/scoring";
 import { InputHub, type MidiDevice, type MidiMonitorEvent } from "../input/InputHub";
 import type { InputSource } from "../input/hitAudio";
 import type { MidiStatus } from "../input/midiMap";
+import type { MidiTransportId, MidiTransportStats, NativeMidiMode } from "../input/midiTransport";
 import type { GlobalSettings } from "../prefs/globalSettings";
 import { beatForSheetBar } from "../notation/sheetSeek";
 import type { CanvasPerformanceMode } from "../render/canvasPerformance";
@@ -135,6 +136,7 @@ export class GameEngine {
   private midiDevices: MidiDevice[] = [];
   private midiSelectedId = "";
   private midiStatus: MidiStatus = "disconnected";
+  private midiTransport: MidiTransportId = "web-midi";
   private midiError: string | null = null;
   private midiHitNonce = 0;
   private midiHitText = translate("nenhum_hit_ainda");
@@ -215,7 +217,14 @@ export class GameEngine {
       onMap: () => this.emitHud(),
       onLearn: () => this.emitHud(),
       onKind: () => this.markHudDirty(),
+      onTransport: (transportId) => {
+        if (this.midiTransport !== transportId) {
+          this.midiTransport = transportId;
+          this.emitHud();
+        }
+      },
     };
+    this.midiTransport = this.input.getMidiTransportId();
     this.setActivePieces(PIECE_ORDER);
     this.render.soft = {
       onSectionLabel: (text) => {
@@ -255,6 +264,7 @@ export class GameEngine {
       midiDevices: this.midiDevices,
       midiSelectedId: this.midiSelectedId,
       midiStatus: this.midiStatus,
+      midiTransport: this.midiTransport,
       midiError: this.midiError,
       midiHitNonce: this.midiHitNonce,
       midiHitText: this.midiHitText,
@@ -1336,12 +1346,39 @@ export class GameEngine {
     this.synth.setMix(audioSettingsToSynthMix(global.audio));
     this.stems.setMaster(global.audio.backingVolume);
     if (
+      this.input.isNativeMidiActive() &&
+      global.midi.nativeTransportMode &&
+      global.midi.nativeTransportMode !== this.input.getNativeMidiMode()
+    ) {
+      void this.setNativeMidiMode(global.midi.nativeTransportMode);
+    }
+    if (
+      !this.input.isNativeMidiActive() &&
       global.midi.selectedDeviceId &&
       global.midi.selectedDeviceId !== this.midiSelectedId &&
       this.midiDevices.some((device) => device.id === global.midi.selectedDeviceId)
     ) {
       void this.input.selectDevice(global.midi.selectedDeviceId);
     }
+  }
+
+  async setNativeMidiMode(mode: NativeMidiMode): Promise<boolean> {
+    const ok = await this.input.setNativeMidiMode(mode);
+    this.midiTransport = this.input.getMidiTransportId();
+    this.emitHud();
+    return ok;
+  }
+
+  async getNativeMidiStats(): Promise<MidiTransportStats | null> {
+    return this.input.getNativeMidiStats();
+  }
+
+  getCachedNativeMidiStats(): MidiTransportStats | null {
+    return this.input.getCachedNativeMidiStats();
+  }
+
+  async resetNativeMidiStats(): Promise<void> {
+    await this.input.resetNativeMidiStats();
   }
 
   async refreshMidiDevices(): Promise<void> {

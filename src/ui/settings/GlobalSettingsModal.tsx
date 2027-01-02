@@ -2,6 +2,7 @@ import { translate } from "../../i18n/runtime";
 import { useEffect, useState } from "react";
 import type { MidiDevice, MidiMonitorEvent } from "../../input/InputHub";
 import type { MidiStatus } from "../../input/midiMap";
+import type { MidiTransportId, MidiTransportStats, NativeMidiMode } from "../../input/midiTransport";
 import type {
   GlobalAudioSettings,
   GlobalMidiSettings,
@@ -23,13 +24,18 @@ export function GlobalSettingsModal({
   devices,
   selectedDeviceId,
   midiStatus,
+  midiTransport = "web-midi",
   midiError = null,
   midiMonitor,
   lastMidiEvent,
+  isNativeMidi = false,
+  nativeMidiMode = null,
   profileCount,
   onSelectDevice,
   onRefreshDevices,
   onReconnectMidi,
+  onSetNativeMidiMode,
+  onReadNativeMidiStats,
   onOpenPadMapping,
   onPatchMidi,
   onPatchAudio,
@@ -48,13 +54,18 @@ export function GlobalSettingsModal({
   devices: readonly MidiDevice[];
   selectedDeviceId: string;
   midiStatus: MidiStatus;
+  midiTransport?: MidiTransportId;
   midiError?: string | null;
   midiMonitor: string;
   lastMidiEvent: MidiMonitorEvent | null;
+  isNativeMidi?: boolean;
+  nativeMidiMode?: NativeMidiMode | null;
   profileCount: number;
   onSelectDevice: (id: string) => void;
   onRefreshDevices: () => void;
   onReconnectMidi?: () => void;
+  onSetNativeMidiMode?: (mode: NativeMidiMode) => void;
+  onReadNativeMidiStats?: () => Promise<MidiTransportStats | null>;
   onOpenPadMapping: () => void;
   onPatchMidi: (patch: Partial<GlobalMidiSettings>) => void;
   onPatchAudio: (patch: Partial<GlobalAudioSettings>) => void;
@@ -139,13 +150,18 @@ export function GlobalSettingsModal({
               devices={devices}
               selectedDeviceId={selectedDeviceId}
               midiStatus={midiStatus}
+              midiTransport={midiTransport}
               midiError={midiError}
               midiMonitor={midiMonitor}
               lastMidiEvent={lastMidiEvent}
+              isNativeMidi={isNativeMidi}
+              nativeMidiMode={nativeMidiMode}
               showPadMappingAction
               onSelectDevice={onSelectDevice}
               onRefreshDevices={onRefreshDevices}
               onReconnectMidi={onReconnectMidi}
+              onSetNativeMidiMode={onSetNativeMidiMode}
+              onReadNativeMidiStats={onReadNativeMidiStats}
               onOpenPadMapping={onOpenPadMapping}
               onChange={onPatchMidi}
             />

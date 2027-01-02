@@ -129,6 +129,7 @@ describe("independent persistence between globalSettings and profileSettings", (
       ghostMinVelocity: 2,
       minVelocityByPiece: { kick: 24 },
       crosstalkFilter: true,
+      nativeTransportMode: "usb-raw",
     });
     expect(reloadedGlobal.get().audio).toEqual({
       outputProfile: "wired",

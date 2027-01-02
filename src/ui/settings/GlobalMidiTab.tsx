@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { translate } from "../../i18n/runtime";
 import type { MidiDevice, MidiMonitorEvent } from "../../input/InputHub";
 import type { MidiStatus } from "../../input/midiMap";
+import type { MidiTransportId, MidiTransportStats, NativeMidiMode } from "../../input/midiTransport";
 import {
   DEFAULT_KICK_MIN_VELOCITY,
   type GlobalMidiSettings,
@@ -15,13 +17,19 @@ export function GlobalMidiTab({
   devices,
   selectedDeviceId,
   midiStatus,
+  midiTransport = "web-midi",
   midiError = null,
   midiMonitor,
   lastMidiEvent,
+  isNativeMidi = false,
+  nativeMidiMode = null,
+  initialNativeStats = null,
   showPadMappingAction = true,
   onSelectDevice,
   onRefreshDevices,
   onReconnectMidi,
+  onSetNativeMidiMode,
+  onReadNativeMidiStats,
   onOpenPadMapping,
   onChange,
 }: {
@@ -29,13 +37,19 @@ export function GlobalMidiTab({
   devices: readonly MidiDevice[];
   selectedDeviceId: string;
   midiStatus: MidiStatus;
+  midiTransport?: MidiTransportId;
   midiError?: string | null;
   midiMonitor: string;
   lastMidiEvent: MidiMonitorEvent | null;
+  isNativeMidi?: boolean;
+  nativeMidiMode?: NativeMidiMode | null;
+  initialNativeStats?: MidiTransportStats | null;
   showPadMappingAction?: boolean;
   onSelectDevice: (id: string) => void;
   onRefreshDevices: () => void;
   onReconnectMidi?: () => void;
+  onSetNativeMidiMode?: (mode: NativeMidiMode) => void;
+  onReadNativeMidiStats?: () => Promise<MidiTransportStats | null>;
   onOpenPadMapping?: () => void;
   onChange: (patch: Partial<GlobalMidiSettings>) => void;
 }) {
@@ -49,9 +63,105 @@ export function GlobalMidiTab({
   const velPct = lastMidiEvent ? Math.round((lastMidiEvent.velocity / 127) * 100) : 0;
   const handleReconnect = onReconnectMidi ?? onRefreshDevices;
 
+  const activeNativeMode: NativeMidiMode =
+    nativeMidiMode ??
+    (midiTransport === "android-midi-manager" ? "midi-manager" : settings.nativeTransportMode ?? "usb-raw");
+  const showNativeSection =
+    isNativeMidi || midiTransport === "android-usb-raw" || midiTransport === "android-midi-manager";
+  const [nativeStats, setNativeStats] = useState<MidiTransportStats | null>(initialNativeStats);
+
+  useEffect(() => {
+    if (!showNativeSection || !onReadNativeMidiStats) return;
+    let alive = true;
+    const poll = () => {
+      void onReadNativeMidiStats().then((stats) => {
+        if (alive && stats) setNativeStats(stats);
+      });
+    };
+    poll();
+    const timer = window.setInterval(poll, 1200);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [showNativeSection, onReadNativeMidiStats, activeNativeMode, midiStatus]);
+
+  const nativeBadgeLabel =
+    activeNativeMode === "midi-manager"
+      ? translate("android_midi_manager_nativo")
+      : translate("usb_direto_nativo");
+
   return (
-    <div className="gset-panel" data-tab="midi">
-      {midiSupport.status !== "supported" ? <MidiUnsupportedNotice variant="card" support={midiSupport} /> : null}
+    <div className="gset-panel" data-tab="midi" data-midi-transport={midiTransport}>
+      {!showNativeSection && midiSupport.status !== "supported" ? (
+        <MidiUnsupportedNotice variant="card" support={midiSupport} />
+      ) : null}
+
+      {showNativeSection ? (
+        <section className="gset-card" data-native-midi-card="1">
+          <div className="gset-card-head">
+            <div>
+              <h3 className="gset-card-title">{translate("transporte_midi_nativo")}</h3>
+              <p className="gset-card-sub">
+                <strong className="is-ok" data-native-transport-badge="1">
+                  {nativeBadgeLabel}
+                </strong>
+                {" · "}
+                <strong className={summary.connected ? "is-ok" : "is-warn"}>{summary.label}</strong>
+              </p>
+            </div>
+            <button
+              type="button"
+              className="gset-btn is-accent"
+              onClick={handleReconnect}
+              aria-label={translate("reconectar_usb")}
+            >
+              {translate("reconectar_usb")}
+            </button>
+          </div>
+
+          <div className="choice-row" role="group" aria-label={translate("modo_de_transporte_usb_nativo")}>
+            <button
+              type="button"
+              className={`choice${activeNativeMode === "usb-raw" ? " is-on" : ""}`}
+              aria-pressed={activeNativeMode === "usb-raw"}
+              title={translate("usb_direto_desc")}
+              onClick={() => {
+                onChange({ nativeTransportMode: "usb-raw" });
+                onSetNativeMidiMode?.("usb-raw");
+              }}
+            >
+              {translate("usb_direto")}
+            </button>
+            <button
+              type="button"
+              className={`choice${activeNativeMode === "midi-manager" ? " is-on" : ""}`}
+              aria-pressed={activeNativeMode === "midi-manager"}
+              title={translate("midi_manager_desc")}
+              onClick={() => {
+                onChange({ nativeTransportMode: "midi-manager" });
+                onSetNativeMidiMode?.("midi-manager");
+              }}
+            >
+              {translate("android_midi_manager")}
+            </button>
+          </div>
+
+          <small className="gset-hint">
+            {activeNativeMode === "midi-manager"
+              ? translate("midi_manager_desc")
+              : translate("usb_direto_desc")}
+          </small>
+
+          <p className="gset-card-sub" data-native-midi-diag="1" role="status" aria-live="polite">
+            {translate("transporte_nativo_diagnostico", {
+              noteOn: nativeStats?.rawNoteOnCount ?? 0,
+              clockFiltered: nativeStats?.clockFilteredCount ?? 0,
+              multiPacket: nativeStats?.multiPacketReads ?? 0,
+            })}
+          </p>
+        </section>
+      ) : null}
       <section className="gset-card">
         <div className="gset-card-head">
           <div>

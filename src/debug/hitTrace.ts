@@ -1,5 +1,6 @@
 import { translate } from "../i18n/runtime";
 import type { InputSource } from "../input/hitAudio";
+import type { MidiTransportId, MidiTransportStats } from "../input/midiTransport";
 import type { PieceId } from "../types/score";
 
 export const DEFAULT_TRACE_CAPACITY = 2500;
@@ -41,6 +42,13 @@ export type TraceContextInfo = {
   minVelocity: number;
   debounceMs: number;
   isPlaying?: boolean;
+  midiTransport?: MidiTransportId;
+};
+
+export type HitTraceNativeStatsBridge = {
+  getCachedStats: () => MidiTransportStats | null;
+  refreshStats: () => Promise<MidiTransportStats | null>;
+  resetStats: () => Promise<void>;
 };
 
 export type TraceNearbyRawInput = {
@@ -177,6 +185,7 @@ const DEFAULT_CONTEXT: TraceContextInfo = {
   crosstalkEnabled: true,
   minVelocity: 4,
   debounceMs: 25,
+  midiTransport: "web-midi",
 };
 
 /** Precomputed hex labels (`"0x00"`..`"0xff"`) so export/summary never formats hex in hot paths. */
@@ -249,6 +258,7 @@ export class HitTraceRecorder {
   private rawHistory: RawInputRecord[] = [];
   private activeInputEvent: TraceInputEvent | null = null;
   private contextProvider: (() => Partial<TraceContextInfo>) | null = null;
+  private nativeStatsBridge: HitTraceNativeStatsBridge | null = null;
   private listeners = new Set<() => void>();
   private snapshotCache: HitTraceSnapshot;
   private snapshotDirty = false;
@@ -263,6 +273,20 @@ export class HitTraceRecorder {
 
   setContextProvider(provider: (() => Partial<TraceContextInfo>) | null) {
     this.contextProvider = provider;
+  }
+
+  setNativeStatsBridge(bridge: HitTraceNativeStatsBridge | null) {
+    this.nativeStatsBridge = bridge;
+  }
+
+  /** Pull fresh native transport counters before exporting JSON or summary text. */
+  async refreshNativeStats(): Promise<MidiTransportStats | null> {
+    if (!this.nativeStatsBridge) return null;
+    try {
+      return await this.nativeStatsBridge.refreshStats();
+    } catch {
+      return this.nativeStatsBridge.getCachedStats();
+    }
   }
 
   isEnabled(): boolean {
@@ -300,6 +324,9 @@ export class HitTraceRecorder {
     this.enabled = true;
     this.recording = true;
     this.startedAtIso = new Date().toISOString();
+    if (this.nativeStatsBridge) {
+      void this.nativeStatsBridge.resetStats();
+    }
     this.notify();
   }
 
@@ -714,41 +741,50 @@ export class HitTraceRecorder {
     return out;
   }
 
-  /** Export complete trace payload as a JSON string (including `byPiece` summary). */
-  exportJson(): string {
+  /** Export complete trace payload as a JSON string (including `byPiece` summary and native MIDI stats). */
+  exportJson(nativeStatsOverride?: MidiTransportStats | null): string {
     const ctx = this.readContext();
     const events = this.getEvents();
     const byPiece = this.computeByPieceStats(events);
-    return JSON.stringify(
-      {
-        version: 2,
-        exportedAt: new Date().toISOString(),
-        startedAt: this.startedAtIso,
-        recordOnlyWhilePlaying: this.recordOnlyWhilePlaying,
-        context: ctx,
-        capacity: this.capacity,
-        droppedCount: this.dropped,
-        counters: this.snapshotCounters(),
-        byPiece,
-        events,
-      },
-      null,
-      2,
-    );
+    const nativeMidiStats =
+      nativeStatsOverride !== undefined
+        ? nativeStatsOverride
+        : (this.nativeStatsBridge?.getCachedStats() ?? null);
+    const payload: Record<string, unknown> = {
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      startedAt: this.startedAtIso,
+      recordOnlyWhilePlaying: this.recordOnlyWhilePlaying,
+      context: ctx,
+      capacity: this.capacity,
+      droppedCount: this.dropped,
+      counters: this.snapshotCounters(),
+      byPiece,
+      events,
+    };
+    if (nativeMidiStats) {
+      payload.nativeMidiStats = nativeMidiStats;
+    }
+    return JSON.stringify(payload, null, 2);
   }
 
   /**
    * Compact chat-ready diagnostic summary:
-   * - Header (song, BPM, latency, crosstalk on/off, minVelocity, debounceMs, non-NoteOn traffic & callbackLagMs)
+   * - Header (song, BPM, latency, transport, crosstalk on/off, minVelocity, debounceMs, non-NoteOn traffic & callbackLagMs)
+   * - Optional native Kotlin MIDI counters (`rawNoteOnCount`, `clockFilteredCount`, `multiPacketReads`, etc.)
    * - `byPiece` breakdown (inputs, blocked counts, verdicts, misses, median/mean deltaMs)
    * - Last ~25 `NOTE_MISSED` events with `nearbyRawInputs` (±250ms, including blocked inputs)
    * - Recent `BLOCKED` inputs (up to 15)
    */
-  formatSummaryText(maxHighlightEvents = 25): string {
+  formatSummaryText(maxHighlightEvents = 25, nativeStatsOverride?: MidiTransportStats | null): string {
     const ctx = this.readContext();
     const c = this.snapshotCounters();
     const events = this.getEvents();
     const byPiece = this.computeByPieceStats(events);
+    const nativeStats =
+      nativeStatsOverride !== undefined
+        ? nativeStatsOverride
+        : (this.nativeStatsBridge?.getCachedStats() ?? null);
     const lags = events
       .filter((ev): ev is TraceInputEvent => ev.type === "INPUT" && ev.callbackLagMs != null)
       .map((ev) => ev.callbackLagMs as number);
@@ -761,11 +797,18 @@ export class HitTraceRecorder {
     const lines: string[] = [
       "=== DrumTrainer MIDI Trace ===",
       translate("musica_modo_bpm_latencia_ms_so_tocando", { v0: ctx.songTitle || translate("sem_musica"), v1: ctx.mode, v2: Math.round(ctx.bpm), v3: ctx.outputLatencyMs, v4: this.recordOnlyWhilePlaying ? "ON" : "OFF" }),
+      `Transport: ${ctx.midiTransport ?? "web-midi"}`,
       translate("filtros_crosstalk_minvel_debounce_ms", { v0: ctx.crosstalkEnabled ? "ON" : "OFF", v1: ctx.minVelocity, v2: ctx.debounceMs }),
       translate("totais_inputs_passaram_ignoradosforaplay_bloqueados_minv", { v0: c.totalInputs, v1: c.passedInputs, v2: c.skippedNotPlaying, v3: c.blockedMinVelocity, v4: c.blockedCrosstalk, v5: c.blockedDebounce, v6: c.blockedUnmapped, v7: c.blockedDisabledPiece, v8: c.crosstalkBypassed }),
       translate("midi_nao_noteon_cc4_pedal_noteoff_outros_pacotesmulti_ma", { v0: c.cc4Count, v1: c.noteOffCount, v2: c.otherMidiCount, otherStatusPart, v4: c.multiMessagePackets, v5: c.maxPacketBytes }),
       translate("julgamento_trace", { v0: c.verdictPerfect, v1: c.verdictGood, v2: c.verdictBad, v3: c.verdictMiss, v4: c.verdictNoMatch, v5: c.notesMissed, v6: events.length, v7: this.capacity, v8: this.dropped }),
     ];
+
+    if (nativeStats) {
+      lines.push(
+        `NativeMIDI (${nativeStats.mode}): connected=${nativeStats.connected ? "YES" : "NO"} device="${nativeStats.deviceName || "-"}" bulkReads=${nativeStats.rawBulkReads} usbPkts=${nativeStats.rawUsbPackets} rawNoteOn=${nativeStats.rawNoteOnCount} rawNoteOff=${nativeStats.rawNoteOffCount} clock0xF8Filtered=${nativeStats.clockFilteredCount} multiPktReads=${nativeStats.multiPacketReads} usbErrors=${nativeStats.usbReadErrors}`,
+      );
+    }
 
     if (lags.length > 0) {
       const sortedLags = [...lags].sort((a, b) => a - b);

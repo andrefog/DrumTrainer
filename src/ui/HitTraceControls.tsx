@@ -77,8 +77,14 @@ export function HitTraceTopBarBlock() {
   const hasEvents = snap.eventCount > 0;
 
   const handleCopy = async () => {
-    const ok = await copyTextToClipboard(hitTrace.formatSummaryText());
+    const nativeStats = await hitTrace.refreshNativeStats();
+    const ok = await copyTextToClipboard(hitTrace.formatSummaryText(25, nativeStats));
     if (ok) setCopied(true);
+  };
+
+  const handleDownload = async () => {
+    const nativeStats = await hitTrace.refreshNativeStats();
+    downloadJsonFile(hitTrace.exportJson(nativeStats));
   };
 
   return (
@@ -130,7 +136,7 @@ export function HitTraceTopBarBlock() {
         disabled={!hasEvents}
         aria-label={translate("baixar_json_do_trace")}
         title={translate("baixar_json_do_trace")}
-        onClick={() => downloadJsonFile(hitTrace.exportJson())}
+        onClick={() => void handleDownload()}
       >
         <ExportIcon />
       </button>
@@ -161,12 +167,14 @@ export function HitTraceMidiSection() {
   }, [notice]);
 
   const handleCopy = useCallback(async () => {
-    const ok = await copyTextToClipboard(hitTrace.formatSummaryText());
+    const nativeStats = await hitTrace.refreshNativeStats();
+    const ok = await copyTextToClipboard(hitTrace.formatSummaryText(25, nativeStats));
     setNotice(ok ? translate("resumo_copiado") : translate("nao_foi_possivel_copiar_automaticamente"));
   }, []);
 
-  const handleDownload = useCallback(() => {
-    downloadJsonFile(hitTrace.exportJson());
+  const handleDownload = useCallback(async () => {
+    const nativeStats = await hitTrace.refreshNativeStats();
+    downloadJsonFile(hitTrace.exportJson(nativeStats));
     setNotice(translate("arquivo_json_baixado"));
   }, []);
 
@@ -260,7 +268,7 @@ export function HitTraceMidiSection() {
           type="button"
           className="gset-btn"
           disabled={!hasEvents}
-          onClick={handleDownload}
+          onClick={() => void handleDownload()}
         >
           {translate("baixar_json")}
         </button>
@@ -304,8 +312,14 @@ export function HitTraceFloatingPill({ hidden = false }: { hidden?: boolean }) {
   }
 
   const handleCopy = async () => {
-    const ok = await copyTextToClipboard(hitTrace.formatSummaryText());
+    const nativeStats = await hitTrace.refreshNativeStats();
+    const ok = await copyTextToClipboard(hitTrace.formatSummaryText(25, nativeStats));
     if (ok) setCopied(true);
+  };
+
+  const handleDownload = async () => {
+    const nativeStats = await hitTrace.refreshNativeStats();
+    downloadJsonFile(hitTrace.exportJson(nativeStats));
   };
 
   return (
@@ -356,7 +370,7 @@ export function HitTraceFloatingPill({ hidden = false }: { hidden?: boolean }) {
         disabled={snap.eventCount === 0}
         aria-label={translate("baixar_json_do_trace")}
         title={translate("baixar_json_do_trace")}
-        onClick={() => downloadJsonFile(hitTrace.exportJson())}
+        onClick={() => void handleDownload()}
       >
         JSON
       </button>

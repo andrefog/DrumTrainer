@@ -6,6 +6,7 @@ import { START_MODES, type StartMode } from "../audio/leadIn";
 import { bindingLabel, type BindingBook } from "../input/bindings";
 import type { MidiDevice, MidiMonitorEvent } from "../input/InputHub";
 import type { MidiStatus } from "../input/midiMap";
+import type { MidiTransportId, MidiTransportStats, NativeMidiMode } from "../input/midiTransport";
 import type { JudgeDifficultyId } from "../judge/difficulty";
 import { GHOST_NOTES_PREFS, type GhostNotesPref } from "../judge/ghostPolicy";
 import {
@@ -111,9 +112,12 @@ export function SettingsDialog({
   midiDevices,
   midiSelectedId,
   midiStatus,
+  midiTransport = "web-midi",
   midiError = null,
   midiMonitor,
   lastMidiEvent,
+  isNativeMidi = false,
+  nativeMidiMode = null,
   profileCount,
   onProfileName,
   onMascot,
@@ -150,6 +154,8 @@ export function SettingsDialog({
   onSelectMidiDevice,
   onRefreshMidiDevices,
   onReconnectMidi,
+  onSetNativeMidiMode,
+  onReadNativeMidiStats,
   onPatchGlobalMidi,
   onPatchGlobalAudio,
   onPatchGlobalSystem,
@@ -199,9 +205,12 @@ export function SettingsDialog({
   midiDevices: readonly MidiDevice[];
   midiSelectedId: string;
   midiStatus: MidiStatus;
+  midiTransport?: MidiTransportId;
   midiError?: string | null;
   midiMonitor: string;
   lastMidiEvent: MidiMonitorEvent | null;
+  isNativeMidi?: boolean;
+  nativeMidiMode?: NativeMidiMode | null;
   profileCount: number;
   onProfileName: (name: string) => void;
   onMascot: (mascot: MascotChoice) => void;
@@ -238,6 +247,8 @@ export function SettingsDialog({
   onSelectMidiDevice: (id: string) => void;
   onRefreshMidiDevices: () => void;
   onReconnectMidi?: () => void;
+  onSetNativeMidiMode?: (mode: NativeMidiMode) => void;
+  onReadNativeMidiStats?: () => Promise<MidiTransportStats | null>;
   onPatchGlobalMidi: (patch: Partial<GlobalMidiSettings>) => void;
   onPatchGlobalAudio: (patch: Partial<GlobalAudioSettings>) => void;
   onPatchGlobalSystem: (patch: Partial<GlobalSystemSettings>) => void;
@@ -902,13 +913,18 @@ export function SettingsDialog({
                 devices={midiDevices}
                 selectedDeviceId={midiSelectedId}
                 midiStatus={midiStatus}
+                midiTransport={midiTransport}
                 midiError={midiError}
                 midiMonitor={midiMonitor}
                 lastMidiEvent={lastMidiEvent}
+                isNativeMidi={isNativeMidi}
+                nativeMidiMode={nativeMidiMode}
                 showPadMappingAction={Boolean(onOpenPadMapping)}
                 onSelectDevice={onSelectMidiDevice}
                 onRefreshDevices={onRefreshMidiDevices}
                 onReconnectMidi={onReconnectMidi}
+                onSetNativeMidiMode={onSetNativeMidiMode}
+                onReadNativeMidiStats={onReadNativeMidiStats}
                 onOpenPadMapping={onOpenPadMapping}
                 onChange={onPatchGlobalMidi}
               />

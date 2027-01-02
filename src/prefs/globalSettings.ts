@@ -12,6 +12,7 @@ import {
   type AudioOutputSessionPromptMap,
 } from "../audio/outputLatency";
 import { DEFAULT_ROOM_AMBIENCE, type DrumKitSoundMode } from "../engine/drumSampleEngine";
+import { isNativeMidiMode, type NativeMidiMode } from "../input/midiTransport";
 import { learnLocalStorage, type KeyValueStorage } from "../learn/storage";
 import { PIECE_ORDER } from "../pieces/mapping";
 import type { PieceId } from "../types/score";
@@ -45,6 +46,8 @@ export type GlobalMidiSettings = {
   minVelocityByPiece?: Partial<Record<PieceId, number>>;
   /** Suppress weak pad-to-pad crosstalk and accidental hi-hat pedal chicks. */
   crosstalkFilter: boolean;
+  /** Native Android Capacitor MIDI engine mode (`"usb-raw"` default vs `"midi-manager"` A/B). */
+  nativeTransportMode?: NativeMidiMode;
 };
 
 export type GlobalAudioSettings = {
@@ -125,6 +128,7 @@ export function defaultGlobalSettings(): GlobalSettings {
       ghostMinVelocity: DEFAULT_GHOST_MIN_VELOCITY,
       minVelocityByPiece: { ...DEFAULT_MIN_VELOCITY_BY_PIECE },
       crosstalkFilter: true,
+      nativeTransportMode: "usb-raw",
     },
     audio: {
       outputProfile: "wired",
@@ -271,6 +275,9 @@ export function parseGlobalSettings(value: unknown): GlobalSettings {
       minVelocityByPiece: parseMinVelocityByPiece(midiRaw.minVelocityByPiece, base.midi.minVelocityByPiece),
       crosstalkFilter:
         typeof midiRaw.crosstalkFilter === "boolean" ? midiRaw.crosstalkFilter : base.midi.crosstalkFilter,
+      nativeTransportMode: isNativeMidiMode(midiRaw.nativeTransportMode)
+        ? midiRaw.nativeTransportMode
+        : base.midi.nativeTransportMode,
     },
     audio: {
       outputProfile,

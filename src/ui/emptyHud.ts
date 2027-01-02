@@ -24,6 +24,7 @@ export const emptyHud: HudSnapshot = {
   midiDevices: [],
   midiSelectedId: "",
   midiStatus: "disconnected",
+  midiTransport: "web-midi",
   midiHitNonce: 0,
   get midiHitText() { return translate("nenhum_hit_ainda"); },
   lastMidiEvent: null,
