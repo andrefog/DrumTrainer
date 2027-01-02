@@ -47,22 +47,26 @@ Every screen in DrumTrainer MUST follow the **Display Priority Budget** architec
   - The first number changes only when the user asks.
 - The bump is part of the same change that lands on `dev`. Run `npm version <x.y.z> --no-git-tag-version` so `package.json` and `package-lock.json` stay in sync, and update the version stated in `docs/DrumTrainer-Especificacao-Tecnica.md`.
 
+### Terminal & Command Execution
+- **Never chain commands** using `&&`, `||`, `;`, or multiline shell chains — run **one single command per tool call** (e.g., `git checkout dev`, then `git pull --ff-only origin dev`, then `git merge --no-ff ...`, then `git push ...` as separate calls).
+- Keep every command simple and prefix-matchable (avoid `$(...)`, backticks, brace expansion, or wrapper binaries) so user auto-approval ("always allow") continues to work without re-prompting on every step.
+
 ### Git Workflow
 
 #### 1. Pending changes & test deploy (`rodar o git` / `jogar em teste` / `subir para teste` / `publicar em dev`)
-Whenever the user asks to run git for pending changes, ALWAYS execute this exact sequence targeting `dev` (NEVER touch or push to `main` automatically):
+Whenever the user asks to run git for pending changes, ALWAYS execute this exact sequence targeting `dev` (NEVER touch or push to `main` automatically), running each git command in its own separate call:
 1. Verify working tree status (`git status`). Ensure the base branch is `dev` (if starting cleanly, sync `dev` with `origin/dev` via `git pull --ff-only origin dev` before making edits; if there are already uncommitted edits on `dev`, keep them and branch directly from current `dev` so nothing is lost).
 2. Create a new descriptive branch for the adjustment (`git checkout -b <type>/<short-slug>`, e.g., `feat/...`, `fix/...`, `perf/...`, `refactor/...`, `chore/...`).
-3. Stage and commit the changes on the new branch with a clear commit message.
+3. Stage (`git add ...`) and commit (`git commit -m ...`) the changes on the new branch with a clear commit message.
 4. Push the new branch to `origin` (`git push -u origin <branch>`).
 5. Switch to `dev` (`git checkout dev`), pull latest if needed (`git pull --ff-only origin dev`), merge the branch preserving history (`git merge --no-ff <branch>`), and push `dev` to `origin` (`git push origin dev`).
 6. Stay on `dev` when finished so future edits never happen on `main`.
 
 #### 2. Release to production (`promover dev para main` / `subir pra main` / `subir para produção` / `publicar em produção`)
-ONLY execute this flow when the user explicitly confirms the changes in `dev` are approved for production:
+ONLY execute this flow when the user explicitly confirms the changes in `dev` are approved for production, running each git command in its own separate call:
 1. Ensure there are no uncommitted changes (`git status` must be clean).
-2. Sync `dev` (`git checkout dev && git pull --ff-only origin dev`).
-3. Switch to `main`, sync (`git checkout main && git pull --ff-only origin main`), merge `dev` (`git merge --no-ff dev`), and push `main` (`git push origin main`).
+2. Sync `dev`: `git checkout dev`, then `git pull --ff-only origin dev`.
+3. Switch to `main` (`git checkout main`), sync (`git pull --ff-only origin main`), merge `dev` (`git merge --no-ff dev`), and push `main` (`git push origin main`).
 4. Switch back to `dev` (`git checkout dev`) and fast-forward/sync if needed so the workspace remains on `dev`.
 
 ## Decoupled Theming & Experience Modes
